@@ -1,0 +1,25 @@
+# DECISÕES — o que o usuário já decidiu (não reabrir sem ele)
+
+Uma linha por decisão, mais recente no topo. Detalhe na fonte indicada.
+Ao tomar decisão nova: adicionar aqui no mesmo commit.
+
+| Data | Decisão | Fonte |
+|---|---|---|
+| 2026-11-30 | **Play Store PARADA** por enquanto. Canal único = APK do GitHub (link latest) | pedido do usuário; `AGENTS.md` §6 |
+| 2026-11-30 | Regras fixas no `AGENTS.md`; contrato da Muse em `CONTRATO_MUSE.md`; mudança no contrato só com aviso prévio | pedido do usuário |
+| 2026-11-30 | O que sai do uso vai para `_arquivo/`, nunca é apagado sem OK | pedido do usuário |
+| 2026-11-18 | `treinos.md` **inclui medidas do corpo** (tabela cronológica, nunca podada). Notas/uid/e-mail/tokens continuam proibidos | `APRENDIZADOS.md` v0.114.0 |
+| 2026-11-18 | Plano semanal ignora treino sem exercício ativo (dia vira "— descanso —") | `APRENDIZADOS.md` v0.115.0 |
+| 2026-10-04 | i18n completo só antes de divulgar em EN/ES; foco Brasil pode ficar PT-first | `LANCAMENTO.md` (topo) |
+| 2026-10-04 | Escudo é citado no resumo só como reserva ("se faltar"), não proativo | `APRENDIZADOS.md` v0.93.0 |
+| 2026-09-27 | Ícone = badge neon **PREENCHENDO** o ícone (foreground ~0.94, não insetar). Logo próprio do Calis (não é a marca VinyApps) | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.86.1 |
+| 2026-09-17 | Monetização: grátis sem anúncios; **Premium = desbloqueio único ~R$ 19,90** (temas, stats avançadas, ilimitado, backup auto) | `IDEIAS.md`, `LANCAMENTO.md` |
+| 2026-09-17 | Lab de Animações só no APK de teste (`LAB=true`), nunca na loja | `AGENTS.md` §5 |
+| 2026-09-15 | Cerimônia de fim de treino: estrela → Baú 2; conquistas e marcos de 10 → baú rápido; dia comum → 3 setas + Rating | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.80.0 |
+| 2026-08-24 | Sequência conta **qualquer** dia concluído, inclusive não agendado. Não mexer em `gamificacao.dart` sem novo aval | `IDEIAS.md` |
+| 2026-08-17 | Repo **PÚBLICO** (CI grátis + link latest sem login). Voltar a privado = flipar o mesmo repo, nunca migrar | `_arquivo/INICIO_ate_2026-11-30.md` |
+| 2026-08-15 | Neumorphism (relevo) **reprovado** e revertido | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.46.0 |
+| 2026-08-06 | Progressão automática: todo exercício entra na Progressão ao salvar; sem botão manual | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.29.0 |
+| 2026-07-30 | Modelo "ritmo por repetição": execução = 1 rep; `prep → [exec×reps → descanso] × séries` | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.2.0 |
+| 2026-07/08 | Link entregue ao usuário = sempre o fixo "latest", nunca versionado | `AGENTS.md` §3 |
+| desde v0.4.0 | Assinatura fixa (keystore de upload); pacote `com.vinyapps.calistenia` nunca muda | `OPERACAO.md` §4 |

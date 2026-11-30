@@ -14,7 +14,8 @@ import sys
 from PIL import Image
 
 AQUI = os.path.dirname(__file__)
-PADRAO = "file_000000000b10820e9dd5bc7e7891d5c3.png"
+# Fonte padrão do logo (movida da raiz em 2026-11-30 — NÃO apagar _arquivo/arte_fontes/).
+PADRAO = "_arquivo/arte_fontes/file_000000000b10820e9dd5bc7e7891d5c3.png"
 SRC = os.path.join(AQUI, "..", sys.argv[1] if len(sys.argv) > 1 else PADRAO)
 ASSETS = os.path.join(AQUI, "..", "app", "assets", "icon")
 WEB = os.path.join(AQUI, "..", "app", "web")

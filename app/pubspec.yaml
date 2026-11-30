@@ -14,7 +14,7 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   flutter_riverpod: ^3.3.2       # estado
-  shared_preferences: ^2.3.2     # persistência local (sem login/nuvem)
+  shared_preferences: ^2.3.2     # persistência local (fonte da verdade; sync opcional c/ Firestore)
   wakelock_plus: ^1.2.8          # mantém a tela ligada durante o treino
   firebase_core: ^4.12.1
   firebase_auth: ^6.5.6
@@ -47,8 +47,8 @@ flutter:
     - assets/cards/
 
 # Ícone do app (v0.86.0: cronômetro NEON com atleta). A arte vem da imagem de marca
-# nova (não mais do tools/gerar_icone.py, que desenhava o cronômetro antigo):
-# icon_full = imagem cheia; icon_foreground = badge recortado + inset na safe-zone;
+# nova via tools/logo_para_icone.py (o antigo gerar_icone.py foi p/ _arquivo/):
+# icon_full = imagem cheia; icon_foreground = badge a ~0.94, PREENCHENDO (não insetar);
 # icon_background = preto. Após trocar os PNGs, rode `dart run flutter_launcher_icons`.
 flutter_launcher_icons:
   android: true

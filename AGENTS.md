@@ -1,42 +1,62 @@
-# AGENTS — Regras de entrega
+# AGENTS — regras fixas do Calis Timer (ler PRIMEIRO, em toda tarefa)
 
-Este repo segue o fluxo de `INICIO.md` (harness). Complemento:
+Estas regras valem sempre; o usuário não precisa repeti-las no pedido.
+Ordem de leitura: **este arquivo** → `INICIO.md` (estado + mapa + glossário) →
+o doc do assunto (`OPERACAO.md`, `CONTRATO_MUSE.md`, `LAYOUT_CRONOMETRO.md`, `ANIMACOES.md`…).
 
-## Entrega de APK — link direto do GitHub
+## 1. Escopo
+- Projeto isolado em `/root/calistenia_app/`. **Nunca** tocar em `/root/trading*`, outros apps,
+  nem no auto-trader.
+- A VPS é fraca e sem tela: **sem sub-agentes**; `analyze`/`test` um de cada vez; build de
+  APK **só na nuvem** (CI). Não dá para abrir o app aqui: preview de UI = PNG em teste headless.
 
-**Sempre que concluir uma nova versão (após `commit + push` na `main` e CI verde):**
+## 2. Ciclo de trabalho
+1. **Plano curto** (o que muda, arquivos, risco) → o usuário aprova. Pedido pequeno e claro:
+   pode ir direto.
+2. **Implementar** só o pedido. Refatoração ou redesenho grande = mostrar antes (preview).
+3. **Testar:** `flutter analyze --no-fatal-infos` + `flutter test -j 1` (ver `OPERACAO.md` §1).
+4. **Fechar o ciclo sem perguntar** (autorizado pelo usuário): versão nos 2 lugares →
+   docs → commit + push na `main` → CI → conferir release → entregar link + número.
+   Use a skill **`publicar-calis`** (= `OPERACAO.md` §2).
+5. Só **segurar e perguntar** quando: o usuário pediu para esperar; algo irreversível
+   (apagar release/dados, mexer na keystore); ou mudança no **contrato da Muse** (§4).
 
-1. Aguardar o workflow **Build APK** terminar (`gh run watch` ou `gh run list`).
-2. Pegar o **link direto do APK no GitHub Releases** — não link temporário (catbox/tmpfiles):
-   - `https://github.com/viniciostristao1/calistenia/releases/latest` (sempre aponta pro último)
-   - ou específico da tag: `https://github.com/viniciostristao1/calistenia/releases/download/vX.Y.Z/app-arm64-v8a-release.apk`
-   - Listar assets: `gh release view vX.Y.Z --json assets --jq '.assets[].url'`
-   - Link direto para celular moderno: `app-arm64-v8a-release.apk` (recomendado). Também existem `app-armeabi-v7a-release.apk` e `app-x86_64-release.apk`.
-3. **Mandar esse link direto no chat** como entrega final. Nunca mandar só o caminho local (`build/app/outputs/...`) ou link temporário.
-4. Esta regra vale para **toda** nova versão, sem exceção.
+## 3. Regras de entrega (não violar)
+- **Versão em 2 lugares, iguais:** `app/pubspec.yaml` (`X.Y.Z+N`, `+N` sempre maior) **e**
+  `app/lib/util/versao.dart` (`kVersao = 'X.Y.Z'`, aparece na home).
+- **Link para o usuário = SEMPRE o fixo "latest"**, nunca versionado nem temporário:
+  `https://github.com/viniciostristao1/calistenia/releases/latest/download/app-arm64-v8a-release.apk`
+  e escrever "saiu a **vX.Y.Z**, atualize a página".
+- **Docs a cada versão:** `APRENDIZADOS.md` (técnico, topo) + 1 entrada em `ATUALIZACOES.md`
+  (topo) se for visível ao usuário + `LAYOUT_CRONOMETRO.md` se mexeu no player +
+  `PENDENCIAS.md`/`DECISOES.md` se algo foi resolvido/decidido.
+- **Rollback = sempre para frente** (revert + versão maior). Nunca pedir para desinstalar
+  nem mandar APK antigo (`OPERACAO.md` §3).
+- **Repo PÚBLICO:** nenhum segredo no git (`.jks`, `key.properties`, `google-services.json`,
+  `firebase_options.dart`). Conferir `git status` antes do commit.
+- **Nunca mudar** o pacote `com.vinyapps.calistenia` nem o pacote Dart `calistenia`.
 
-> CI: `.github/workflows/build-apk.yml` → `flutter build apk --release --split-per-abi --dart-define=LAB=true` → `gh release create/upload vX.Y.Z` (tag = `version:` do `pubspec.yaml` sem `+N`).
+## 4. Contrato com a Muse (⚠️ avisar ANTES)
+O `treinos.md` no Drive e os campos JSON no Firestore são lidos pela Muse. Formato em
+**`CONTRATO_MUSE.md`**. Qualquer mudança que altere o que está lá — inclusive em
+`drive_resumo_service.dart`, `resumo_claude_service.dart` (plano semanal),
+`sync_service.dart` ou `toJson`/`fromJson` de `app/lib/models/` — **só com aviso e OK
+prévio do usuário**. O teste `app/test/treinos_md_contrato_test.dart` falha se o formato do
+`treinos.md` mudar; **não** regravar a referência sem esse OK.
 
-## ⚠️ 🧪 Laboratório de Animações = ferramenta de DEV (flag `LAB`)
-O Lab (Config → "Laboratório de Animações", `features/lab/`) **NÃO pode aparecer para o usuário
-final da Play Store**. Ele fica atrás de `kMostrarLab` (`app/lib/util/flags.dart` =
-`bool.fromEnvironment('LAB')`):
-- **`build-apk.yml` (canal de TESTE)** passa `--dart-define=LAB=true` → Lab **visível** no APK do
-  GitHub (é onde você testa animações).
-- **`build-aab.yml` (Play Store)** **não** passa o flag → Lab **oculto** no app publicado.
-- **Regra:** ao mexer em `config_screen.dart`/`fx/`/`lab/`, mantenha o item do Lab dentro de
-  `if (kMostrarLab)` e **não** remova o `--dart-define=LAB=true` do build-apk. Ver `ANIMACOES.md`.
+## 5. 🧪 Laboratório de Animações = ferramenta de DEV (flag `LAB`)
+O Lab (Config → "Laboratório de Animações", `features/lab/`) fica atrás de `kMostrarLab`
+(`app/lib/util/flags.dart` = `bool.fromEnvironment('LAB')`):
+- `build-apk.yml` (canal de TESTE) passa `--dart-define=LAB=true` → Lab visível no APK do GitHub.
+- `build-aab.yml` (Play Store) não passa → Lab oculto.
+- Ao mexer em `config_screen.dart`/`fx/`/`lab/`: manter o item do Lab dentro de
+  `if (kMostrarLab)` e **não** remover o `--dart-define=LAB=true`. Ver `ANIMACOES.md`.
 
-## Lançamento na Play Store (AAB) — NÃO é o fluxo normal de melhoria
-> **Melhoria/bugfix do dia a dia NÃO mexe no AAB.** O ciclo normal é: editar → `analyze`/`test`
-> → subir versão (`pubspec` `+N` **e** `util/versao.dart`) → push → CI faz o APK → entregar o link.
-> O AAB só entra quando se quer **publicar na Play Store**.
+## 6. Play Store — PARADO
+Decisão do usuário (2026-11-30): não publicar na Play Store por enquanto. Não rodar
+`build-aab.yml` nem mexer em `LANCAMENTO.md`/`store/` sem pedido. Publicar na loja é sempre
+passo manual do usuário no Console.
 
-- **Pacote de loja pronto:** ver [`LANCAMENTO.md`](LANCAMENTO.md) (ficha, Data Safety, `store/`,
-  política/termos no repo `viniciostristao1/calistenia-privacidade`).
-- **Gerar/atualizar o AAB:** `gh workflow run build-aab.yml` (sob demanda). Compila
-  `flutter build appbundle --release` (SEM o flag LAB → Lab oculto) assinado e anexa o AAB ao
-  Release da versão (latest): `…/calistenia/releases/latest/download/app-release.aab` (repo
-  público → sem login). **Cada upload novo na Play exige `versionCode` (`+N`) maior.**
-- **Publicar de fato = passo manual do usuário** no Play Console. Uma IA **não** publica na loja;
-  no máximo gera o AAB e avisa. Screenshots/descrição trocam direto no Console (sem AAB novo).
+## 7. Prompts curtos
+O usuário pode pedir só "faz X" ou "pode executar": todo o resto vem deste arquivo.
+Arquivo morto: o que sai do uso vai para `_arquivo/` (nunca apagar sem OK).

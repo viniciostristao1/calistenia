@@ -1,8 +1,9 @@
 name: Build APK
 
 # Gera o APK de teste na nuvem a cada push no app (a VPS é fraca p/ compilar Android).
-# Por enquanto o release é assinado com a chave de DEBUG (instala direto no celular,
-# sem keystore). Ao ir para a Play Store, adicionamos a keystore de upload via secrets.
+# Assinado com a keystore de upload FIXA (secrets; desde v0.4.0) → instala por cima.
+# Ordem: analyze → test → build → Release. Teste vermelho = nada é publicado.
+# Manual completo: OPERACAO.md.
 on:
   push:
     branches: [main]
@@ -50,6 +51,16 @@ jobs:
       - name: Dependências
         working-directory: app
         run: flutter pub get
+
+      # Infos antigos não bloqueiam; warning/erro sim (mesmo critério da VPS).
+      - name: Analyze
+        working-directory: app
+        run: flutter analyze --no-fatal-infos
+
+      # Inclui o teste de contrato do treinos.md (lido pela Muse).
+      - name: Testes
+        working-directory: app
+        run: flutter test
 
       # LAB=true mantém o 🧪 Laboratório de Animações (ferramenta de dev) NESTE
       # canal de teste. O build da Play Store (build-aab) NÃO passa o flag → o

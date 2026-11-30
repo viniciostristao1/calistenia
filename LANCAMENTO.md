@@ -1,5 +1,9 @@
 # Pacote de lançamento — Play Store (Calis Timer)
 
+> ⏸️ **PARADO (decisão do usuário 2026-11-30): não publicar na Play Store por enquanto.**
+> Ao retomar: o link `latest/download/app-release.aab` abaixo está quebrado (o AAB só existe
+> no release v0.84.0) → rodar `gh workflow run build-aab.yml` de novo. Ver `PENDENCIAS.md` D1.
+
 Tudo pronto pra preencher o Google Play Console. **Copie e cole daqui.** Criado em 2026-09-17
 (v0.84.0). Mesmo padrão do Save List / CarLog.
 

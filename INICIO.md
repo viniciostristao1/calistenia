@@ -1,227 +1,100 @@
-# Calistenia — INÍCIO (ler primeiro em toda tarefa)
+# Calis Timer — INÍCIO (estado atual + mapa + glossário)
 
-App **Flutter** de **cronômetros de treino de calistenia**. O usuário monta treinos
-(por dia da semana, com nomes de exercícios que ele mesmo escreve) e, ao iniciar, o
-app roda uma sequência de cronômetros: **preparação → execução → descanso**, repetida
-pelo número de repetições. Design escuro, simples. Meta futura: **Play Store**.
+> Regras fixas e fluxo de trabalho: **`AGENTS.md`** (ler antes deste).
+> Como publicar/desfazer: **`OPERACAO.md`**. Histórico antigo: `_arquivo/INICIO_ate_2026-11-30.md`.
 
-> ⚠️ Projeto isolado. Vive **só** em `/root/calistenia_app/`.
-> NUNCA tocar em `/root/trading/`, `/root/trading_acoes/`, `/root/trading_opcoes/`,
-> `/root/lista_app/`.
+## ⭐ Estado atual (2026-11-30)
+- **Versão publicada:** v0.121.0 (+180). Canal único = APK do GitHub Releases (link fixo "latest").
+- **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA** (decisão
+  2026-11-30; material pronto em `LANCAMENTO.md`).
+- **Últimos blocos:** Drive automático `treinos.md` com plano semanal e medidas (v0.112–0.115),
+  medidas em cartões (v0.116), navegação flutuante em pílula (v0.118–0.120), Config em lista
+  agrupada (v0.121).
+- **Pendências abertas:** `PENDENCIAS.md`. **Decisões tomadas:** `DECISOES.md`.
 
-> 📓 **Fluxo fixo (harness):** ao fim de cada bloco significativo →
-> 1. `flutter analyze` (e `flutter test` se tocou lógica) limpo;
-> 2. **subir a versão** em `app/pubspec.yaml` (`X.Y.Z+N` → o `+N` é o versionCode, tem de
->    crescer; a tag do release = `vX.Y.Z`) **E** em `app/lib/util/versao.dart` (`kVersao` =
->    o mesmo `X.Y.Z` — ele aparece ao lado do título "Calis Timer" na home; DEVE casar);
-> 3. registrar no [`APRENDIZADOS.md`](APRENDIZADOS.md) (técnico) e, se for visível ao usuário,
->    UMA LINHA em [`ATUALIZACOES.md`](ATUALIZACOES.md) (topo = mais recente);
-> 4. se mexeu no layout do cronômetro, atualizar [`LAYOUT_CRONOMETRO.md`](LAYOUT_CRONOMETRO.md);
-> 5. **commit + push na `main`** → o CI compila e publica o Release sozinho (ver "Entrega");
-> 6. **escrever o nome da versão no terminal** ao terminar (ex.: "saiu a **v0.47.0**"), para o
->    usuário confirmar que está rodando o build mais novo (o número também aparece na home).
->
-> Papéis dos docs: referência (`INICIO`) · técnico (`APRENDIZADOS`) · changelog do usuário
-> (`ATUALIZACOES`) · futuro (`IDEIAS`) · layout do player (`LAYOUT_CRONOMETRO`) · camada de
-> animações/recompensas (`ANIMACOES` — arquitetura de `fx/` + Laboratório).
+## O que o app é
+App Flutter de **cronômetros de treino de calistenia**. O usuário monta treinos por dia da
+semana; ao iniciar, o app roda `preparação → [execução × repetições → descanso] × séries`
+para cada exercício, com som, vibração e tela ligada. Em volta disso: check-in de presença,
+progressão (recordes), gamificação (sequência, medalhas, troféus, insígnias, escudos, rating,
+moedas, cards), medidas do corpo, notas, lembretes e resumo para a Muse.
 
-## ⭐ ESTADO ATUAL (2026-08-17) — ler primeiro pós-/clear
+**Princípios:** (1) dados **locais primeiro** — tudo funciona sem conta; login Google é
+opcional e liga sincronização (Firestore) + resumo no Drive; (2) tudo editável; (3) abrir e
+treinar em poucos toques.
 
-### 🚀 LANÇAMENTO PLAY STORE — em preparação (2026-09-17, v0.84.0)
-Pacote de loja pronto (colável em [`LANCAMENTO.md`](LANCAMENTO.md)):
-- **AAB assinado:** novo workflow **`build-aab.yml`** (workflow_dispatch, só AAB) → anexa o AAB
-  ao Release da versão (latest): `…/calistenia/releases/latest/download/app-release.aab` (repo
-  PÚBLICO → baixa sem login). Assinado c/ upload key SHA-1 `6B:33:…:92:6A`.
-- **🧪 Laboratório escondido no build da loja:** flag `kMostrarLab` (`util/flags.dart`).
-  `build-apk.yml` (teste) passa `--dart-define=LAB=true` (Lab visível); `build-aab.yml` (Play)
-  não → Lab oculto pro usuário final. Ver `ANIMACOES.md` + `APRENDIZADOS.md`.
-- **Idioma segue o aparelho** na 1ª abertura (v0.84.0, `idioma_repository.dart`): en/es/senão pt.
-- **Política + Termos** no ar: https://viniciostristao1.github.io/calistenia-privacidade/ (+ `/termos.html`),
-  repo público `calistenia-privacidade`.
-- **store/**: `icon_512.png` + `feature_graphic.png` (gerado) + **6 screenshots** formatados (inclui
-  `02-cronometro.png` = o cronômetro rodando; crus em `originais/`). Play aceita até 8.
-- **Ficha** (nome `Calis Timer: treino calistenia`), **Data Safety**, **classificação**, **alarmes
-  exatos** e roteiro do Console → `LANCAMENTO.md`.
-- **Keystore** entregue ao usuário COM a senha (estava no `key.properties` local).
-- **Falta = só o usuário no Console.** Conta dev = a mesma (aprovada) dos outros apps.
+## Mapa do repositório
+| Caminho | Para que serve |
+|---|---|
+| `AGENTS.md` | Regras fixas (ler 1º) |
+| `INICIO.md` | Este arquivo: estado, mapa, glossário |
+| `OPERACAO.md` | Testar, publicar, conferir, rollback, segredos |
+| `CONTRATO_MUSE.md` | Formato do `treinos.md` (Drive) e campos do Firestore que a Muse lê |
+| `PENDENCIAS.md` / `DECISOES.md` | O que falta / o que foi decidido (com data) |
+| `APRENDIZADOS.md` | Diário técnico (topo = mais recente). Antes de out/2026: `_arquivo/APRENDIZADOS_2026-07a09.md` |
+| `ATUALIZACOES.md` | Changelog para o usuário (o que mudou / o que re-testar) |
+| `IDEIAS.md` | Ideias futuras e status de cada uma |
+| `LAYOUT_CRONOMETRO.md` | Valores canônicos da tela do cronômetro (consultar antes de mexer) |
+| `ANIMACOES.md` | Camada `fx/` (efeitos/recompensas) + Laboratório |
+| `FIREBASE.md` | Configuração Firebase, Firestore, Drive e Crashlytics |
+| `LANCAMENTO.md` + `store/` | Pacote da Play Store (PARADO) |
+| `.github/workflows/` | `build-apk.yml` (a cada push em `app/**`), `build-aab.yml` (manual, Play) |
+| `docs/` | **GitHub Pages** (`viniciostristao1.github.io/calistenia/`): página de ideias de layout. Não mover |
+| `firestore.rules` | Regras do Firestore (cada usuário só lê/grava `users/{uid}`) |
+| `tools/logo_para_icone.py` | Gera os PNGs do ícone/logo a partir da arte (venv `tools_venv/`, fora do git) |
+| `_arquivo/` | Arquivo morto (ver `_arquivo/README.md`). Nada aqui é usado pelo app |
+| `app/` | O app Flutter |
 
-**Publicado no GitHub** (repo `viniciostristao1/calistenia`, CI verde). Versão
-atual = **v0.47.0** (fase de iteração pelo feedback real; último bloco = **insígnias ⭐
-mensais** — 7 estrelas/mês em dias sorteados, só reveladas ao concluir o treino, quadro na
-aba Check-in; **sequência mais justa** com "orçamento de falhas" (1 falha/falta não derruba);
-**número da versão na home**; ver [`ATUALIZACOES.md`](ATUALIZACOES.md)).
+### `app/lib/`
+| Pasta | Conteúdo |
+|---|---|
+| `features/` | Telas: `home` (Treinos), `checkin`, `progressao` (Evolução/Rating/Cards/Resumo), `player` (cronômetro), `treino` (editores), `config`, `root` (navegação), `cards`, `lab` (Laboratório, só com `LAB=true`) |
+| `services/` | Repositórios (`*_repository.dart`, um por store do `shared_preferences`), `sync_service` (Firestore), `drive_resumo_service` (`treinos.md`), `resumo_claude_service` (texto da Muse), `backup_service` (.json), `lembretes_service`, `treino_foreground_service` |
+| `models/` | Treino, Exercício, Fase (linha do tempo), CheckIn, Conclusão, RegistroProgressao, Medida, Nota, Conquista, Insígnia, Escudo |
+| `util/` | Lógica pura: `gamificacao`, `insignias`, `extrato_rating`, `treinador`, formatação, `versao.dart` (**kVersao**), `flags.dart` (**LAB**) |
+| `fx/` | Animações e recompensas (ver `ANIMACOES.md`) |
+| `l10n/strings.dart` | Textos pt/en/es (muita UI recente ainda é só PT) |
+| `theme/` | Cores (`AppColors`, âmbar padrão) e tema escuro |
+| `widgets/` | Componentes compartilhados (barra de navegação, blocos de medidas/notas) |
 
-> ⚠️ **Repo virou PÚBLICO em 2026-08-17.** Motivo: Actions em repo privado travou por
-> billing (pagamento/limite da conta falhou) e barrou o build da v0.47.0; público = CI grátis
-> e ilimitado + `releases/latest` baixa sem estar logado. **Nenhum segredo no git** (keystore,
-> `key.properties`, `google-services.json`, `firebase_options.dart` gitignored; secrets no
-> cofre do GitHub; `firestore.rules` restringe cada user ao próprio `users/{uid}`). Voltar a
-> privado no futuro = regularizar o billing e flipar o MESMO repo — **NÃO migrar** p/ repo
-> novo (quebraria o link `latest` e o histórico de releases; e migrar não desfaz clones já
-> feitos, então só faz sentido se houvesse segredo/IP — não é o caso).
+`app/test/` = testes (`flutter test`); `app/test/fixtures/treinos_md_contrato.md` = referência do contrato.
 
-**Nome de exibição = "Calis
-Timer"** (pacote/applicationId segue `com.vinyapps.calistenia`, pacote Dart `calistenia`;
-NÃO mudar — Firebase/Play Store se registram pelo package). **Cor oficial = âmbar** (azul
-é opção). **Firebase LIGADO** (projeto `calis-timer`): **login com Google funciona**
-(Config → Conta). `minSdk` agora **23**. Secrets `GOOGLE_SERVICES_JSON`/`FIREBASE_OPTIONS_DART`
-no CI; arquivos gitignored. Detalhe em [`APRENDIZADOS.md`](APRENDIZADOS.md) e [`FIREBASE.md`](FIREBASE.md).
-**Sincronização (v0.17.0):** treinos/check-ins/progressão sincronizam no Firestore
-(`users/{uid}`, JSON = shared_preferences) quando logado; `sync_service.dart`
-(`syncProvider`), união por id no 1º sync + LWW depois, offline via cache. **Requer o banco
-criado + `firestore.rules` publicadas** (ver `FIREBASE.md`).
-Fase = **usuário instalar e usar** → iterar pelo feedback real ([`IDEIAS.md`](IDEIAS.md)).
+## Onde ficam os dados do usuário
+- **No celular** (`shared_preferences`, chaves `*_v1`): treinos, check-ins, progressão,
+  conclusões, conquistas, insígnias, escudos, notas, medidas, arquivados + preferências.
+- **Cópias:** Firestore `users/{uid}` (se logado; união por id no 1º sync, depois o mais
+  recente vence) · Backup automático do Android (manifest) · Backup manual `.json`
+  (Config → Dados).
+- **Atualizar por cima:** nada se perde (assinatura fixa). **Desinstalar:** apaga o local;
+  volta pelo Firestore (precisa login) e/ou backup do Android (pode trazer estado antigo).
+  Moedas não sincronizam.
 
-**Novidades da v0.14.0:** **som real** (`audioplayers` + WAV próprios em `assets/sounds/`;
-`SystemSound` não tocava no Android); "Adicionar à progressão" também no fim do treino
-(`_AddProgressaoSheet`); **reusar exercício salvo** no editor (`Exercicio.duplicar()`);
-ícones nos títulos Check-in/Progressão; placeholders em cor fraca; steppers −/+ mais
-próximos; barras da progressão com metade da largura; contador 128.
-
-**Base (v0.13.0):** tema corrigido na raiz (`context.accent` via `Theme.of`); dias cabem
-todos; **som** on/off (`somProvider`); "Check-in concluído"; meses Capitalizados; ícone
-âmbar mais escuro.
-
-**Base (v0.12.0):** tela de **login com Google preparada** (Config → Conta, "em breve"; sem
-Firebase). SHA-1 da keystore no APRENDIZADOS p/ o setup futuro.
-
-**Base (v0.11.0):** ícone **preto sobre âmbar** (estilo lista_app, menor/mais p/ baixo);
-**âmbar = tema padrão** (`AppColors` default + `temaProvider` default); troca de tema
-**instantânea** (`themeAnimationDuration: Duration.zero`); Progressão sem "de X→Y reps".
-
-**Base (v0.10.0):** aba **Check-in** (3ª aba) — calendário mensal de assiduidade com
-pontinhos das cores dos exercícios; **check-in automático** ao terminar cada exercício no
-player + edição manual tocando no dia.
-
-**Base (v0.9.0):** novo ícone (cronômetro azul com botão lateral, `gerar_icone.py`);
-gráficos da Progressão com metade da altura; removida a linha abaixo dos dias na home.
-
-**Base (v0.8.0):** barra superior (⚙️ config / compartilhar / sair); **tema azul/âmbar**
-(`AppColors.accent` virou getter mutável + `temaProvider`); **compartilhar** treino como
-texto (`Clipboard`); **peso** por exercício (`Exercicio.pesoKg`); **cor** por exercício
-(pontinho, 10 cores, `corIndex`); barras da Progressão alinhadas na base.
-
-**Base (v0.7.0):** ícone "6 pontinhos" (`drag_indicator`) ao lado do nome do treino no
-card (dica de "toque p/ editar"); ícone do app menor.
-
-**Base (v0.6.0):** aba **Progressão** (bottom nav via `RootScreen`) — gráfico de barras da
-evolução das **repetições** por exercício; botão "Adicionar à progressão" no editor (digita
-quantas fez). Modelo `RegistroProgressao` (liga por nome) + `progressaoProvider`
-(`progressao_v1`). Gráfico com widgets puros (sem pacote de chart).
-
-**Base (v0.5.0):** rename → **Calis Cronômetro**; **logo na home** (`assets/icon/logo.png`);
-ícone menor. 1ª versão instalada **por cima** (teste da assinatura fixa da v0.4.0).
-
-**Base (v0.4.0):** **assinatura FIXA** (keystore de upload via secrets — `build.gradle.kts`
-+ workflow, padrão do lista_app) → fim do "conflito ao instalar" e da perda de treinos;
-**Auto Backup** do Android (manifest). **A keystore (`app/android/app/upload-keystore.jks`,
-gitignored) é crítica — não perder.**
-
-**Base (v0.3.0):** cores de fase invertidas (prep=verde claro, exec=laranja); **execução
-opcional** (pode remover, como prep/descanso); **descanso variável por série**
-(`Exercicio.descansos`); **ícone do app** (cronômetro azul, `tools/gerar_icone.py`).
-
-**Base (v0.2.0):** **séries + ritmo por repetição** (execução = tempo de UMA rep, ajuste
-fino 1s, descanso entre séries; isométrico = `repeticoes: 1`; dados v0.1.0 migram
-sozinhos); **visual navy** com `accent` azul separado das cores de fase; **home lista os
-exercícios** e cada um roda avulso (`PlayerScreen` recebe `titulo` + `List<Exercicio>`).
-Detalhes no [`APRENDIZADOS.md`](APRENDIZADOS.md).
-
-> Releases: https://github.com/viniciostristao1/calistenia/releases
-
-**O que existe e funciona (v0.1.0):**
-- **Home** com seletor de **dias da semana** (Seg–Dom, hoje destacado; ponto verde nos
-  dias que têm treino) e a lista de treinos do dia. FAB "Novo treino".
-- **Editor de treino:** nome, dias em que aparece (multi-seleção), lista de exercícios
-  **reordenável** (arrastar), adicionar/excluir exercício, excluir o treino. Salva ao
-  vivo (nada se perde ao voltar). Botão "Iniciar treino".
-- **Editor de exercício** (folha): nome + **repetições** + tempos de **preparação /
-  execução / descanso** em segundos (± de 5 em 5 ou toque p/ digitar). Preparação e
-  descanso são **removíveis** ("excluir alguma etapa"); execução é o núcleo.
-- **Player (cronômetro):** roda a sequência com anel de progresso colorido por fase
-  (preparação=âmbar, execução=verde, descanso=azul), número grande em contagem
-  regressiva, contador de repetição, **pausar/retomar**, **pular** e **voltar** etapa,
-  progresso geral ("Etapa X de N"), "A seguir: …", vibração nas transições e nos
-  últimos 3s, e **mantém a tela ligada** (wakelock). Tela de "Treino concluído".
-- **Dados 100% locais** (`shared_preferences`) — **sem login, sem nuvem**. No 1º uso
-  semeia um "Treino exemplo" (editável/excluível).
-
-**O que falta (próximo passo):**
-1. ✅ ~~Gerar o APK na nuvem e publicar~~ — **feito** (release `v0.1.0`, CI verde).
-2. **Usuário instalar o `app-arm64-v8a-release.apk` no celular** e usar de verdade.
-3. Iterar pelo feedback do uso real (ver [`IDEIAS.md`](IDEIAS.md)). Próximos candidatos:
-   bip de áudio nas transições (item [TOP]) e ícone próprio.
-
-## O que o app faz (MVP)
-1. Usuário cria um **treino**, dá um nome e marca os **dias da semana**.
-2. Adiciona **exercícios** (escreve o nome) e ajusta, para cada um:
-   **preparação** (segundos p/ se posicionar), **execução** (segundos fazendo o
-   movimento), **descanso** (segundos) e **repetições**.
-3. Na home, seleciona o dia, toca ▶ no treino → os **cronômetros começam** e avançam
-   sozinhos pela sequência, com opção de pausar/pular/voltar.
-
-### Modelo mental dos cronômetros (v0.2.0 — "ritmo por repetição")
-Para cada exercício: `preparação (1×) → [ execução×repetições → descanso ] × séries`.
-- **execução** = tempo de UMA repetição (ex.: uma flexão de 3s; ajuste fino de 1s);
-- **repetições** = quantas por série (ex.: 10 flexões);
-- **séries** = quantas rodadas (ex.: 3);
-- **descanso** = entre séries (não há descanso entre repetições).
-
-Um tempo em **0 = etapa ausente** (ex.: descanso 0 = sem descanso). O descanso no fim
-absoluto do treino é omitido. **Isométrico** (prancha) = `repetições 1`, execução = tempo
-da série. Migração v0.1.0→v0.2.0: o antigo "repetições" (rodadas) vira **séries**.
-
-## Princípios (não violar)
-1. **Sem conta / sem nuvem** (por ora) — é um cronômetro pessoal; dados locais.
-2. **Tudo editável** — todos os tempos e repetições, e excluir qualquer etapa.
-3. **Simples** — abrir e treinar em poucos toques.
+## Glossário
+| Termo | Significado |
+|---|---|
+| **Treino** | Conjunto de exercícios com nome e dias da semana |
+| **Exercício** | Item do treino: séries, repetições, tempos (prep/execução/descanso), peso, cor |
+| **Série / repetição** | Rodadas / movimentos por rodada. Execução = tempo de UMA repetição |
+| **Isométrico / longo** | Exercício por tempo (`repetições 1`, execução = duração) |
+| **Fase / etapa** | Preparação, execução ou descanso na linha do tempo do player |
+| **Check-in** | "Fiz este exercício hoje" (presença, por exercício; automático no player) |
+| **Conclusão** | "Terminei o treino" no fim do player: **completo** ou **tentativa** |
+| **Dia treinado** | Dia com check-in OU conclusão |
+| **Sequência** | Dias treinados seguidos (com "orçamento de falhas") |
+| **Progressão / recorde** | Melhor marca (reps × carga) por exercício |
+| **Arquivado** | Exercício aposentado: sai dos treinos, mantém o histórico |
+| **Conquista** | Medalha/troféu por sequência (prata/ouro) |
+| **Insígnia** | Estrela mensal: até 7 dias sorteados, revelada ao concluir |
+| **Escudo** | Troféu raro: cobre uma falha na sequência |
+| **Rating** | Nota 0–1000 de forma/consistência |
+| **Moedas / cards** | Moedas por marcos de sequência; compram cards motivacionais |
+| **Lab** | Laboratório de Animações (ferramenta de dev, só no APK de teste) |
+| **Muse** | A IA do usuário que lê o `treinos.md` e o Firestore (ver `CONTRATO_MUSE.md`) |
 
 ## Técnico
-- Flutter **3.44.7** / Dart **3.12.2** em `/root/flutter`.
-- Estado: **Riverpod** (`flutter_riverpod`), persistência: **shared_preferences**,
-  tela ligada no treino: **wakelock_plus**.
-- Arquitetura feature-based: `app/lib/features/<feature>/`.
-- Pacote Android: **com.vinyapps.calistenia** (applicationId — NÃO mudar). Nome de exibição:
-  **Calis Timer**.
-- **Build de release: na nuvem (GitHub Actions)** — a VPS é fraca p/ compilar Android.
-
-## Estrutura do código (`app/lib/`)
-- `models/` — `exercicio.dart`, `treino.dart`, `fase.dart` (+ `montarLinhaDoTempo`).
-- `services/treinos_repository.dart` — carrega/salva treinos (Riverpod AsyncNotifier).
-- `features/home/` — tela inicial (dias + treinos).
-- `features/treino/` — editor de treino + folha de edição de exercício.
-- `features/player/` — o cronômetro em execução.
-- `theme/` — cores e tema escuro. `util/` — dias, formatação de tempo, ids.
-
-## Entrega & Release (como o app chega no celular)
-A VPS não compila Android bem → o build sai na **nuvem** (GitHub Actions,
-`.github/workflows/build-apk.yml`). Ciclo por mudança:
-1. Editar o código; `flutter analyze`/`test` limpos.
-2. **Subir a versão** em `app/pubspec.yaml` (`X.Y.Z+N`, versionCode `+N` crescente). A tag do
-   release = `vX.Y.Z`, lida do pubspec pelo workflow.
-3. `git commit` + `git push origin main`. Push em `app/**` dispara o CI → assina com a
-   **keystore de upload FIXA** (secrets; desde v0.4.0 ⇒ instala por cima sem "conflito"),
-   compila os 3 APKs por arquitetura e **cria/atualiza o Release** direto (`gh release`, assets
-   de release não contam na cota de artefatos). ~12–13 min.
-
-### 🔗 Link "latest" perene (o jeito que o usuário quer receber)
-O usuário **não quer copiar link novo a cada versão** — ele favorita UM link e só **atualiza a
-página** pra baixar a mais nova. O GitHub serve isso via `/releases/latest` (repo privado ⇒ ele
-precisa estar logado no GitHub no navegador, o que já é o caso):
-
-- **Página:** `https://github.com/viniciostristao1/calistenia/releases/latest`
-- **APK arm64 direto (o do celular dele):**
-  `https://github.com/viniciostristao1/calistenia/releases/latest/download/app-arm64-v8a-release.apk`
-
-Esses links **sempre** resolvem pra release mais recente (o `gh release create` marca a nova como
-"latest"). Ao publicar, **avisar** que saiu a `vX.Y.0` e mandar ele atualizar a página — **não**
-mandar link versionado (`.../tag/vX.Y.0` ou `.../download/vX.Y.0/...`), que "envelhece".
-
-> **Assinatura (v0.4.0+):** keystore própria em `app/android/app/upload-keystore.jks` +
-> `app/android/key.properties` (**gitignored**, presentes na VPS); secrets no GitHub
-> `KEYSTORE_BASE64` (base64 do .jks) e `KEYSTORE_PASSWORD`, alias `upload`. **Guardar
-> backup da keystore** (perdê-la trava updates e a Play Store). Mesmo padrão do `lista_app`.
-
-## Ambiente
-VPS: ~1 vCPU, pouca RAM. OK para codar/`flutter analyze`/`flutter test`/`build web`;
-build de APK sai na nuvem.
+- Flutter **3.44.7** / Dart **3.12.2** em `/root/flutter`. Riverpod, shared_preferences,
+  Firebase (auth, firestore, crashlytics), googleapis (Drive), audioplayers,
+  flutter_local_notifications, flutter_foreground_task.
+- Pacote `com.vinyapps.calistenia` (**nunca mudar**), nome visível "Calis Timer", `minSdk` 23.
+- Repo `viniciostristao1/calistenia` **PÚBLICO**, commit direto na `main`.
+- VPS fraca e sem tela: build só na nuvem; aqui só `analyze`/`test`.
