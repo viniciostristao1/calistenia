@@ -9,6 +9,10 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-02 — v0.121.1: teste-guarda de versão publicado (sem mudança visível)
+
+- Sobe `app/test/versao_test.dart` (pubspec = `kVersao`), as citações de `INICIO.md` trocadas por `AGENTS.md` em `app/README.md` e `app/lib/util/versao.dart` (só comentário/README). **Nenhuma mudança de comportamento nem de contrato da Muse**; a versão foi subida só porque o push em `app/**` recompila o APK e o CI sobrescreveria o `v0.121.0` em silêncio.
+
 ## 2026-12-02 — Padronização de AGENTS/CLAUDE/PROTOCOLO_VPS/skills — sem versão nova
 
 **Pedido:** padronizar pelo molde do Primeiras Palavras (`/root/PROMPT_PADRAO_PROJETOS.md`), mantendo "fechar o ciclo sem perguntar".
