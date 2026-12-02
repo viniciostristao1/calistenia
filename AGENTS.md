@@ -121,10 +121,9 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
 - **Data:** 2026-12-02.
-- **Versão publicada:** v0.121.0 (+180) — `pubspec` = `versao.dart` = Release *latest* (conferido). Canal único = APK do
-  GitHub Releases (link fixo "latest"). Nenhuma publicação na padronização de 2026-12-02 (só docs/skills/teste-guarda).
-- **Testes:** 176 em `app/test/` (174 + 2 do `versao_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-02, ~2 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos.
-- **Commit local aguardando a próxima versão:** `app/test/versao_test.dart` e a troca das citações de `INICIO.md` em `app/README.md` e `app/lib/util/versao.dart` mexem em `app/**`; um push aí dispara o CI, que recompila e **sobrescreve em silêncio** os APKs da v0.121.0 (§4). Sobem juntos com a próxima versão — até lá essas 2 citações ainda dizem `INICIO.md`.
+- **Versão publicada:** v0.121.1 (+181) — `pubspec` = `versao.dart` = Release *latest* (conferido; link fixo com HTTP 200). Canal único = APK do
+  GitHub Releases (link fixo "latest"). A v0.121.1 não muda nada visível: publica o teste-guarda `versao_test.dart` e a troca das citações de `INICIO.md` por `AGENTS.md` em `app/README.md` e `versao.dart`. Nenhum commit local pendente.
+- **Testes:** 176 em `app/test/` (174 + 2 do `versao_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-02, ~2 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Últimos blocos:** Drive automático `treinos.md` com plano semanal e medidas (v0.112–0.115), medidas em cartões (v0.116),
   navegação flutuante em pílula (v0.118–0.120), Config em lista agrupada (v0.121).
