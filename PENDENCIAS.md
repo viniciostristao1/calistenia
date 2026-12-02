@@ -29,6 +29,7 @@ Lista viva. Ao resolver: mover a linha para "Resolvidas" com a versão. Ideias d
 | E2 | `ATUALIZACOES.md` (~90 KB) pode ser dividido por trimestre como o `APRENDIZADOS.md`, se crescer muito |
 
 ## ✅ Resolvidas
+- 2026-12-02 — Padronização de docs/skills: `AGENTS.md` §0–§8 (INICIO fundido), `CLAUDE.md`, `PROTOCOLO_VPS.md`, `README.md`, skills `publicar-calis` (movida para o repo) e `contrato-muse`, `versao_test.dart`. **Resta:** subir o commit local de `app/**` junto com a próxima versão (ver `AGENTS.md` §7).
 - 2026-11-30 — Auditoria de estrutura: `AGENTS.md` como fonte das regras; `INICIO.md` enxuto;
   `OPERACAO.md`, `CONTRATO_MUSE.md`, `DECISOES.md`, este arquivo; teste de contrato do
   `treinos.md`; CI roda analyze + test antes do build; arquivo morto `_arquivo/`; skill

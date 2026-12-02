@@ -2,7 +2,7 @@
 
 > Leia isto antes de mexer em qualquer animação de recompensa do Calis Timer.
 > É a fonte de verdade da arquitetura da camada `app/lib/fx/`. Complementa o
-> `INICIO.md` (fluxo de entrega) e o `APRENDIZADOS.md` (diário técnico).
+> `AGENTS.md` §4 (fluxo de entrega) e o `APRENDIZADOS.md` (diário técnico).
 
 > ⚠️ **O 🧪 Laboratório de Animações é ferramenta de DEV e NÃO vai para a Play Store.**
 > Desde v0.84.0 ele fica atrás do flag `kMostrarLab` (`util/flags.dart`,
@@ -240,5 +240,5 @@ sem exceção. **Rode-o após qualquer mudança em `fx/`** (`flutter test test/f
 plugar `RewardFx.show`/`RewardRegistry.build` nos pontos reais **sem** alterar
 `util/gamificacao.dart` nem `services/*_repository.dart`.
 
-Cada fase fecha com o ritual do `INICIO.md` (analyze → subir versão → APRENDIZADOS/
+Cada fase fecha com o ritual do `AGENTS.md` §4 (analyze → subir versão → APRENDIZADOS/
 ATUALIZACOES → push → CI na nuvem → link `latest`).

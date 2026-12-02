@@ -1,14 +1,15 @@
 # OPERAÇÃO — testar, publicar, conferir e desfazer
 
-Manual passo a passo. As regras fixas estão no `AGENTS.md`; a skill `publicar-calis`
-executa a §2 inteira. **Se mudar um passo aqui, mudar igual na skill**
-(`/root/.claude/skills/publicar-calis/SKILL.md`) no mesmo commit.
+Manual passo a passo. As regras fixas estão no `AGENTS.md` (§1, §3, §4); a skill `publicar-calis`
+(`.claude/skills/publicar-calis/SKILL.md`, no repo; `/root/.claude/skills/` aponta para ela) executa a §2 inteira.
+**Se mudar um passo aqui, mudar igual na skill** no mesmo commit. Como rodar sem derrubar a VPS:
+[`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md).
 
 ## 1. Testar (na VPS, um comando de cada vez — VPS fraca)
 ```bash
 cd /root/calistenia_app/app
 /root/flutter/bin/flutter analyze --no-fatal-infos   # warning/erro = parar
-/root/flutter/bin/flutter test -j 1                  # ~3 min, 174 testes (2026-11-30)
+/root/flutter/bin/flutter test -j 1                  # ~3 min, 176 testes (2026-12-02: 174 + `versao_test`)
 ```
 - `analyze` tem 4 avisos "info" antigos (ver `PENDENCIAS.md`). Info não bloqueia; **aviso novo
   seu não entra**.
@@ -17,7 +18,7 @@ cd /root/calistenia_app/app
 
 ## 2. Publicar uma versão (ciclo normal)
 1. `git status --short` — só o que deve entrar. `git pull` se necessário.
-2. Testes da §1 verdes.
+2. Testes da §1 verdes (`versao_test` trava pubspec = `versao.dart`). Mudança no contrato da Muse? Skill `contrato-muse`.
 3. **Versão em 2 lugares, iguais:**
    - `app/pubspec.yaml` → `version: X.Y.Z+N` (o `+N` = versionCode, **sempre maior** que o anterior);
    - `app/lib/util/versao.dart` → `kVersao = 'X.Y.Z'`.

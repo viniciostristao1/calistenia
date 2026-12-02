@@ -9,6 +9,19 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-02 — Padronização de AGENTS/CLAUDE/PROTOCOLO_VPS/skills — sem versão nova
+
+**Pedido:** padronizar pelo molde do Primeiras Palavras (`/root/PROMPT_PADRAO_PROJETOS.md`), mantendo "fechar o ciclo sem perguntar".
+**Feito:** `AGENTS.md` em §0–§8 (regras de ouro, convenções, verificação, release, DoD, §6 = contrato da Muse, §7 estado, §8
+referência); `INICIO.md` **fundido** (estado → §7, mapa/glossário/técnico → §8) e removido (`git rm`; o antigo segue em
+`_arquivo/`); `CLAUDE.md` (≤15 linhas), `PROTOCOLO_VPS.md` (Flutter: `free -h`, `-j 1`, APK só no CI), `README.md` na raiz
+(o repo público não tinha); skills **no repo** — `publicar-calis` (movida de `/root/.claude/skills/`, que agora é atalho) e
+`contrato-muse` (nova: aviso/OK → código → `CONTRATO_MUSE.md` → regravar golden → lado Python); `app/test/versao_test.dart`
+(pubspec = `kVersao`, com caso ruim).
+**Gotcha:** `app/**` dispara o CI e o CI **sobrescreve os APKs do release atual** quando a versão não sobe — por isso o teste e as
+2 correções de `INICIO.md` em `app/` ficaram num commit local, sem push, até a próxima versão. Doc na raiz não dispara build.
+**Validação:** `analyze --no-fatal-infos` = 4 infos antigos; `flutter test -j 1` = 176 verdes (174 + 2 novos); links dos docs conferidos.
+
 ## 2026-11-30 — Auditoria de estrutura (docs, contrato da Muse, CI, arquivo morto) — sem versão nova
 
 **Pedido:** auditar e limpar a ESTRUTURA (sem refatorar código). Play Store fica PARADA.

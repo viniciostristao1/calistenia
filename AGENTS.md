@@ -1,62 +1,223 @@
-# AGENTS — regras fixas do Calis Timer (ler PRIMEIRO, em toda tarefa)
+# AGENTS.md — Calis Timer (porta de entrada: regras + estado + referência)
 
-Estas regras valem sempre; o usuário não precisa repeti-las no pedido.
-Ordem de leitura: **este arquivo** → `INICIO.md` (estado + mapa + glossário) →
-o doc do assunto (`OPERACAO.md`, `CONTRATO_MUSE.md`, `LAYOUT_CRONOMETRO.md`, `ANIMACOES.md`…).
+**Este é o ÚNICO arquivo de entrada do projeto** (o antigo `INICIO.md` foi fundido aqui em 2026-12-02 —
+entradas do `APRENDIZADOS.md`/`_arquivo/` que citam `INICIO.md` falam deste arquivo). O `CLAUDE.md` da raiz só
+aponta para cá. Estas regras valem sempre; o usuário não precisa repeti-las no pedido.
 
-## 1. Escopo
-- Projeto isolado em `/root/calistenia_app/`. **Nunca** tocar em `/root/trading*`, outros apps,
-  nem no auto-trader.
-- A VPS é fraca e sem tela: **sem sub-agentes**; `analyze`/`test` um de cada vez; build de
-  APK **só na nuvem** (CI). Não dá para abrir o app aqui: preview de UI = PNG em teste headless.
+App **Flutter** de cronômetros de treino de calistenia (nome visível "Calis Timer"), dados locais primeiro.
+Mapa deste arquivo: §0 ordem de leitura · §1 regras de ouro · §2 convenções · §3 verificação · §4 versão/release ·
+§5 Definition of Done · §6 contrato com a Muse · **§7 estado atual** · **§8 o app (referência)**.
 
-## 2. Ciclo de trabalho
-1. **Plano curto** (o que muda, arquivos, risco) → o usuário aprova. Pedido pequeno e claro:
-   pode ir direto.
-2. **Implementar** só o pedido. Refatoração ou redesenho grande = mostrar antes (preview).
-3. **Testar:** `flutter analyze --no-fatal-infos` + `flutter test -j 1` (ver `OPERACAO.md` §1).
-4. **Fechar o ciclo sem perguntar** (autorizado pelo usuário): versão nos 2 lugares →
-   docs → commit + push na `main` → CI → conferir release → entregar link + número.
-   Use a skill **`publicar-calis`** (= `OPERACAO.md` §2).
-5. Só **segurar e perguntar** quando: o usuário pediu para esperar; algo irreversível
-   (apagar release/dados, mexer na keystore); ou mudança no **contrato da Muse** (§4).
+## 0. Ordem de leitura (sempre)
+1. **Este `AGENTS.md` inteiro** (§0–§8) — regras, estado atual (§7) e o que é o app (§8).
+2. `git pull` e o topo do [`APRENDIZADOS.md`](APRENDIZADOS.md) (diário técnico, topo = mais recente).
+3. [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) — antes de rodar `analyze`/`test`: a VPS é fraca, um comando por vez,
+   APK só na nuvem.
+4. [`.claude/skills/`](.claude/skills/) — **ler a descrição das 2 skills antes de agir** (tabela abaixo).
+5. O doc do assunto: [`OPERACAO.md`](OPERACAO.md) (testar/publicar/rollback/segredos),
+   [`CONTRATO_MUSE.md`](CONTRATO_MUSE.md) (§6), [`LAYOUT_CRONOMETRO.md`](LAYOUT_CRONOMETRO.md) (player),
+   [`ANIMACOES.md`](ANIMACOES.md) (fx/Lab), [`FIREBASE.md`](FIREBASE.md), [`DECISOES.md`](DECISOES.md),
+   [`PENDENCIAS.md`](PENDENCIAS.md).
 
-## 3. Regras de entrega (não violar)
-- **Versão em 2 lugares, iguais:** `app/pubspec.yaml` (`X.Y.Z+N`, `+N` sempre maior) **e**
-  `app/lib/util/versao.dart` (`kVersao = 'X.Y.Z'`, aparece na home).
-- **Link para o usuário = SEMPRE o fixo "latest"**, nunca versionado nem temporário:
-  `https://github.com/viniciostristao1/calistenia/releases/latest/download/app-arm64-v8a-release.apk`
-  e escrever "saiu a **vX.Y.Z**, atualize a página".
-- **Docs a cada versão:** `APRENDIZADOS.md` (técnico, topo) + 1 entrada em `ATUALIZACOES.md`
-  (topo) se for visível ao usuário + `LAYOUT_CRONOMETRO.md` se mexeu no player +
-  `PENDENCIAS.md`/`DECISOES.md` se algo foi resolvido/decidido.
-- **Rollback = sempre para frente** (revert + versão maior). Nunca pedir para desinstalar
-  nem mandar APK antigo (`OPERACAO.md` §3).
-- **Repo PÚBLICO:** nenhum segredo no git (`.jks`, `key.properties`, `google-services.json`,
-  `firebase_options.dart`). Conferir `git status` antes do commit.
+**Papéis dos docs:** `AGENTS.md` (regras + estado + referência) · `OPERACAO` (publicar/rollback/segredos) ·
+`CONTRATO_MUSE` (formato lido pela Muse) · `DECISOES`/`PENDENCIAS` (decidido / em aberto) · `APRENDIZADOS`
+(técnico, topo = mais recente) · `ATUALIZACOES` (changelog para o usuário) · `IDEIAS` (futuro) ·
+`LAYOUT_CRONOMETRO`/`ANIMACOES`/`FIREBASE`/`LANCAMENTO` (assunto específico) · `PROTOCOLO_VPS` (como rodar na VPS).
+
+**Skills do projeto** (use-as — não refaça à mão; se uma skill divergir deste arquivo, **vale este arquivo** e a
+skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/` aponta para ela por atalho):
+
+| Skill | Por que existe | Quando usar | Como operar (resumo) | Fonte da verdade |
+|---|---|---|---|---|
+| [`publicar-calis`](.claude/skills/publicar-calis/SKILL.md) | A ordem importa e o CI sobrescreve APK em silêncio se a versão não subir | Mudança no app pronta ("publica", "manda o link") | 1) contrato da Muse 2) analyze + test 3) versão nos 2 lugares 4) docs 5) commit + push 6) CI + conferir release 7) link fixo | §4, `OPERACAO.md` §2 |
+| [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md) | Mudar o `treinos.md`/Firestore quebra o coach da Muse **em silêncio** (P3) | Qualquer mudança que toque o contrato (§6) | 1) avisar e esperar OK 2) mudar código + `CONTRATO_MUSE.md` 3) regravar a referência 4) ajustar/reiniciar o lado Python se for Firestore | §6, `CONTRATO_MUSE.md` |
+
+## 1. Regras de ouro (NÃO violar)
+- **Projeto isolado** em `/root/calistenia_app/`. **Nunca** tocar em `/root/trading*`, outros apps nem no auto-trader.
+  (Exceções já previstas: o lado Python da Muse em `/opt/taskix-chat/`, só pela skill `contrato-muse` e com OK; e a
+  linha do app em `/opt/taskix-chat/conhecimento/projetos.md` ao publicar.)
+- **VPS fraca e sem tela:** sem sub-agentes; `analyze`/`test` um de cada vez conforme o
+  [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md); **APK só na nuvem (CI)**. Não dá para abrir o app aqui: preview de UI = PNG
+  em teste headless; quem testa de verdade é o usuário, no celular.
+- **Fechar o ciclo sem perguntar** (autorizado pelo usuário, reconfirmado em 2026-12-02): versão nos 2 lugares → docs →
+  commit + push na `main` → CI → conferir release → entregar link + número. **Só segurar e perguntar** quando: o usuário
+  pediu para esperar; algo irreversível (apagar release/dados, mexer na keystore); ou mudança no **contrato da Muse** (§6).
+- **Repo PÚBLICO — nenhum segredo no git** (`.jks`, `key.properties`, `google-services.json`, `firebase_options.dart`):
+  conferir `git status` antes do commit. Sem dados pessoais em texto, teste ou captura.
 - **Nunca mudar** o pacote `com.vinyapps.calistenia` nem o pacote Dart `calistenia`.
+- **Link para o usuário = SEMPRE o fixo "latest"** (nunca versionado nem temporário) — ver §4.
+- **Rollback = sempre para frente** (revert + versão maior). Nunca pedir para desinstalar nem mandar APK antigo
+  (`OPERACAO.md` §3).
+- **Play Store PARADA** (decisão 2026-11-30): não rodar `build-aab.yml` nem mexer em `LANCAMENTO.md`/`store/` sem pedido;
+  publicar na loja é sempre passo manual do usuário no Console.
+- **Arquivo morto:** o que sai do uso vai para `_arquivo/` (nunca apagar sem OK).
+- **Usar as skills** da tabela do §0.
+- Pedido pequeno e claro: pode ir direto. Refatoração ou redesenho grande = **mostrar antes** (preview) e esperar OK.
 
-## 4. Contrato com a Muse (⚠️ avisar ANTES)
-O `treinos.md` no Drive e os campos JSON no Firestore são lidos pela Muse. Formato em
-**`CONTRATO_MUSE.md`**. Qualquer mudança que altere o que está lá — inclusive em
-`drive_resumo_service.dart`, `resumo_claude_service.dart` (plano semanal),
-`sync_service.dart` ou `toJson`/`fromJson` de `app/lib/models/` — **só com aviso e OK
-prévio do usuário**. O teste `app/test/treinos_md_contrato_test.dart` falha se o formato do
-`treinos.md` mudar; **não** regravar a referência sem esse OK.
+## 2. Convenções de código
+- **Flutter/Dart** (`app/`), estado com **Riverpod**, persistência em `shared_preferences` por repositórios
+  (`lib/services/*_repository.dart`, um por store, chaves `*_v1`); **lógica pura em `lib/util/`** (é o que se testa sem tela).
+- **Textos de UI em português**; `lib/l10n/strings.dart` tem pt/en/es (`_t(pt, en, es)`), mas muita UI recente é só PT
+  (pendência D2).
+- **Flag do Laboratório de Animações (`LAB`):** o Lab (Config → "Laboratório de Animações", `features/lab/`) fica atrás de
+  `kMostrarLab` (`lib/util/flags.dart` = `bool.fromEnvironment('LAB')`). `build-apk.yml` (canal de TESTE) passa
+  `--dart-define=LAB=true`; `build-aab.yml` (Play) não passa. Ao mexer em `config_screen.dart`/`fx/`/`lab/`: manter o
+  item do Lab dentro de `if (kMostrarLab)` e **não** remover o `--dart-define=LAB=true` (ver `ANIMACOES.md`).
+- **Lints:** `flutter_lints`; `flutter analyze` sai com 4 infos antigos (P4) — usar `--no-fatal-infos`; **aviso novo seu
+  não entra**.
+- **Valores do cronômetro** (player): consultar `LAYOUT_CRONOMETRO.md` antes de mexer.
+- Testes em `app/test/`; formato do `treinos.md` guardado por `treinos_md_contrato_test.dart` (§6); versão guardada por
+  `versao_test.dart` (§4).
 
-## 5. 🧪 Laboratório de Animações = ferramenta de DEV (flag `LAB`)
-O Lab (Config → "Laboratório de Animações", `features/lab/`) fica atrás de `kMostrarLab`
-(`app/lib/util/flags.dart` = `bool.fromEnvironment('LAB')`):
-- `build-apk.yml` (canal de TESTE) passa `--dart-define=LAB=true` → Lab visível no APK do GitHub.
-- `build-aab.yml` (Play Store) não passa → Lab oculto.
-- Ao mexer em `config_screen.dart`/`fx/`/`lab/`: manter o item do Lab dentro de
-  `if (kMostrarLab)` e **não** remover o `--dart-define=LAB=true`. Ver `ANIMACOES.md`.
+## 3. Verificação local (obrigatória — ver [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md))
+Um de cada vez, em `app/`:
+```bash
+free -h                                                   # ~2 GB livres antes de começar
+cd /root/calistenia_app/app
+/root/flutter/bin/flutter analyze --no-fatal-infos        # warning/erro = parar (4 infos antigos são esperados)
+/root/flutter/bin/flutter test -j 1                       # suíte inteira, ~3 min, em segundo plano com log
+```
+- Teste avulso: `/root/flutter/bin/flutter test test/<arquivo>_test.dart -j 1`.
+- **Nunca** `flutter build apk` local — o APK só sai pelo CI (`.github/workflows/build-apk.yml`: analyze → test → build → Release).
+- Falta de memória/OOM: **parar e relatar**, não tentar de novo.
 
-## 6. Play Store — PARADO
-Decisão do usuário (2026-11-30): não publicar na Play Store por enquanto. Não rodar
-`build-aab.yml` nem mexer em `LANCAMENTO.md`/`store/` sem pedido. Publicar na loja é sempre
-passo manual do usuário no Console.
+## 4. Fluxo de versão/release
+- **Versão em 2 lugares, iguais:** `app/pubspec.yaml` (`X.Y.Z+N`, `+N` = anterior + 1) **e** `app/lib/util/versao.dart`
+  (`kVersao = 'X.Y.Z'`, aparece na home). `app/test/versao_test.dart` trava a igualdade. Correção = patch; recurso/layout = minor.
+- **Docs a cada versão:** `APRENDIZADOS.md` (técnico, topo) + 1 entrada em `ATUALIZACOES.md` (topo) se for visível ao
+  usuário + `LAYOUT_CRONOMETRO.md` se mexeu no player + `PENDENCIAS.md`/`DECISOES.md` se algo foi resolvido/decidido +
+  **§7 deste arquivo** (versão e último bloco).
+- **Ordem** (comandos: [`OPERACAO.md`](OPERACAO.md) §2 ou a skill `publicar-calis`): contrato da Muse (§6) → §3 verde →
+  versão nos 2 lugares → docs → `git commit` + `git push origin main` → CI (`gh run watch <id> --exit-status`, ~13-15 min) →
+  `gh release view` (tag `vX.Y.Z` com `app-arm64-v8a-release.apk`) → entregar.
+- **Entrega ao usuário:** "saiu a **vX.Y.Z**, atualize a página" + o link FIXO
+  `https://github.com/viniciostristao1/calistenia/releases/latest/download/app-arm64-v8a-release.apk` + 1–3 itens do que
+  re-testar; atualizar a linha em `/opt/taskix-chat/conhecimento/projetos.md` quando visível ao usuário.
+- **Surpresas do CI:** commit que só mexe em `.md` da raiz/`docs/`/`store/` **não** gera build (docs = só commit + push);
+  push em `app/**` **sem subir a versão** sobrescreve em silêncio os APKs do release atual; teste vermelho no CI = nenhum
+  APK publicado.
+- **Rollback:** `OPERACAO.md` §3 (sempre para frente).
 
-## 7. Prompts curtos
-O usuário pode pedir só "faz X" ou "pode executar": todo o resto vem deste arquivo.
-Arquivo morto: o que sai do uso vai para `_arquivo/` (nunca apagar sem OK).
+## 5. Definition of Done (checklist)
+- [ ] Pedido atendido; refatoração/redesenho grande foi mostrado antes.
+- [ ] `analyze --no-fatal-infos` sem aviso novo; `test -j 1` inteiro verde (§3).
+- [ ] Mexeu em algo do contrato da Muse? Teve aviso/OK e a skill `contrato-muse` foi seguida (§6).
+- [ ] Versão nos 2 lugares (se for entrega) e `versao_test` verde.
+- [ ] `APRENDIZADOS` (+ `ATUALIZACOES` se visível) e demais docs do §4 atualizados.
+- [ ] **§7 Estado atual atualizado** (data, versão, nº de testes, publicado).
+- [ ] Nenhum segredo no diff (`git status` sem `.jks`/`key.properties`/`google-services.json`/`firebase_options.dart`).
+- [ ] CI verde e release conferido; link fixo + número entregues ao usuário.
+- [ ] `git status` limpo; nada rodando em segundo plano.
+
+## 6. Canal externo — contrato com a Muse (⚠️ avisar ANTES)
+O `treinos.md` no Drive e os campos JSON no Firestore são lidos pela Muse (coach do Taskix:
+`/opt/taskix-chat/calis_resumo.py`). Formato em **[`CONTRATO_MUSE.md`](CONTRATO_MUSE.md)**. Qualquer mudança que altere o que
+está lá — inclusive em `drive_resumo_service.dart`, `resumo_claude_service.dart` (plano semanal), `sync_service.dart` ou
+`toJson`/`fromJson` de `app/lib/models/` — **só com aviso e OK prévio do usuário** (mesmo mudança aditiva). O teste
+`app/test/treinos_md_contrato_test.dart` falha se o formato do `treinos.md` mudar; **não** regravar a referência sem esse OK.
+Passo a passo: skill [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md). Não há ponte de sessões com a Muse (como no
+Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.md`.
+
+## 7. Estado atual (atualizar a cada versão — item do §5)
+_Só fatos conferidos._
+- **Data:** 2026-12-02.
+- **Versão publicada:** v0.121.0 (+180) — `pubspec` = `versao.dart` = Release *latest* (conferido). Canal único = APK do
+  GitHub Releases (link fixo "latest"). Nenhuma publicação na padronização de 2026-12-02 (só docs/skills/teste-guarda).
+- **Testes:** 176 em `app/test/` (174 + 2 do `versao_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-02, ~2 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos.
+- **Commit local aguardando a próxima versão:** `app/test/versao_test.dart` e a troca das citações de `INICIO.md` em `app/README.md` e `app/lib/util/versao.dart` mexem em `app/**`; um push aí dispara o CI, que recompila e **sobrescreve em silêncio** os APKs da v0.121.0 (§4). Sobem juntos com a próxima versão — até lá essas 2 citações ainda dizem `INICIO.md`.
+- **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
+- **Últimos blocos:** Drive automático `treinos.md` com plano semanal e medidas (v0.112–0.115), medidas em cartões (v0.116),
+  navegação flutuante em pílula (v0.118–0.120), Config em lista agrupada (v0.121).
+- **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
+
+## 8. O app — referência
+### 8.1 O que é
+App Flutter de **cronômetros de treino de calistenia**. O usuário monta treinos por dia da
+semana; ao iniciar, o app roda `preparação → [execução × repetições → descanso] × séries`
+para cada exercício, com som, vibração e tela ligada. Em volta disso: check-in de presença,
+progressão (recordes), gamificação (sequência, medalhas, troféus, insígnias, escudos, rating,
+moedas, cards), medidas do corpo, notas, lembretes e resumo para a Muse.
+
+**Princípios:** (1) dados **locais primeiro** — tudo funciona sem conta; login Google é
+opcional e liga sincronização (Firestore) + resumo no Drive; (2) tudo editável; (3) abrir e
+treinar em poucos toques.
+
+### 8.2 Mapa do repositório
+| Caminho | Para que serve |
+|---|---|
+| `AGENTS.md` | Porta de entrada: regras + estado atual (§7) + este mapa (ler 1º) |
+| `CLAUDE.md` / `PROTOCOLO_VPS.md` | Resumo carregado sozinho pelo Claude Code / como rodar na VPS fraca |
+| `README.md` | Cartão de visita do repositório público |
+| `.claude/skills/` | Skills do projeto: `publicar-calis`, `contrato-muse` |
+| `OPERACAO.md` | Testar, publicar, conferir, rollback, segredos |
+| `CONTRATO_MUSE.md` | Formato do `treinos.md` (Drive) e campos do Firestore que a Muse lê |
+| `PENDENCIAS.md` / `DECISOES.md` | O que falta / o que foi decidido (com data) |
+| `APRENDIZADOS.md` | Diário técnico (topo = mais recente). Antes de out/2026: `_arquivo/APRENDIZADOS_2026-07a09.md` |
+| `ATUALIZACOES.md` | Changelog para o usuário (o que mudou / o que re-testar) |
+| `IDEIAS.md` | Ideias futuras e status de cada uma |
+| `LAYOUT_CRONOMETRO.md` | Valores canônicos da tela do cronômetro (consultar antes de mexer) |
+| `ANIMACOES.md` | Camada `fx/` (efeitos/recompensas) + Laboratório |
+| `FIREBASE.md` | Configuração Firebase, Firestore, Drive e Crashlytics |
+| `LANCAMENTO.md` + `store/` | Pacote da Play Store (PARADO) |
+| `.github/workflows/` | `build-apk.yml` (a cada push em `app/**`), `build-aab.yml` (manual, Play) |
+| `docs/` | **GitHub Pages** (`viniciostristao1.github.io/calistenia/`): página de ideias de layout. Não mover |
+| `firestore.rules` | Regras do Firestore (cada usuário só lê/grava `users/{uid}`) |
+| `tools/logo_para_icone.py` | Gera os PNGs do ícone/logo a partir da arte (venv `tools_venv/`, fora do git) |
+| `_arquivo/` | Arquivo morto (ver `_arquivo/README.md`). Nada aqui é usado pelo app |
+| `app/` | O app Flutter |
+
+### 8.3 `app/lib/`
+| Pasta | Conteúdo |
+|---|---|
+| `features/` | Telas: `home` (Treinos), `checkin`, `progressao` (Evolução/Rating/Cards/Resumo), `player` (cronômetro), `treino` (editores), `config`, `root` (navegação), `cards`, `lab` (Laboratório, só com `LAB=true`) |
+| `services/` | Repositórios (`*_repository.dart`, um por store do `shared_preferences`), `sync_service` (Firestore), `drive_resumo_service` (`treinos.md`), `resumo_claude_service` (texto da Muse), `backup_service` (.json), `lembretes_service`, `treino_foreground_service` |
+| `models/` | Treino, Exercício, Fase (linha do tempo), CheckIn, Conclusão, RegistroProgressao, Medida, Nota, Conquista, Insígnia, Escudo |
+| `util/` | Lógica pura: `gamificacao`, `insignias`, `extrato_rating`, `treinador`, formatação, `versao.dart` (**kVersao**), `flags.dart` (**LAB**) |
+| `fx/` | Animações e recompensas (ver `ANIMACOES.md`) |
+| `l10n/strings.dart` | Textos pt/en/es (muita UI recente ainda é só PT) |
+| `theme/` | Cores (`AppColors`, âmbar padrão) e tema escuro |
+| `widgets/` | Componentes compartilhados (barra de navegação, blocos de medidas/notas) |
+
+`app/test/` = testes (`flutter test`); `app/test/fixtures/treinos_md_contrato.md` = referência do contrato.
+
+`app/test/` = testes (`flutter test`); `app/test/fixtures/treinos_md_contrato.md` = referência do contrato.
+
+### 8.4 Onde ficam os dados do usuário
+- **No celular** (`shared_preferences`, chaves `*_v1`): treinos, check-ins, progressão,
+  conclusões, conquistas, insígnias, escudos, notas, medidas, arquivados + preferências.
+- **Cópias:** Firestore `users/{uid}` (se logado; união por id no 1º sync, depois o mais
+  recente vence) · Backup automático do Android (manifest) · Backup manual `.json`
+  (Config → Dados).
+- **Atualizar por cima:** nada se perde (assinatura fixa). **Desinstalar:** apaga o local;
+  volta pelo Firestore (precisa login) e/ou backup do Android (pode trazer estado antigo).
+  Moedas não sincronizam.
+
+### 8.5 Glossário
+| Termo | Significado |
+|---|---|
+| **Treino** | Conjunto de exercícios com nome e dias da semana |
+| **Exercício** | Item do treino: séries, repetições, tempos (prep/execução/descanso), peso, cor |
+| **Série / repetição** | Rodadas / movimentos por rodada. Execução = tempo de UMA repetição |
+| **Isométrico / longo** | Exercício por tempo (`repetições 1`, execução = duração) |
+| **Fase / etapa** | Preparação, execução ou descanso na linha do tempo do player |
+| **Check-in** | "Fiz este exercício hoje" (presença, por exercício; automático no player) |
+| **Conclusão** | "Terminei o treino" no fim do player: **completo** ou **tentativa** |
+| **Dia treinado** | Dia com check-in OU conclusão |
+| **Sequência** | Dias treinados seguidos (com "orçamento de falhas") |
+| **Progressão / recorde** | Melhor marca (reps × carga) por exercício |
+| **Arquivado** | Exercício aposentado: sai dos treinos, mantém o histórico |
+| **Conquista** | Medalha/troféu por sequência (prata/ouro) |
+| **Insígnia** | Estrela mensal: até 7 dias sorteados, revelada ao concluir |
+| **Escudo** | Troféu raro: cobre uma falha na sequência |
+| **Rating** | Nota 0–1000 de forma/consistência |
+| **Moedas / cards** | Moedas por marcos de sequência; compram cards motivacionais |
+| **Lab** | Laboratório de Animações (ferramenta de dev, só no APK de teste) |
+| **Muse** | A IA do usuário que lê o `treinos.md` e o Firestore (ver `CONTRATO_MUSE.md`) |
+
+### 8.6 Técnico
+- Flutter **3.44.7** / Dart **3.12.2** em `/root/flutter`. Riverpod, shared_preferences,
+  Firebase (auth, firestore, crashlytics), googleapis (Drive), audioplayers,
+  flutter_local_notifications, flutter_foreground_task.
+- Pacote `com.vinyapps.calistenia` (**nunca mudar**), nome visível "Calis Timer", `minSdk` 23 (conferido em `android/app/build.gradle.kts`).
+- Repo `viniciostristao1/calistenia` **PÚBLICO**, commit direto na `main`.
+- VPS fraca e sem tela: build só na nuvem; aqui só `analyze`/`test`.
