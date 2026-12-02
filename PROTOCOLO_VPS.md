@@ -19,8 +19,7 @@ Só encerre processo **órfão do próprio projeto** (`kill <pid>`), um por vez,
 - `analyze` e a suíte inteira rodam **em segundo plano com log** quando a sessão for longa (a suíte leva ~3 min):
   ```bash
   cd /root/calistenia_app/app
-  nohup /root/flutter/bin/flutter analyze --no-fatal-infos > /tmp/calis-analyze.log 2>&1 &
-  nohup /root/flutter/bin/flutter test -j 1 > /tmp/calis-test.log 2>&1 &
+  nohup bash -c '/root/flutter/bin/flutter analyze --no-fatal-infos; /root/flutter/bin/flutter test -j 1' > /tmp/calis-verifica.log 2>&1 &   # em SEQUÊNCIA, nunca os dois juntos
   ```
   Acompanhe por `tail` do log; se a sessão cair, o processo costuma sobreviver — mas o `systemd-oomd` pode matar o processo
   junto. Teste avulso: `/root/flutter/bin/flutter test test/<arquivo>_test.dart -j 1`.
