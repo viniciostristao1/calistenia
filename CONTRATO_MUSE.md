@@ -95,8 +95,9 @@ nome, o coach **não dá erro**: só responde sem o resumo (`safe_summary` devol
 | `insignias` | lido, mas hoje não usado no texto |
 
 Também sincronizados (não lidos pela Muse): `notas`, `medidas`, `arquivados` (desde v0.121.3: lista de
-exercícios arquivados com a definição; o coach não usa — exercício arquivado já sai de `treinos`). Campo novo
-aditivo: `calis_resumo.py` lê só os campos listados acima e ignora o resto.
+exercícios arquivados, `{nome, def, treinoId, origens?, motivo?, desde?}` desde v0.122.0; o coach não usa —
+exercício arquivado já sai de `treinos`, e o motivo não chega à Muse). Campo aditivo: `calis_resumo.py` lê só os
+campos listados acima e ignora o resto (conferido no código em 2026-12-09); `firestore.rules` não restringe campos.
 `data` é aceita como milissegundos (int) ou ISO-8601; a Muse converte para Brasília (UTC-3).
 
 **Mudou um `toJson`/`fromJson` em `app/lib/models/` ou uma chave em `sync_service.dart`?**

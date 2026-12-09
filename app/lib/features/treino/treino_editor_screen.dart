@@ -10,6 +10,7 @@ import '../../util/arquivamento.dart';
 import '../../util/dias.dart';
 import '../../util/format.dart';
 import '../../util/messenger.dart';
+import '../../widgets/arquivar_dialog.dart';
 import '../cards/card_pretreino.dart';
 import 'exercicio_editor_sheet.dart';
 
@@ -91,39 +92,30 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
       );
   }
 
-  /// Arquiva o exercício (por nome): tira dos treinos (fora do cronômetro e do
-  /// check-in) e manda para o fim da Progressão, com o histórico guardado.
+  /// Arquiva o exercício (por nome): guarda ANTES de onde ele sai (todos os
+  /// treinos, a posição e a definição de cada um) e o motivo; depois o tira dos
+  /// treinos (fora do cronômetro e do check-in). Desarquivar o devolve como estava.
   Future<void> _arquivarExercicio(Exercicio e) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Arquivar exercício?'),
-        content: Text(
-          '“${e.nome.isEmpty ? 'Sem nome' : e.nome}” sai dos seus treinos (fora do '
-          'cronômetro e do check-in) e vai para o fim da Progressão, marcado como '
-          '"Arquivado". O histórico fica guardado — dá para desarquivar depois, na '
-          'aba Progressão.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Arquivar'),
-          ),
-        ],
-      ),
+    final nome = e.nome;
+    // Sem nome não há histórico para guardar, e "por nome" pegaria TODOS os
+    // exercícios sem nome de todos os treinos. O menu nem oferece; isto é a trava.
+    if (nome.trim().isEmpty) return;
+    final motivo = await confirmarArquivamento(context, nome);
+    if (motivo == null || !mounted) return;
+    final treinosN = ref.read(treinosProvider.notifier);
+    final arquivadosN = ref.read(arquivadosProvider.notifier);
+    // O store passa a ter exatamente o que o editor mostra (posição incluída).
+    await treinosN.salvar(_t);
+    if (!mounted) return;
+    final treinos = ref.read(treinosProvider).value ?? [_t];
+    await arquivadosN.arquivar(
+      nome,
+      origens: origensDe(nome, treinos),
+      motivo: motivo,
     );
-    if (ok != true) return;
-    await ref
-        .read(arquivadosProvider.notifier)
-        .arquivar(e.nome, def: e, treinoId: _t.id);
-    setState(() => _t.exercicios.removeWhere((x) => x.nome == e.nome));
-    await ref.read(treinosProvider.notifier).salvar(_t);
-    await ref.read(treinosProvider.notifier).removerExercicioPorNome(e.nome);
+    await treinosN.removerExercicioPorNome(nome);
+    if (!mounted) return;
+    setState(() => _t.exercicios.removeWhere((x) => x.nome == nome));
     scaffoldMessengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
@@ -133,22 +125,39 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
       );
   }
 
-  /// Desarquiva [nome]: restaura a definição guardada neste treino (se houver)
-  /// e tira do arquivo. Chamado pelo resumo "N arquivado" no editor.
+  /// Traz [nome] de volta para ESTE treino: na posição em que estava aqui (se
+  /// saiu daqui) ou no fim, com a configuração guardada. Sem configuração
+  /// guardada, entra com os valores padrão e o MESMO nome (que liga o histórico).
+  /// Só sai do arquivo depois de salvo no treino.
   Future<void> _desarquivarDoEditor(String nome) async {
-    final def = ref.read(arquivadosProvider.notifier).pegar(nome)?.def;
-    await ref.read(arquivadosProvider.notifier).desarquivar(nome);
-    if (def != null) {
-      setState(() => _t.exercicios.add(def.copy()));
-      await ref.read(treinosProvider.notifier).salvar(_t);
-    }
+    final arquivadosN = ref.read(arquivadosProvider.notifier);
+    final rec = arquivadosN.pegar(nome);
+    if (rec == null) return;
+    final daqui =
+        rec.origensEfetivas.where((o) => o.treinoId == _t.id).toList();
+    setState(() {
+      if (daqui.isEmpty) {
+        _t.exercicios.add(rec.defParaRecolocar);
+      } else {
+        final volta = devolverAsOrigens(
+          ArquivadoRec(nome: nome, origens: daqui),
+          [_t],
+        ).single;
+        _t.exercicios
+          ..clear()
+          ..addAll(volta.exercicios);
+      }
+    });
+    await ref.read(treinosProvider.notifier).salvar(_t);
+    await arquivadosN.desarquivar(nome);
     scaffoldMessengerKey.currentState
       ?..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(def != null
-              ? '“$nome” desarquivado e adicionado a este treino.'
-              : '“$nome” desarquivado.'),
+          content: Text(rec.temConfiguracao
+              ? '“$nome” voltou para este treino.'
+              : '“$nome” voltou para este treino com valores padrão. '
+                  'Ajuste séries e tempos.'),
         ),
       );
   }
@@ -418,9 +427,14 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
           ),
           Builder(
             builder: (_) {
-              final arq = ref.watch(arquivadosProvider).value ?? const <ArquivadoRec>[];
-              if (arq.isEmpty) return const SizedBox.shrink();
-              final nomes = arq.map((e) => e.nome).toList()..sort();
+              // Só os que estão fora de TODOS os treinos (um nome recriado num
+              // treino é exercício ativo, não arquivado).
+              final visiveis = arquivadosVisiveis(
+                ref.watch(arquivadosProvider).value,
+                ref.watch(treinosProvider).value,
+              );
+              if (visiveis.isEmpty) return const SizedBox.shrink();
+              final nomes = visiveis.keys.toList()..sort();
               return Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Row(
@@ -445,9 +459,26 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
                                 const Icon(Icons.unarchive_outlined, size: 18),
                                 const SizedBox(width: 8),
                                 Flexible(
-                                  child: Text(
-                                    'Desarquivar “${n.isEmpty ? 'Sem nome' : n}”',
-                                    overflow: TextOverflow.ellipsis,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Desarquivar “${n.isEmpty ? 'Sem nome' : n}”',
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      Text(
+                                        [
+                                          'volta para este treino',
+                                          detalheArquivado(visiveis[n]!),
+                                        ].where((s) => s.isNotEmpty).join(' · '),
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: AppColors.dim,
+                                          fontSize: 12,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -537,9 +568,15 @@ class _ExercicioRow extends StatelessWidget {
                 onDelete();
               }
             },
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'arquivar', child: Text('Arquivar exercício')),
-              PopupMenuItem(value: 'excluir', child: Text('Excluir')),
+            itemBuilder: (_) => [
+              // Sem nome não arquiva: não há histórico, e o arquivamento é por
+              // nome (levaria junto todos os "sem nome").
+              if (e.nome.trim().isNotEmpty)
+                const PopupMenuItem(
+                  value: 'arquivar',
+                  child: Text('Arquivar exercício'),
+                ),
+              const PopupMenuItem(value: 'excluir', child: Text('Excluir')),
             ],
           ),
         ),

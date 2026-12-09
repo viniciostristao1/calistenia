@@ -9,6 +9,68 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-09 — v0.122.0: revisão (Opus) do arquivamento — bugs corrigidos; arquivar vira pausa com volta exata e motivo
+
+**Pedido:** o dono trocou para um modelo mais forte e pediu para revisar e refazer as melhorias do dia (v0.121.2 e
+v0.121.3, ambas já publicadas quando a revisão começou).
+
+**Bugs achados na revisão (todos corrigidos, com teste):**
+- **v0.121.3: formato só-nome sumia no sync.** `mesclarArquivados` pulava tudo que não era `Map`. Arquivados gravados
+  como texto (formato da v0.108.1 até a troca para definição; continua assim no aparelho se o usuário não arquivou nem
+  desarquivou depois) **sumiam na 1ª união ao abrir o app logado**. Agora a união lê os 4 formatos (`lerArquivados`) e
+  grava no atual.
+- **v0.121.2: desarquivar pelo editor sem configuração guardada não punha nada no treino.** Antes da v0.121.2 voltava
+  com valores padrão e o mesmo nome (o nome é o que liga o histórico). Voltou a fazer isso, com aviso "ajuste séries e tempos".
+- **v0.121.2: a Progressão podia perder a configuração.** Lia `treinosProvider.value` (pode estar vazio); sem treino nenhum,
+  desarquivava e descartava a configuração; e tirava do arquivo ANTES de salvar no treino. Agora lê `.future`, mantém
+  arquivado quando não há treino, e só tira do arquivo depois de salvo.
+- **D7 da v0.121.3 ficou pela metade:** o layout compacto (`_TreinoLinha`) ainda mostrava "0 exercícios · 0s". Agora um
+  helper `_resumoTreino` serve os dois layouts ("Nenhum exercício ativo").
+- Pré-existente: arquivar exercício **sem nome** removia TODOS os sem-nome de todos os treinos (a remoção é por nome).
+  O menu não oferece mais "Arquivar" para exercício sem nome (+ trava no método).
+- Pré-existente / sync: nome arquivado E presente num treino (recriado à mão, ou união do sync entre aparelhos) aparecia
+  como "Arquivado" sendo ativo. `arquivadosVisiveis` (util) só conta como arquivado o que está fora de todos os treinos;
+  Progressão e editor usam.
+- `build()` do repositório: um `catch` na lista inteira devolvia `[]` se UMA entrada fosse ruim, e o próximo `arquivar`
+  gravava por cima de tudo. Agora pula só a entrada ruim.
+
+**Melhoria (D6, "não posso fazer agora"):** em vez de um conceito novo de pausa (mexeria no player, no plano e no contrato
+da Muse), o arquivar ficou reversível de verdade:
+- `ArquivadoRec.origens`: TODOS os treinos de onde saiu, com a **posição** e a definição de cada um. Antes: só o 1º treino,
+  sem posição, e desarquivar devolvia a um treino só, no fim.
+- `motivo` opcional (chips: Lesão ou dor / Sem equipamento / Não quero fazer / Outro) e `desde` (data), mostrados na
+  Progressão ("Lesão ou dor · desde 09/12/26") e no menu "N arquivado" do editor. Não vão para a Muse.
+- Diálogo único `widgets/arquivar_dialog.dart` para editor e Progressão (eram 2 textos diferentes).
+- Ordem segura: grava o registro com as origens ANTES de tirar dos treinos (se o app morrer no meio, fica arquivado e ainda
+  no treino, aparecendo como ativo); desarquivar salva no treino ANTES de tirar do arquivo.
+- Progressão "Desarquivar": volta a todos os treinos de origem que ainda existem, na mesma posição. Sem origem: o usuário
+  escolhe o treino ou "Só desarquivar". Sem treino nenhum: continua arquivado.
+- Editor "N arquivado": traz para ESTE treino (na posição original se saiu dele; senão no fim).
+- Lógica pura em `util/arquivamento.dart` (`origensDe`, `decidirRestauro`, `devolverAsOrigens`, `colocarNoFim`,
+  `arquivadosVisiveis`, `detalheArquivado`, `lerArquivados`, `mesclarArquivados`).
+
+**Formato** de `prog_arquivados_v1` e do campo `arquivados`: `{nome, def, treinoId, origens?, motivo?, desde?}`. `def` e
+`treinoId` espelham a 1ª origem, então um aparelho com a v0.121.3 continua lendo. Lê os 4 formatos já gravados.
+
+**Conferido na revisão:** `firestore.rules` libera qualquer campo em `users/{uid}` (o campo novo não é recusado);
+`calis_resumo.py` lê só campos nomeados (`arr("treinos")` etc.) e ignora `arquivados`, então nada muda para a Muse.
+O check-in manual só oferece exercícios de treinos (`_exerciciosDisponiveis`), então o arquivado fica fora dele.
+
+**Gotchas:**
+- O lint `use_null_aware_elements` está ativo (o projeto aceita Dart ≥3.8): `?x` em coleção, não `if (x case final v?) v`.
+- Teste de widget: a fonte de teste (cada letra = um quadrado) deixa o diálogo mais alto que 360×640, e o conteúdo rola.
+  Tocar sem `ensureVisible` "acerta" outra coisa **em silêncio** (fechou o diálogo pelo fundo). Por isso
+  `WidgetController.hitTestWarningShouldBeFatal = true` no teste.
+- `_mergeChave` (sync) DESCARTA item sem `id`: nunca usar para arquivados.
+- Pré-existente NÃO corrigido (PENDENCIAS P7): no 1º snapshot, o `_push` que "grava o resultado da união" é no-op
+  (`_ultimoSync` é igualado antes). A união só sobe na próxima mudança local.
+
+- `versao_test.dart` usava `0.122.0` cravado como exemplo de "versão diferente da do app" e quebrou quando o app chegou
+  nela. Agora usa `0.0.0`. Exemplo de "valor errado" num teste nunca pode ser um valor que o app possa vir a ter.
+
+**Validação:** `analyze --no-fatal-infos` = 4 infos antigos, 0 novos; `arquivados_test.dart` 34 + `arquivar_dialog_test.dart`
+4; suíte inteira `flutter test -j 1` = **214 verdes** (~1 min).
+
 ## 2026-12-09 — v0.121.3: arquivados sincronizam com a conta; treino vazio explica a desabilitação
 
 **Pedido:** aplicar as melhorias pendentes da auditoria (P6 e D7). D6 (pausa) ficou de fora: é redesenho e pede preview antes.

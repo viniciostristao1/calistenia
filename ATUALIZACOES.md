@@ -3,6 +3,16 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-09 — v0.122.0 (arquivar com motivo e volta exata; correções):**
+  - Ao **arquivar**, dá para dizer o **motivo** (opcional): Lesão ou dor, Sem equipamento, Não quero fazer ou Outro. A aba Progressão mostra o motivo e a data ("Lesão ou dor · desde 09/12/26").
+  - **Desarquivar devolve o exercício exatamente como estava:** em **todos** os treinos de onde ele saiu, na **mesma posição**, com a mesma configuração. Serve como pausa (lesão, falta de equipamento).
+  - Se o treino de origem foi apagado, o app pergunta para qual treino ele vai (ou "Só desarquivar"). Sem nenhum treino, ele continua arquivado: nada se perde.
+  - Correção: arquivados antigos (de novembro) não somem mais ao abrir o app com a conta.
+  - Correção: desarquivar pelo editor um exercício sem configuração guardada volta com valores padrão (antes não voltava).
+  - Correção: o cartão compacto da home também mostra "Nenhum exercício ativo" (antes: "0 exercícios").
+  - Exercício sem nome não tem mais a opção "Arquivar" (ela apagaria todos os exercícios sem nome).
+  - Re-testar: arquivar, escolhendo um motivo, um exercício que está em 2 treinos → ele aparece no fim da Progressão com o motivo → Desarquivar → volta aos 2 treinos, no mesmo lugar.
+
 - **2026-12-09 — v0.121.3 (arquivados sincronizam e treino vazio explica):**
   - Exercícios **arquivados** agora vão para a **conta** (com login Google): ao reinstalar ou usar outro aparelho, continuam arquivados em vez de voltarem como ativos.
   - Quando um treino fica **sem exercício ativo**, o cartão mostra "Sem exercícios ativos · abra o treino para adicionar" (antes: "0 exercícios").

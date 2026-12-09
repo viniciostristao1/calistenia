@@ -24,6 +24,7 @@ import '../../util/extrato_rating.dart';
 import '../../util/format.dart';
 import '../../util/gamificacao.dart';
 import '../../util/treinador.dart';
+import '../../widgets/arquivar_dialog.dart';
 import '../../widgets/moedas_badge.dart';
 import '../../widgets/sub_abas.dart';
 
@@ -157,12 +158,17 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
       error: (e, _) => Center(child: Text('Erro ao carregar: $e')),
       data: (registros) {
         if (registros.isEmpty) return const _Vazio();
-        final arquivados = nomesArquivados(ref.watch(arquivadosProvider).value);
+        // Arquivado = arquivado E fora de todos os treinos (um nome que está num
+        // treino é exercício ativo — ver `arquivadosVisiveis`).
+        final arquivados = arquivadosVisiveis(
+          ref.watch(arquivadosProvider).value,
+          ref.watch(treinosProvider).value,
+        );
         final todos = agruparPorExercicio(registros);
         // Arquivados vão para o FIM da lista (ordem relativa preservada).
         final grupos = [
-          ...todos.where((g) => !arquivados.contains(g.exercicio)),
-          ...todos.where((g) => arquivados.contains(g.exercicio)),
+          ...todos.where((g) => !arquivados.containsKey(g.exercicio)),
+          ...todos.where((g) => arquivados.containsKey(g.exercicio)),
         ];
         return ListView.separated(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
@@ -170,7 +176,7 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
           separatorBuilder: (_, _) => const SizedBox(height: 8),
           itemBuilder: (_, i) => _ExercicioProgressoCard(
             grupo: grupos[i],
-            arquivado: arquivados.contains(grupos[i].exercicio),
+            arquivado: arquivados[grupos[i].exercicio],
           ),
         );
       },
@@ -465,108 +471,125 @@ class _CategoriaRating extends StatelessWidget {
   }
 }
 
-/// Pergunta em qual treino colocar um exercício desarquivado (o de origem sumiu).
-Future<Treino?> _escolherTreino(BuildContext context, List<Treino> treinos) {
-  return showDialog<Treino>(
+/// Pergunta para qual treino vai um exercício desarquivado quando nenhum treino
+/// de origem existe mais. Devolve o id do treino, '' para "só desarquivar" ou
+/// null se cancelou (aí ele continua arquivado).
+Future<String?> _escolherTreino(BuildContext context, List<Treino> treinos) {
+  return showDialog<String>(
     context: context,
     builder: (ctx) => SimpleDialog(
       backgroundColor: AppColors.surface,
-      title: const Text('Adicionar em qual treino?'),
+      title: const Text('Voltar para qual treino?'),
       children: [
         for (final t in treinos)
           SimpleDialogOption(
-            onPressed: () => Navigator.pop(ctx, t),
+            onPressed: () => Navigator.pop(ctx, t.id),
             child: Text(t.nome.isEmpty ? 'Sem nome' : t.nome),
           ),
+        const Divider(height: 16),
+        SimpleDialogOption(
+          onPressed: () => Navigator.pop(ctx, ''),
+          child: Text(
+            'Só desarquivar, sem pôr em treino',
+            style: TextStyle(color: AppColors.dim),
+          ),
+        ),
       ],
     ),
   );
 }
 
+/// “A”, “A” e “B”, “A”, “B” e “C”.
+String _nomesDeTreinos(List<Treino> ts) {
+  final n = [for (final t in ts) '“${t.nome.isEmpty ? 'Sem nome' : t.nome}”'];
+  if (n.length <= 1) return n.join();
+  return '${n.sublist(0, n.length - 1).join(', ')} e ${n.last}';
+}
+
 class _ExercicioProgressoCard extends ConsumerWidget {
-  const _ExercicioProgressoCard({required this.grupo, this.arquivado = false});
+  const _ExercicioProgressoCard({required this.grupo, this.arquivado});
 
   final GrupoProgressao grupo;
-  final bool arquivado;
+
+  /// O registro do arquivo quando o exercício está arquivado (fora dos treinos).
+  final ArquivadoRec? arquivado;
 
   Future<void> _arquivar(BuildContext context, WidgetRef ref) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.surface,
-        title: const Text('Arquivar exercício?'),
-        content: Text(
-          '“${grupo.exercicio}” sai dos seus treinos (fora do cronômetro e do '
-          'check-in) e vai para o fim da Progressão. O histórico fica guardado — '
-          'dá para desarquivar depois.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Arquivar'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final origem = await ref
-        .read(treinosProvider.notifier)
-        .removerExercicioPorNome(grupo.exercicio);
-    await ref.read(arquivadosProvider.notifier).arquivar(
-          grupo.exercicio,
-          def: origem?.def,
-          treinoId: origem?.treinoId,
-        );
+    final nome = grupo.exercicio;
+    final motivo = await confirmarArquivamento(context, nome);
+    if (motivo == null || !context.mounted) return;
+    final treinosN = ref.read(treinosProvider.notifier);
+    final arquivadosN = ref.read(arquivadosProvider.notifier);
+    final treinos = await ref.read(treinosProvider.future);
+    // Guarda ANTES de onde ele sai (posição + definição em cada treino): se o
+    // app morrer no meio, fica arquivado e ainda no treino — nunca perdido.
+    final origens = origensDe(nome, treinos);
+    await arquivadosN.arquivar(nome, origens: origens, motivo: motivo);
+    final saiuDe =
+        origens.isEmpty ? 0 : await treinosN.removerExercicioPorNome(nome);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(origem != null
-              ? 'Arquivado (saiu dos treinos).'
-              : 'Arquivado.'),
+          content: Text(saiuDe == 0
+              ? 'Arquivado.'
+              : 'Arquivado (saiu de $saiuDe treino${saiuDe == 1 ? '' : 's'}).'),
         ),
       );
     }
   }
 
-  /// Desarquiva e DEVOLVE a definição guardada (tempos, séries, peso) ao treino
-  /// de origem. Se ele não existe mais, pergunta em qual treino colocar. Se o
-  /// usuário cancelar a escolha, o exercício continua arquivado.
+  /// Desarquiva e DEVOLVE o exercício para onde estava: os treinos de origem que
+  /// ainda existem, na mesma posição e com a mesma configuração. Sem treino de
+  /// origem, pergunta para qual treino vai (ou só desarquiva). Só sai do arquivo
+  /// depois de salvo no treino; sem nenhum treino, continua arquivado.
   Future<void> _desarquivar(BuildContext context, WidgetRef ref) async {
-    final treinos = ref.read(treinosProvider).value ?? const <Treino>[];
-    final rec = ref.read(arquivadosProvider.notifier).pegar(grupo.exercicio);
+    final nome = grupo.exercicio;
+    final treinosN = ref.read(treinosProvider.notifier);
+    final arquivadosN = ref.read(arquivadosProvider.notifier);
+    final rec = arquivadosN.pegar(nome);
     if (rec == null) return;
-    final decisao = decidirRestauro(rec, treinos);
-    Treino? destino;
-    if (decisao == Restauro.origem) {
-      for (final t in treinos) {
-        if (t.id == rec.treinoId) destino = t;
-      }
-    } else if (decisao == Restauro.escolher) {
-      destino = await _escolherTreino(context, treinos);
-      if (destino == null || !context.mounted) return;
-    }
-    await ref.read(arquivadosProvider.notifier).desarquivar(grupo.exercicio);
-    final def = rec.def;
+    final treinos = await ref.read(treinosProvider.future);
     final String msg;
-    if (destino != null && def != null) {
-      await ref
-          .read(treinosProvider.notifier)
-          .salvar(destino.copy()..exercicios.add(def.copy()));
-      msg = 'Desarquivado e adicionado a “${destino.nome}”.';
-    } else {
-      msg = switch (decisao) {
-        Restauro.semDefinicao =>
-          'Desarquivado. Para treiná-lo de novo, adicione-o a um treino.',
-        Restauro.jaNosTreinos =>
-          'Desarquivado. Ele já está em um dos seus treinos.',
-        Restauro.semTreino =>
-          'Desarquivado. Crie um treino e adicione-o a ele.',
-        _ => 'Desarquivado.',
-      };
+    switch (decidirRestauro(rec, treinos)) {
+      case Restauro.jaNosTreinos:
+        await arquivadosN.desarquivar(nome);
+        msg = 'Desarquivado. “$nome” já está em um dos seus treinos.';
+      case Restauro.origem:
+        final voltas = devolverAsOrigens(rec, treinos);
+        for (final t in voltas) {
+          await treinosN.salvar(t);
+        }
+        await arquivadosN.desarquivar(nome);
+        msg = 'Desarquivado: voltou para ${_nomesDeTreinos(voltas)}.';
+      case Restauro.semTreino:
+        if (rec.temConfiguracao) {
+          msg = 'Crie um treino primeiro: “$nome” continua arquivado, '
+              'com a configuração guardada.';
+        } else {
+          await arquivadosN.desarquivar(nome);
+          msg = 'Desarquivado. Crie um treino e adicione-o a ele.';
+        }
+      case Restauro.escolher:
+        if (!context.mounted) return;
+        final escolha = await _escolherTreino(context, treinos);
+        // Cancelou: continua arquivado, nada muda.
+        if (escolha == null || !context.mounted) return;
+        if (escolha.isEmpty) {
+          await arquivadosN.desarquivar(nome);
+          msg = 'Desarquivado, fora dos treinos.';
+        } else {
+          // Relê: os treinos podem ter mudado com o diálogo aberto (sync).
+          final atuais = await ref.read(treinosProvider.future);
+          final alvo = atuais.where((t) => t.id == escolha).firstOrNull;
+          if (alvo == null) return;
+          await treinosN.salvar(colocarNoFim(rec, alvo));
+          await arquivadosN.desarquivar(nome);
+          final t = alvo.nome.isEmpty ? 'Sem nome' : alvo.nome;
+          msg = rec.temConfiguracao
+              ? 'Desarquivado e adicionado a “$t”.'
+              : 'Desarquivado e adicionado a “$t” com valores padrão. '
+                  'Ajuste séries e tempos.';
+        }
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
@@ -635,8 +658,10 @@ class _ExercicioProgressoCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final delta = grupo.ultimo - grupo.primeiro;
+    final rec = arquivado;
+    final detalhe = rec == null ? '' : detalheArquivado(rec);
     return Opacity(
-      opacity: arquivado ? 0.6 : 1.0,
+      opacity: rec != null ? 0.6 : 1.0,
       child: Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
@@ -664,7 +689,7 @@ class _ExercicioProgressoCard extends ConsumerWidget {
                         const SizedBox(width: 8),
                         _DeltaChip(delta: delta),
                       ],
-                      if (arquivado) ...[
+                      if (rec != null) ...[
                         const SizedBox(width: 8),
                         Container(
                           padding: const EdgeInsets.symmetric(
@@ -701,7 +726,7 @@ class _ExercicioProgressoCard extends ConsumerWidget {
                     }
                   },
                   itemBuilder: (_) => [
-                    if (!arquivado)
+                    if (rec == null)
                       const PopupMenuItem(
                         value: 'arquivar',
                         child: Text('Arquivar exercício'),
@@ -719,6 +744,17 @@ class _ExercicioProgressoCard extends ConsumerWidget {
                 ),
               ],
             ),
+            // Arquivado: motivo e data (ex.: "Lesão ou dor · desde 09/12/26").
+            if (detalhe.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: Text(
+                  detalhe,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.dim, fontSize: 12),
+                ),
+              ),
             const SizedBox(height: 2),
             _GraficoBarras(
               registros: grupo.registros,

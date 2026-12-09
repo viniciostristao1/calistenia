@@ -431,6 +431,12 @@ class _DiaPill extends StatelessWidget {
   }
 }
 
+/// Subtítulo do treino nos dois layouts da home. Sem exercício (treino novo ou
+/// com todos arquivados) o ▶ fica desabilitado: o texto diz o porquê.
+String _resumoTreino(int n, int durSeg) => n == 0
+    ? 'Nenhum exercício ativo'
+    : '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtSeg(durSeg)}';
+
 class _TreinoCard extends ConsumerWidget {
   const _TreinoCard({required this.treino});
 
@@ -463,11 +469,7 @@ class _TreinoCard extends ConsumerWidget {
     final agora = ref.watch(relogioProvider).value ?? DateTime.now();
     final n = treino.exercicios.length;
     final dur = treino.duracaoTotalSeg;
-    // Treino sem exercício ativo (todos arquivados): o cartão fica desabilitado;
-    // a dica diz por que e o que fazer.
-    final base = n == 0
-        ? 'Sem exercícios ativos · abra o treino para adicionar'
-        : '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtSeg(dur)}';
+    final base = _resumoTreino(n, dur);
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
@@ -1086,7 +1088,7 @@ class _TreinoLinha extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtSeg(dur)}',
+                      _resumoTreino(n, dur),
                       style: TextStyle(color: AppColors.dim, fontSize: 12),
                     ),
                   ],

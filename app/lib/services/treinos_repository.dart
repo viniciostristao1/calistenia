@@ -67,36 +67,21 @@ class TreinosNotifier extends AsyncNotifier<List<Treino>> {
 
   /// Remove um exercício (por NOME) de TODOS os treinos — usado ao ARQUIVAR, pra
   /// tirá-lo do cronômetro e do check-in. Preserva o histórico de progressão
-  /// (que é por nome). Devolve a DEFINIÇÃO removida (a 1ª encontrada) e o id do
-  /// treino de onde ela veio, para que o arquivo guarde e o desarquivar possa
-  /// devolvê-la ao mesmo treino — ou null se não achou.
-  Future<({Exercicio def, String treinoId})?> removerExercicioPorNome(
-      String nome) async {
+  /// (que é por nome). Quem arquiva guarda ANTES as origens (`origensDe`, em
+  /// `util/arquivamento.dart`): se o app morrer no meio, o exercício fica
+  /// arquivado e ainda no treino (aparece como ativo), nunca perdido.
+  /// Devolve quantos treinos foram alterados.
+  Future<int> removerExercicioPorNome(String nome) async {
     final list = _atual;
-    Exercicio? removido;
-    String? origemId;
     var afetados = 0;
     for (var i = 0; i < list.length; i++) {
-      Exercicio? achado;
-      for (final e in list[i].exercicios) {
-        if (e.nome == nome) {
-          achado = e;
-          break;
-        }
-      }
-      if (achado != null) {
-        if (removido == null) {
-          removido = achado;
-          origemId = list[i].id;
-        }
-        final novo = list[i].copy()..exercicios.removeWhere((e) => e.nome == nome);
-        list[i] = novo;
+      if (list[i].exercicios.any((e) => e.nome == nome)) {
+        list[i] = list[i].copy()..exercicios.removeWhere((e) => e.nome == nome);
         afetados++;
       }
     }
     if (afetados > 0) await _persist(list);
-    if (removido == null || origemId == null) return null;
-    return (def: removido, treinoId: origemId);
+    return afetados;
   }
 }
 

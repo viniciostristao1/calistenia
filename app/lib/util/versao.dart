@@ -3,4 +3,4 @@
 ///
 /// ⚠️ **Subir junto com a `version:` do `pubspec.yaml` a cada release** — faz
 /// parte do fluxo de entrega (ver `AGENTS.md` §4). Deve casar com a tag do Release.
-const kVersao = '0.121.3';
+const kVersao = '0.122.0';

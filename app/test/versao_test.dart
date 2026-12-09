@@ -23,6 +23,8 @@ void main() {
     expect(() => lerVersaoDoPubspec('name: x\nversion: 1.2\n'), throwsFormatException);
     expect(() => lerVersaoDoPubspec('version: 0.121.0\n'), throwsFormatException);
     expect(lerVersaoDoPubspec('name: x\nversion: 0.121.0+180\n'), ['0.121.0', '180']);
-    expect(lerVersaoDoPubspec('version: 0.122.0+181\n')[0] == kVersao, isFalse);
+    // Uma versão que o app NUNCA terá (não usar número real: aqui estava 0.122.0
+    // e o teste quebrou quando o app chegou nela).
+    expect(lerVersaoDoPubspec('version: 0.0.0+1\n')[0] == kVersao, isFalse);
   });
 }

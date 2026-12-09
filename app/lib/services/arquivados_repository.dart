@@ -3,17 +3,17 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/exercicio.dart';
 import '../util/arquivamento.dart';
 
 const chaveArquivados = 'prog_arquivados_v1';
 
-/// Exercícios ARQUIVADOS (aposentados). Guarda a DEFINIÇÃO inteira do exercício
-/// e o treino de origem, para que desarquivar devolva o exercício ao mesmo
-/// treino com os mesmos tempos/séries. Na aba Progressão eles vão para o FIM
-/// (com aviso) e no editor do treino aparecem num resumo "N arquivado". O
-/// histórico de progressão (por nome) é preservado. Local + backup (não
-/// sincroniza com a conta).
+/// Exercícios ARQUIVADOS (fora dos treinos, histórico preservado). Cada registro
+/// guarda de ONDE o exercício saiu (todos os treinos, com a posição e a
+/// definição de cada um), o motivo opcional e a data — para que desarquivar o
+/// devolva exatamente como estava. Na aba Progressão eles vão para o FIM (com
+/// aviso) e no editor do treino aparecem num resumo "N arquivado". O histórico
+/// de progressão (por nome) é preservado. Local + backup + sincroniza com a
+/// conta (campo `arquivados`, que a Muse não lê). Formatos: ver [ArquivadoRec].
 final arquivadosProvider =
     AsyncNotifierProvider<ArquivadosNotifier, List<ArquivadoRec>>(
   ArquivadosNotifier.new,
@@ -23,13 +23,7 @@ class ArquivadosNotifier extends AsyncNotifier<List<ArquivadoRec>> {
   @override
   Future<List<ArquivadoRec>> build() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(chaveArquivados);
-    if (raw == null || raw.isEmpty) return [];
-    try {
-      return (jsonDecode(raw) as List).map(ArquivadoRec.fromJson).toList();
-    } catch (_) {
-      return [];
-    }
+    return lerArquivados(prefs.getString(chaveArquivados));
   }
 
   Future<void> _persist(List<ArquivadoRec> l) async {
@@ -51,19 +45,21 @@ class ArquivadosNotifier extends AsyncNotifier<List<ArquivadoRec>> {
     return null;
   }
 
-  /// Arquiva [nome] guardando a definição ([def]) e o treino de origem. Se já
-  /// existir pelo nome, substitui.
+  /// Arquiva [nome] guardando de onde ele sai ([origens]), o [motivo] opcional
+  /// e a data. Se já existir pelo nome, substitui.
   Future<void> arquivar(
     String nome, {
-    Exercicio? def,
-    String? treinoId,
+    List<OrigemArquivo> origens = const [],
+    String? motivo,
+    DateTime? agora,
   }) async {
     final l = _atual
       ..removeWhere((r) => r.nome == nome)
-      ..add(ArquivadoRec(
-        nome: nome,
-        def: def?.copy(),
-        treinoId: treinoId,
+      ..add(ArquivadoRec.novo(
+        nome,
+        origens,
+        motivo: (motivo == null || motivo.trim().isEmpty) ? null : motivo,
+        desde: agora ?? DateTime.now(),
       ));
     await _persist(l);
   }
@@ -76,7 +72,3 @@ class ArquivadosNotifier extends AsyncNotifier<List<ArquivadoRec>> {
     return achado;
   }
 }
-
-/// Conjunto de nomes arquivados a partir da lista (helper p/ a UI).
-Set<String> nomesArquivados(List<ArquivadoRec>? lista) =>
-    {for (final r in (lista ?? const <ArquivadoRec>[])) r.nome};
