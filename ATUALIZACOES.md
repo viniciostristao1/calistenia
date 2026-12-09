@@ -3,6 +3,13 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-09 — v0.121.2 (desarquivar devolve o exercício com a configuração):**
+  - Desarquivar pela aba **Progressão** agora **devolve o exercício ao treino de onde saiu**, com as mesmas séries, tempos, peso e cor. Antes, essa configuração era descartada e era preciso recriar o exercício do zero.
+  - Se o treino de origem não existe mais, o app pergunta em qual treino colocar. Cancelar mantém o exercício arquivado.
+  - Se o exercício já está em algum treino, não é duplicado.
+  - Arquivado continua **fora** do cronômetro, do check-in e do plano da Muse (nada mudou nisso).
+  - Re-testar: arquivar um exercício pela Progressão e desarquivar (volta com os mesmos valores); arquivar pelo editor do treino e desarquivar pelo "N arquivado".
+
 - **2026-11-22 — v0.121.0 (Configurações em lista agrupada):**
   - A tela Config virou **lista única por grupos** (Aparência, Treino, Conta, Dados): cada item tem **título + 1 linha curta + seta**, e o que liga/desliga mantém a **chave**.
   - Textos encurtados ("Bips no fim do treino.", "Segunda via em arquivo .json." etc.); "Gerenciar horários" aparece **uma vez só**, dentro de Lembrar de treinar.

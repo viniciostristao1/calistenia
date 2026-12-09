@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/escudo.dart';
-import '../../models/exercicio.dart';
 import '../../models/registro_progressao.dart';
+import '../../models/treino.dart';
 import '../../services/arquivados_repository.dart';
 import '../../services/cards_repository.dart';
 import '../../services/checkin_repository.dart';
@@ -18,6 +18,7 @@ import '../../services/progressao_repository.dart';
 import '../../services/tema_repository.dart';
 import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
+import '../../util/arquivamento.dart';
 import '../../util/cards_catalog.dart';
 import '../../util/extrato_rating.dart';
 import '../../util/format.dart';
@@ -464,6 +465,24 @@ class _CategoriaRating extends StatelessWidget {
   }
 }
 
+/// Pergunta em qual treino colocar um exercício desarquivado (o de origem sumiu).
+Future<Treino?> _escolherTreino(BuildContext context, List<Treino> treinos) {
+  return showDialog<Treino>(
+    context: context,
+    builder: (ctx) => SimpleDialog(
+      backgroundColor: AppColors.surface,
+      title: const Text('Adicionar em qual treino?'),
+      children: [
+        for (final t in treinos)
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(ctx, t),
+            child: Text(t.nome.isEmpty ? 'Sem nome' : t.nome),
+          ),
+      ],
+    ),
+  );
+}
+
 class _ExercicioProgressoCard extends ConsumerWidget {
   const _ExercicioProgressoCard({required this.grupo, this.arquivado = false});
 
@@ -494,29 +513,63 @@ class _ExercicioProgressoCard extends ConsumerWidget {
       ),
     );
     if (ok != true) return;
-    final def = await ref
+    final origem = await ref
         .read(treinosProvider.notifier)
         .removerExercicioPorNome(grupo.exercicio);
-    await ref
-        .read(arquivadosProvider.notifier)
-        .arquivar(def ?? Exercicio(nome: grupo.exercicio));
+    await ref.read(arquivadosProvider.notifier).arquivar(
+          grupo.exercicio,
+          def: origem?.def,
+          treinoId: origem?.treinoId,
+        );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(def != null ? 'Arquivado (saiu dos treinos).' : 'Arquivado.'),
+          content: Text(origem != null
+              ? 'Arquivado (saiu dos treinos).'
+              : 'Arquivado.'),
         ),
       );
     }
   }
 
+  /// Desarquiva e DEVOLVE a definição guardada (tempos, séries, peso) ao treino
+  /// de origem. Se ele não existe mais, pergunta em qual treino colocar. Se o
+  /// usuário cancelar a escolha, o exercício continua arquivado.
   Future<void> _desarquivar(BuildContext context, WidgetRef ref) async {
+    final treinos = ref.read(treinosProvider).value ?? const <Treino>[];
+    final rec = ref.read(arquivadosProvider.notifier).pegar(grupo.exercicio);
+    if (rec == null) return;
+    final decisao = decidirRestauro(rec, treinos);
+    Treino? destino;
+    if (decisao == Restauro.origem) {
+      for (final t in treinos) {
+        if (t.id == rec.treinoId) destino = t;
+      }
+    } else if (decisao == Restauro.escolher) {
+      destino = await _escolherTreino(context, treinos);
+      if (destino == null || !context.mounted) return;
+    }
     await ref.read(arquivadosProvider.notifier).desarquivar(grupo.exercicio);
+    final def = rec.def;
+    final String msg;
+    if (destino != null && def != null) {
+      await ref
+          .read(treinosProvider.notifier)
+          .salvar(destino.copy()..exercicios.add(def.copy()));
+      msg = 'Desarquivado e adicionado a “${destino.nome}”.';
+    } else {
+      msg = switch (decisao) {
+        Restauro.semDefinicao =>
+          'Desarquivado. Para treiná-lo de novo, adicione-o a um treino.',
+        Restauro.jaNosTreinos =>
+          'Desarquivado. Ele já está em um dos seus treinos.',
+        Restauro.semTreino =>
+          'Desarquivado. Crie um treino e adicione-o a ele.',
+        _ => 'Desarquivado.',
+      };
+    }
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Desarquivado. Para treiná-lo de novo, adicione-o a um treino.'),
-        ),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     }
   }
 

@@ -67,11 +67,14 @@ class TreinosNotifier extends AsyncNotifier<List<Treino>> {
 
   /// Remove um exercício (por NOME) de TODOS os treinos — usado ao ARQUIVAR, pra
   /// tirá-lo do cronômetro e do check-in. Preserva o histórico de progressão
-  /// (que é por nome). Devolve a DEFINIÇÃO removida (a 1ª encontrada), para que
-  /// o arquivo guarde e o desarquivar possa restaurar — ou null se não achou.
-  Future<Exercicio?> removerExercicioPorNome(String nome) async {
+  /// (que é por nome). Devolve a DEFINIÇÃO removida (a 1ª encontrada) e o id do
+  /// treino de onde ela veio, para que o arquivo guarde e o desarquivar possa
+  /// devolvê-la ao mesmo treino — ou null se não achou.
+  Future<({Exercicio def, String treinoId})?> removerExercicioPorNome(
+      String nome) async {
     final list = _atual;
     Exercicio? removido;
+    String? origemId;
     var afetados = 0;
     for (var i = 0; i < list.length; i++) {
       Exercicio? achado;
@@ -82,14 +85,18 @@ class TreinosNotifier extends AsyncNotifier<List<Treino>> {
         }
       }
       if (achado != null) {
-        removido ??= achado;
+        if (removido == null) {
+          removido = achado;
+          origemId = list[i].id;
+        }
         final novo = list[i].copy()..exercicios.removeWhere((e) => e.nome == nome);
         list[i] = novo;
         afetados++;
       }
     }
     if (afetados > 0) await _persist(list);
-    return removido;
+    if (removido == null || origemId == null) return null;
+    return (def: removido, treinoId: origemId);
   }
 }
 

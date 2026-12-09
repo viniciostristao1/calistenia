@@ -6,6 +6,7 @@ import '../../models/treino.dart';
 import '../../services/arquivados_repository.dart';
 import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
+import '../../util/arquivamento.dart';
 import '../../util/dias.dart';
 import '../../util/format.dart';
 import '../../util/messenger.dart';
@@ -117,7 +118,9 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
       ),
     );
     if (ok != true) return;
-    await ref.read(arquivadosProvider.notifier).arquivar(e);
+    await ref
+        .read(arquivadosProvider.notifier)
+        .arquivar(e.nome, def: e, treinoId: _t.id);
     setState(() => _t.exercicios.removeWhere((x) => x.nome == e.nome));
     await ref.read(treinosProvider.notifier).salvar(_t);
     await ref.read(treinosProvider.notifier).removerExercicioPorNome(e.nome);
@@ -133,10 +136,10 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
   /// Desarquiva [nome]: restaura a definição guardada neste treino (se houver)
   /// e tira do arquivo. Chamado pelo resumo "N arquivado" no editor.
   Future<void> _desarquivarDoEditor(String nome) async {
-    final def = ref.read(arquivadosProvider.notifier).pegar(nome);
+    final def = ref.read(arquivadosProvider.notifier).pegar(nome)?.def;
     await ref.read(arquivadosProvider.notifier).desarquivar(nome);
     if (def != null) {
-      setState(() => _t.exercicios.add(def));
+      setState(() => _t.exercicios.add(def.copy()));
       await ref.read(treinosProvider.notifier).salvar(_t);
     }
     scaffoldMessengerKey.currentState
@@ -415,7 +418,7 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
           ),
           Builder(
             builder: (_) {
-              final arq = ref.watch(arquivadosProvider).value ?? const <Exercicio>[];
+              final arq = ref.watch(arquivadosProvider).value ?? const <ArquivadoRec>[];
               if (arq.isEmpty) return const SizedBox.shrink();
               final nomes = arq.map((e) => e.nome).toList()..sort();
               return Padding(

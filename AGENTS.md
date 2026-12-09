@@ -120,13 +120,13 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
-- **Data:** 2026-12-02.
-- **Versão publicada:** v0.121.1 (+181) — `pubspec` = `versao.dart` = Release *latest* (conferido; link fixo com HTTP 200). Canal único = APK do
-  GitHub Releases (link fixo "latest"). A v0.121.1 não muda nada visível: publica o teste-guarda `versao_test.dart` e a troca das citações de `INICIO.md` por `AGENTS.md` em `app/README.md` e `versao.dart`. Nenhum commit local pendente.
-- **Testes:** 176 em `app/test/` (174 + 2 do `versao_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-02, ~2 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Data:** 2026-12-09.
+- **Versão publicada:** v0.121.2 (+182) — `pubspec` = `versao.dart`. Corrige o arquivamento: desarquivar pela Progressão devolve o exercício ao treino de origem com a configuração guardada (APRENDIZADOS 2026-12-09). Canal único = APK do
+  GitHub Releases (link fixo "latest"). Publicação conferida no fim do ciclo (CI + release).
+- **Testes:** 190 em `app/test/` (176 + 14 do `arquivados_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-09, ~2 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Últimos blocos:** Drive automático `treinos.md` com plano semanal e medidas (v0.112–0.115), medidas em cartões (v0.116),
-  navegação flutuante em pílula (v0.118–0.120), Config em lista agrupada (v0.121).
+  navegação flutuante em pílula (v0.118–0.120), Config em lista agrupada (v0.121), desarquivar com a configuração (v0.121.2).
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 
 ## 8. O app — referência
