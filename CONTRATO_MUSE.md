@@ -94,7 +94,9 @@ nome, o coach **não dá erro**: só responde sem o resumo (`safe_summary` devol
 | `escudos` | `usadoEm` |
 | `insignias` | lido, mas hoje não usado no texto |
 
-Também sincronizados (não lidos pela Muse): `notas`, `medidas`.
+Também sincronizados (não lidos pela Muse): `notas`, `medidas`, `arquivados` (desde v0.121.3: lista de
+exercícios arquivados com a definição; o coach não usa — exercício arquivado já sai de `treinos`). Campo novo
+aditivo: `calis_resumo.py` lê só os campos listados acima e ignora o resto.
 `data` é aceita como milissegundos (int) ou ISO-8601; a Muse converte para Brasília (UTC-3).
 
 **Mudou um `toJson`/`fromJson` em `app/lib/models/` ou uma chave em `sync_service.dart`?**

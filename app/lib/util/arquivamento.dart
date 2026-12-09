@@ -1,5 +1,34 @@
+import 'dart:convert';
+
 import '../models/exercicio.dart';
 import '../models/treino.dart';
+
+/// União (sincronização) dos arquivados POR NOME: a nuvem vence em conflito e
+/// quem só existe no aparelho é preservado. Não usa `id` (o arquivado não tem),
+/// então o `_mergeChave` por id não serve aqui. Entradas inválidas são ignoradas.
+String mesclarArquivados(String? local, Object? remoto) {
+  final porNome = <String, Map<String, dynamic>>{};
+  void juntar(String? json, {required bool prioritario}) {
+    if (json == null || json.isEmpty) return;
+    final List lista;
+    try {
+      lista = jsonDecode(json) as List;
+    } catch (_) {
+      return;
+    }
+    for (final e in lista) {
+      if (e is! Map) continue;
+      final m = Map<String, dynamic>.from(e);
+      final nome = m['nome'];
+      if (nome is! String) continue;
+      if (prioritario || !porNome.containsKey(nome)) porNome[nome] = m;
+    }
+  }
+
+  juntar(remoto is String ? remoto : null, prioritario: true);
+  juntar(local, prioritario: false);
+  return jsonEncode(porNome.values.toList());
+}
 
 /// Um exercício ARQUIVADO: a definição que ele tinha num treino (para o
 /// desarquivar devolver com os mesmos tempos/séries/peso) e o treino de origem.

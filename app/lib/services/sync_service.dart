@@ -5,6 +5,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../util/arquivamento.dart';
+import 'arquivados_repository.dart';
 import 'auth_service.dart';
 import 'checkin_repository.dart';
 import 'conclusao_repository.dart';
@@ -140,6 +142,13 @@ class SyncController {
       _mergeChave(prefs, chaveEscudo, data['escudos']);
       _mergeChave(prefs, chaveNotas, data['notas']);
       _mergeChave(prefs, chaveMedidas, data['medidas']);
+      prefs.setString(
+        chaveArquivados,
+        mesclarArquivados(
+          prefs.getString(chaveArquivados),
+          data['arquivados'],
+        ),
+      );
       _invalidar();
       _aplicandoRemoto = false;
       _ultimoSync = _estado(prefs);
@@ -158,6 +167,7 @@ class SyncController {
       data['escudos'],
       data['notas'],
       data['medidas'],
+      data['arquivados'],
     );
     if (estadoRemoto == _ultimoSync) return;
     // Outro aparelho editou de verdade: a nuvem manda.
@@ -171,6 +181,7 @@ class SyncController {
     _aplicarChave(prefs, chaveEscudo, data['escudos']);
     _aplicarChave(prefs, chaveNotas, data['notas']);
     _aplicarChave(prefs, chaveMedidas, data['medidas']);
+    _aplicarChave(prefs, chaveArquivados, data['arquivados']);
     _invalidar();
     _aplicandoRemoto = false;
     _ultimoSync = _estado(prefs);
@@ -192,6 +203,7 @@ class SyncController {
         'escudos': prefs.getString(chaveEscudo) ?? '[]',
         'notas': prefs.getString(chaveNotas) ?? '[]',
         'medidas': prefs.getString(chaveMedidas) ?? '[]',
+        'arquivados': prefs.getString(chaveArquivados) ?? '[]',
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       _setFase(SyncFase.ok, sucesso: true);
@@ -213,6 +225,7 @@ class SyncController {
     prefs.getString(chaveEscudo),
     prefs.getString(chaveNotas),
     prefs.getString(chaveMedidas),
+    prefs.getString(chaveArquivados),
   );
 
   String _estadoDe(
@@ -225,8 +238,9 @@ class SyncController {
     dynamic ce,
     dynamic nn,
     dynamic mm,
+    dynamic aa,
   ) =>
-      '${t ?? ''}§${c ?? ''}§${p ?? ''}§${cc ?? ''}§${cq ?? ''}§${ci ?? ''}§${ce ?? ''}§${nn ?? ''}§${mm ?? ''}';
+      '${t ?? ''}§${c ?? ''}§${p ?? ''}§${cc ?? ''}§${cq ?? ''}§${ci ?? ''}§${ce ?? ''}§${nn ?? ''}§${mm ?? ''}§${aa ?? ''}';
 
   void _aplicarChave(SharedPreferences prefs, String chave, dynamic remoto) {
     if (remoto is String) prefs.setString(chave, remoto);
@@ -267,6 +281,7 @@ class SyncController {
     ref.invalidate(escudoProvider);
     ref.invalidate(notasProvider);
     ref.invalidate(medidasProvider);
+    ref.invalidate(arquivadosProvider);
   }
 }
 
@@ -295,6 +310,7 @@ final syncProvider = Provider<SyncController>((ref) {
   ref.listen(escudoProvider, (_, _) => controller.onLocalChange());
   ref.listen(notasProvider, (_, _) => controller.onLocalChange());
   ref.listen(medidasProvider, (_, _) => controller.onLocalChange());
+  ref.listen(arquivadosProvider, (_, _) => controller.onLocalChange());
 
   return controller;
 });

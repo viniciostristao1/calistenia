@@ -463,7 +463,11 @@ class _TreinoCard extends ConsumerWidget {
     final agora = ref.watch(relogioProvider).value ?? DateTime.now();
     final n = treino.exercicios.length;
     final dur = treino.duracaoTotalSeg;
-    final base = '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtSeg(dur)}';
+    // Treino sem exercício ativo (todos arquivados): o cartão fica desabilitado;
+    // a dica diz por que e o que fazer.
+    final base = n == 0
+        ? 'Sem exercícios ativos · abra o treino para adicionar'
+        : '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtSeg(dur)}';
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),

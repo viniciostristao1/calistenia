@@ -3,6 +3,11 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-09 — v0.121.3 (arquivados sincronizam e treino vazio explica):**
+  - Exercícios **arquivados** agora vão para a **conta** (com login Google): ao reinstalar ou usar outro aparelho, continuam arquivados em vez de voltarem como ativos.
+  - Quando um treino fica **sem exercício ativo**, o cartão mostra "Sem exercícios ativos · abra o treino para adicionar" (antes: "0 exercícios").
+  - Re-testar: arquivar um exercício, sair e entrar de novo na conta (ou outro aparelho): ele segue na aba Progressão como "Arquivado". Treino com todos os exercícios arquivados mostra a dica.
+
 - **2026-12-09 — v0.121.2 (desarquivar devolve o exercício com a configuração):**
   - Desarquivar pela aba **Progressão** agora **devolve o exercício ao treino de onde saiu**, com as mesmas séries, tempos, peso e cor. Antes, essa configuração era descartada e era preciso recriar o exercício do zero.
   - Se o treino de origem não existe mais, o app pergunta em qual treino colocar. Cancelar mantém o exercício arquivado.

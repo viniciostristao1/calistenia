@@ -133,6 +133,52 @@ void main() {
     });
   });
 
+  group('mesclarArquivados (sincronização com a conta)', () {
+    String arq(String nome, {int series = 3}) => jsonEncode({
+      'nome': nome,
+      'def': Exercicio(id: 'x$nome', nome: nome, series: series).toJson(),
+      'treinoId': 't1',
+    });
+
+    List<dynamic> lista(String json) => jsonDecode(json) as List;
+
+    test('o que só existe no aparelho é preservado', () {
+      final r = lista(mesclarArquivados('[${arq('Flexão')}]', null));
+      expect(r.map((e) => e['nome']), ['Flexão']);
+    });
+
+    test('o que só existe na nuvem entra no aparelho', () {
+      final r = lista(mesclarArquivados(null, '[${arq('Prancha')}]'));
+      expect(r.map((e) => e['nome']), ['Prancha']);
+    });
+
+    test('em conflito (mesmo nome) a nuvem vence', () {
+      final r = lista(mesclarArquivados(
+        '[${arq('Flexão', series: 2)}]',
+        '[${arq('Flexão', series: 5)}]',
+      ));
+      expect(r.length, 1);
+      expect((r.single['def'] as Map)['series'], 5);
+    });
+
+    test('une os dois lados sem perder nenhum', () {
+      final r = lista(mesclarArquivados(
+        '[${arq('Flexão')}]',
+        '[${arq('Prancha')}]',
+      ));
+      expect(r.map((e) => e['nome']).toSet(), {'Flexão', 'Prancha'});
+    });
+
+    test('documento antigo sem o campo (remoto nulo) não quebra', () {
+      expect(mesclarArquivados(null, null), '[]');
+    });
+
+    test('lixo e entradas sem nome são ignoradas', () {
+      final r = lista(mesclarArquivados('não é json', '[{"sem":"nome"}, 3, ${arq('Burpee')}]'));
+      expect(r.map((e) => e['nome']), ['Burpee']);
+    });
+  });
+
   group('TreinosNotifier.removerExercicioPorNome', () {
     test('tira de todos os treinos e devolve a definição + o treino de origem', () async {
       final semeados = [
