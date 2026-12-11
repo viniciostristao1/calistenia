@@ -1,7 +1,8 @@
 # _arquivo — arquivo morto
 
 Coisas que saíram do uso. **Nada aqui é usado pelo app nem pelo CI.** Nada foi apagado:
-o usuário decide depois o que remover de vez. Movido em 2026-11-30 (auditoria de estrutura).
+o usuário decide depois o que remover de vez. Movido em 2026-11-30 (auditoria de estrutura); o diário de out–nov/2026
+veio em 2026-12-11.
 
 | Item | O que é | De onde veio |
 |---|---|---|
@@ -13,3 +14,4 @@ o usuário decide depois o que remover de vez. Movido em 2026-11-30 (auditoria d
 | `tools/gerar_icone.py` | Gerador do ícone antigo (cronômetro desenhado). Substituído pela arte própria | `tools/` |
 | `INICIO_ate_2026-11-30.md` | INICIO.md antigo (estado parado em v0.47 + changelog v0.1–v0.14) | raiz |
 | `APRENDIZADOS_2026-07a09.md` | Entradas de jul–set/2026 do diário técnico (texto intacto) | `APRENDIZADOS.md` |
+| `APRENDIZADOS_2026-10a11.md` | Entradas de 03/10 a 20/11/2026 do diário técnico (v0.87 → v0.117; texto intacto) | `APRENDIZADOS.md` |

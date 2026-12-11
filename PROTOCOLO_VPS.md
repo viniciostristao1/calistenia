@@ -16,7 +16,7 @@ Só encerre processo **órfão do próprio projeto** (`kill <pid>`), um por vez,
 ## 2. Regras de execução (sempre)
 - **Um comando por vez, sem paralelismo e sem sub-agentes** — nunca dois `flutter` juntos.
 - Testes sempre com **`-j 1`** (`flutter test -j 1`).
-- `analyze` e a suíte inteira rodam **em segundo plano com log** quando a sessão for longa (a suíte leva ~3 min):
+- `analyze` e a suíte inteira rodam **em segundo plano com log** quando a sessão for longa (tempo da suíte: `AGENTS.md` §7):
   ```bash
   cd /root/calistenia_app/app
   nohup bash -c '/root/flutter/bin/flutter analyze --no-fatal-infos; /root/flutter/bin/flutter test -j 1' > /tmp/calis-verifica.log 2>&1 &   # em SEQUÊNCIA, nunca os dois juntos

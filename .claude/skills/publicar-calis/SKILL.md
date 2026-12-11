@@ -25,15 +25,15 @@ Fonte da verdade: `AGENTS.md` §1, §3, §4 e §6, `OPERACAO.md` §2 e `PROTOCOL
 3. **Checagens** ([`PROTOCOLO_VPS.md`](../../../PROTOCOLO_VPS.md): `free -h`, um comando por vez), em `app/`:
    ```bash
    /root/flutter/bin/flutter analyze --no-fatal-infos     # warning/erro = parar (4 infos antigos são esperados)
-   /root/flutter/bin/flutter test -j 1                    # suíte inteira (~3 min); em segundo plano com log
+   /root/flutter/bin/flutter test -j 1                    # suíte inteira, em segundo plano com log (tempo: AGENTS §7)
    ```
 4. **Versão (2 lugares, iguais):** `app/pubspec.yaml` `version: X.Y.Z+N` (`+N` = anterior + 1; patch = correção, minor =
    recurso/layout) e `app/lib/util/versao.dart` `kVersao = 'X.Y.Z'`. `app/test/versao_test.dart` trava a igualdade.
 5. **Docs:** `APRENDIZADOS.md` (topo; o quê, por quê, gotchas) · `ATUALIZACOES.md` (topo, se visível ao usuário: o que mudou +
    o que re-testar) · `LAYOUT_CRONOMETRO.md` se mexeu no player · `PENDENCIAS.md`/`DECISOES.md` se resolveu/decidiu algo ·
    **`AGENTS.md` §7** (versão, nº de testes, último bloco).
-6. **Commit + push:** `git add -A && git commit -m "vX.Y.Z: <resumo>"` (com a linha de atribuição do Claude) e
-   `git push origin main`.
+6. **Commit + push:** `git add <arquivos do diff>` (nunca `-A`: levaria segredo, build ou mudança de outra sessão), depois
+   `git commit -m "vX.Y.Z: <resumo>"` (com a linha de atribuição do Claude) e `git push origin main`.
 7. **CI:** `gh run list -L 1` (id do "Build APK") → `gh run watch <id> --exit-status` (~13-15 min: analyze → test → build →
    release). Falhou → `gh run view <id> --log-failed`, corrigir, nova versão patch.
 

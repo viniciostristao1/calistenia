@@ -20,7 +20,7 @@ Mapa deste arquivo: §0 ordem de leitura · §1 regras de ouro · §2 convençõ
    [`PENDENCIAS.md`](PENDENCIAS.md).
 
 **Papéis dos docs:** `AGENTS.md` (regras + estado + referência) · `OPERACAO` (publicar/rollback/segredos) ·
-`CONTRATO_MUSE` (formato lido pela Muse) · `DECISOES`/`PENDENCIAS` (decidido / em aberto) · `APRENDIZADOS`
+`CONTRATO_MUSE` (formato e leitores dos dados: Muse e coach) · `DECISOES`/`PENDENCIAS` (decidido / em aberto) · `APRENDIZADOS`
 (técnico, topo = mais recente) · `ATUALIZACOES` (changelog para o usuário) · `IDEIAS` (futuro) ·
 `LAYOUT_CRONOMETRO`/`ANIMACOES`/`FIREBASE`/`LANCAMENTO` (assunto específico) · `PROTOCOLO_VPS` (como rodar na VPS).
 
@@ -30,12 +30,13 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
 | Skill | Por que existe | Quando usar | Como operar (resumo) | Fonte da verdade |
 |---|---|---|---|---|
 | [`publicar-calis`](.claude/skills/publicar-calis/SKILL.md) | A ordem importa e o CI sobrescreve APK em silêncio se a versão não subir | Mudança no app pronta ("publica", "manda o link") | 1) contrato da Muse 2) analyze + test 3) versão nos 2 lugares 4) docs 5) commit + push 6) CI + conferir release 7) link fixo | §4, `OPERACAO.md` §2 |
-| [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md) | Mudar o `treinos.md`/Firestore quebra o coach da Muse **em silêncio** (P3) | Qualquer mudança que toque o contrato (§6) | 1) avisar e esperar OK 2) mudar código + `CONTRATO_MUSE.md` 3) regravar a referência 4) ajustar/reiniciar o lado Python se for Firestore | §6, `CONTRATO_MUSE.md` |
+| [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md) | Mudar o `treinos.md`/Firestore quebra os leitores (Muse do Taskix e coach do usuário) **em silêncio** (P3) | Qualquer mudança que toque o contrato (§6) | 1) avisar e esperar OK 2) mudar código + `CONTRATO_MUSE.md` 3) regravar a referência 4) se for Firestore, ajustar/reiniciar o lado Python e conferir o script do coach | §6, `CONTRATO_MUSE.md` |
 
 ## 1. Regras de ouro (NÃO violar)
 - **Projeto isolado** em `/root/calistenia_app/`. **Nunca** tocar em `/root/trading*`, outros apps nem no auto-trader.
-  (Exceções já previstas: o lado Python da Muse em `/opt/taskix-chat/`, só pela skill `contrato-muse` e com OK; e a
-  linha do app em `/opt/taskix-chat/conhecimento/projetos.md` ao publicar.)
+  (Exceções já previstas: o lado Python da Muse em `/opt/taskix-chat/` e rodar, só leitura, o script do coach do usuário,
+  os dois só pela skill `contrato-muse` e com OK; e a linha do app em `/opt/taskix-chat/conhecimento/projetos.md` ao
+  publicar.)
 - **VPS fraca e sem tela:** sem sub-agentes; `analyze`/`test` um de cada vez conforme o
   [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md); **APK só na nuvem (CI)**. Não dá para abrir o app aqui: preview de UI = PNG
   em teste headless; quem testa de verdade é o usuário, no celular.
@@ -56,11 +57,12 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
 
 ## 2. Convenções de código
 - **Flutter/Dart** (`app/`), estado com **Riverpod**, persistência em `shared_preferences` por repositórios
-  (`lib/services/*_repository.dart`, um por store, chaves `*_v1`); **lógica pura em `lib/util/`** (é o que se testa sem tela).
-- **Textos de UI em português**; `lib/l10n/strings.dart` tem pt/en/es (`_t(pt, en, es)`), mas muita UI recente é só PT
+  (`app/lib/services/*_repository.dart`, um por store, chaves `*_v1`); **lógica pura em `app/lib/util/`** (é o que se testa
+  sem tela).
+- **Textos de UI em português**; `app/lib/l10n/strings.dart` tem pt/en/es (`_t(pt, en, es)`), mas muita UI recente é só PT
   (pendência D2).
-- **Flag do Laboratório de Animações (`LAB`):** o Lab (Config → "Laboratório de Animações", `features/lab/`) fica atrás de
-  `kMostrarLab` (`lib/util/flags.dart` = `bool.fromEnvironment('LAB')`). `build-apk.yml` (canal de TESTE) passa
+- **Flag do Laboratório de Animações (`LAB`):** o Lab (Config → "Laboratório de Animações", `app/lib/features/lab/`) fica atrás
+  de `kMostrarLab` (`app/lib/util/flags.dart` = `bool.fromEnvironment('LAB')`). `build-apk.yml` (canal de TESTE) passa
   `--dart-define=LAB=true`; `build-aab.yml` (Play) não passa. Ao mexer em `config_screen.dart`/`fx/`/`lab/`: manter o
   item do Lab dentro de `if (kMostrarLab)` e **não** remover o `--dart-define=LAB=true` (ver `ANIMACOES.md`).
 - **Lints:** `flutter_lints`; `flutter analyze` sai com 4 infos antigos (P4) — usar `--no-fatal-infos`; **aviso novo seu
@@ -68,6 +70,24 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
 - **Valores do cronômetro** (player): consultar `LAYOUT_CRONOMETRO.md` antes de mexer.
 - Testes em `app/test/`; formato do `treinos.md` guardado por `treinos_md_contrato_test.dart` (§6); versão guardada por
   `versao_test.dart` (§4).
+- **Armadilhas que valem hoje** (cada uma já custou uma versão; o detalhe está na entrada da versão, no `APRENDIZADOS.md`
+  ou em `_arquivo/APRENDIZADOS_2026-10a11.md`). Deixou de valer? Sai daqui e fica no diário.
+  - O sync une os stores por `id` (`_mergeChave`) e descarta item sem `id`. Arquivado não tem `id`: ele se une pelo nome
+    em `mesclarArquivados` (`app/lib/util/arquivamento.dart`) (v0.121.3).
+  - Recorde de exercício com carga se avalia pelo par (reps, carga), não por máximos separados; senão trocar reps por carga
+    esconde o avanço (v0.103.0; `peso_progressao_test.dart`).
+  - Widget `const` que lê cor estática de `AppColors` não repinta ao trocar o tema: ele observa o `temaProvider` ou lê a cor
+    por `Theme.of(context)` (v0.102.0; `tema_troca_repinta_test.dart`).
+  - Preparação nunca vem depois de um descanso, nem na troca de exercício; no unilateral, vem no começo e na troca de lado
+    (v0.99.2 e v0.98.0; `widget_test.dart`; linha do tempo em `app/lib/models/fase.dart`).
+  - Renomear exercício migra o histórico (progressão e check-ins) para o nome novo (v0.104.0; `renomear_exercicio_test.dart`).
+  - Cada medição do corpo é um item: medições diferentes convivem no mesmo dia, sem deduplicar por dia (v0.107.1).
+  - O Resumo compara janelas justas: o mesmo ponto da semana (v0.97.1) e os últimos 14 dias, em janela rolante (v0.99.1)
+    (`app/lib/util/treinador.dart`).
+  - Teste de widget que procura texto fixa o idioma pt no mock (`'idioma_v1'`, como em `medidas_sheet_test.dart`); sem
+    isso, o ambiente de teste resolve EN (v0.116.0).
+  - Cronômetro minimizado: o service do `flutter_foreground_task` vai no manifest com o nome exato e
+    `foregroundServiceType="health"`; `dataSync` teria limite de 6 h no Android 15 (v0.109.0).
 
 ## 3. Verificação local (obrigatória — ver [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md))
 Um de cada vez, em `app/`:
@@ -75,7 +95,7 @@ Um de cada vez, em `app/`:
 free -h                                                   # ~2 GB livres antes de começar
 cd /root/calistenia_app/app
 /root/flutter/bin/flutter analyze --no-fatal-infos        # warning/erro = parar (4 infos antigos são esperados)
-/root/flutter/bin/flutter test -j 1                       # suíte inteira, ~3 min, em segundo plano com log
+/root/flutter/bin/flutter test -j 1                       # suíte inteira, em segundo plano com log (tempo: §7)
 ```
 - Teste avulso: `/root/flutter/bin/flutter test test/<arquivo>_test.dart -j 1`.
 - **Nunca** `flutter build apk` local — o APK só sai pelo CI (`.github/workflows/build-apk.yml`: analyze → test → build → Release).
@@ -110,8 +130,10 @@ cd /root/calistenia_app/app
 - [ ] `git status` limpo; nada rodando em segundo plano.
 
 ## 6. Canal externo — contrato com a Muse (⚠️ avisar ANTES)
-O `treinos.md` no Drive e os campos JSON no Firestore são lidos pela Muse (coach do Taskix:
-`/opt/taskix-chat/calis_resumo.py`). Formato em **[`CONTRATO_MUSE.md`](CONTRATO_MUSE.md)**. Qualquer mudança que altere o que
+O `treinos.md` no Drive e os campos JSON no Firestore têm dois leitores (o nome "Muse" do contrato ficou por história):
+o **coach do usuário** no Claude Code (desde 2026-12-09) lê os dois, e a **Muse do Taskix** lê o Firestore. Os dois leem o
+Firestore pelo mesmo `/opt/taskix-chat/calis_resumo.py`. Formato e leitores em **[`CONTRATO_MUSE.md`](CONTRATO_MUSE.md)**.
+Qualquer mudança que altere o que
 está lá — inclusive em `drive_resumo_service.dart`, `resumo_claude_service.dart` (plano semanal), `sync_service.dart` ou
 `toJson`/`fromJson` de `app/lib/models/` — **só com aviso e OK prévio do usuário** (mesmo mudança aditiva). O teste
 `app/test/treinos_md_contrato_test.dart` falha se o formato do `treinos.md` mudar; **não** regravar a referência sem esse OK.
@@ -150,9 +172,9 @@ treinar em poucos toques.
 | `README.md` | Cartão de visita do repositório público |
 | `.claude/skills/` | Skills do projeto: `publicar-calis`, `contrato-muse` |
 | `OPERACAO.md` | Testar, publicar, conferir, rollback, segredos |
-| `CONTRATO_MUSE.md` | Formato do `treinos.md` (Drive) e campos do Firestore que a Muse lê |
+| `CONTRATO_MUSE.md` | Formato do `treinos.md` (Drive) e campos do Firestore que a Muse e o coach leem |
 | `PENDENCIAS.md` / `DECISOES.md` | O que falta / o que foi decidido (com data) |
-| `APRENDIZADOS.md` | Diário técnico (topo = mais recente). Antes de out/2026: `_arquivo/APRENDIZADOS_2026-07a09.md` |
+| `APRENDIZADOS.md` | Diário técnico (topo = mais recente), de 21/11/2026 em diante. Antes: `_arquivo/APRENDIZADOS_2026-07a09.md` (jul–set) e `_arquivo/APRENDIZADOS_2026-10a11.md` (out–nov) |
 | `ATUALIZACOES.md` | Changelog para o usuário (o que mudou / o que re-testar) |
 | `IDEIAS.md` | Ideias futuras e status de cada uma |
 | `LAYOUT_CRONOMETRO.md` | Valores canônicos da tela do cronômetro (consultar antes de mexer) |
@@ -177,8 +199,6 @@ treinar em poucos toques.
 | `l10n/strings.dart` | Textos pt/en/es (muita UI recente ainda é só PT) |
 | `theme/` | Cores (`AppColors`, âmbar padrão) e tema escuro |
 | `widgets/` | Componentes compartilhados (barra de navegação, blocos de medidas/notas) |
-
-`app/test/` = testes (`flutter test`); `app/test/fixtures/treinos_md_contrato.md` = referência do contrato.
 
 `app/test/` = testes (`flutter test`); `app/test/fixtures/treinos_md_contrato.md` = referência do contrato.
 
@@ -212,7 +232,8 @@ treinar em poucos toques.
 | **Rating** | Nota 0–1000 de forma/consistência |
 | **Moedas / cards** | Moedas por marcos de sequência; compram cards motivacionais |
 | **Lab** | Laboratório de Animações (ferramenta de dev, só no APK de teste) |
-| **Muse** | A IA do usuário que lê o `treinos.md` e o Firestore (ver `CONTRATO_MUSE.md`) |
+| **Muse** | A IA do chat do Taskix; lê o Firestore pelo `calis_resumo.py`. O contrato (§6) tem o nome dela, mas vale para os dois leitores |
+| **Coach** | O assistente pessoal do usuário no Claude Code (desde 2026-12-09); lê o `treinos.md` e o Firestore (ver `CONTRATO_MUSE.md`) |
 
 ### 8.6 Técnico
 - Flutter **3.44.7** / Dart **3.12.2** em `/root/flutter`. Riverpod, shared_preferences,

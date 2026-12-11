@@ -6,12 +6,14 @@
 > Guarda automática: `app/test/treinos_md_contrato_test.dart` compara o arquivo completo
 > byte a byte com `app/test/fixtures/treinos_md_contrato.md`.
 
-O app entrega dados para a Muse por **três saídas**. Cada uma tem um leitor diferente:
+O app entrega dados por **três saídas**. Desde 2026-12-09 há dois leitores automáticos: o **coach do usuário** no
+Claude Code (saídas 1 e 2) e a **Muse do Taskix** (saída 2). O nome "Muse" deste contrato ficou por história; a regra
+acima vale para os dois.
 
 | # | Saída | Quem lê | Onde está o código |
 |---|---|---|---|
-| 1 | `treinos.md` no Google Drive (pasta "Calis Timer") | A Muse que lê o Drive do usuário | `app/lib/services/drive_resumo_service.dart` |
-| 2 | Documento `users/{uid}` no Firestore | O coach da Muse no Taskix: `/opt/taskix-chat/calis_resumo.py` | `app/lib/services/sync_service.dart` + `models/*.toJson` |
+| 1 | `treinos.md` no Google Drive (pasta "Calis Timer") | O coach do usuário no Claude Code (conector do Drive) | `app/lib/services/drive_resumo_service.dart` |
+| 2 | Documento `users/{uid}` no Firestore | A Muse do Taskix e o coach do usuário, os dois por `/opt/taskix-chat/calis_resumo.py` | `app/lib/services/sync_service.dart` + `models/*.toJson` |
 | 3 | Botões "Resumo para a Muse" (Config): texto para colar + `.md` de 15 dias | O usuário cola no chat (manual) | `app/lib/services/resumo_claude_service.dart` |
 
 ---
@@ -78,13 +80,13 @@ Exemplo real e completo = `app/test/fixtures/treinos_md_contrato.md`.
 
 ---
 
-## 2. Firestore `users/{uid}` (coach do Taskix)
+## 2. Firestore `users/{uid}` (lido pelo `calis_resumo.py`: Muse do Taskix e coach do usuário)
 
 O app grava cada store como **string JSON** (a mesma do `shared_preferences`) em campos do
 documento. O `calis_resumo.py` faz `json.loads` de cada um. Se um campo some ou muda de
-nome, o coach **não dá erro**: só responde sem o resumo (`safe_summary` devolve `''`).
+nome, o leitor **não dá erro**: só responde sem o resumo (`safe_summary` devolve `''`).
 
-| Campo do documento | Campos internos que a Muse lê |
+| Campo do documento | Campos internos que o `calis_resumo.py` lê |
 |---|---|
 | `treinos` | `nome`, `dias` (0=Seg…6=Dom), `exercicios[].nome`, `.series`, `.repeticoes`, `.pesoKg`, `.longo` |
 | `progressao` | `exercicio`, `data`, `valor`, `peso` |
@@ -94,15 +96,15 @@ nome, o coach **não dá erro**: só responde sem o resumo (`safe_summary` devol
 | `escudos` | `usadoEm` |
 | `insignias` | lido, mas hoje não usado no texto |
 
-Também sincronizados (não lidos pela Muse): `notas`, `medidas`, `arquivados` (desde v0.121.3: lista de
-exercícios arquivados, `{nome, def, treinoId, origens?, motivo?, desde?}` desde v0.122.0; o coach não usa —
-exercício arquivado já sai de `treinos`, e o motivo não chega à Muse). Campo aditivo: `calis_resumo.py` lê só os
+Também sincronizados (não lidos pelo `calis_resumo.py`): `notas`, `medidas`, `arquivados` (desde v0.121.3: lista de
+exercícios arquivados, `{nome, def, treinoId, origens?, motivo?, desde?}` desde v0.122.0; o leitor não usa —
+exercício arquivado já sai de `treinos`, e o motivo não chega aos leitores). Campo aditivo: `calis_resumo.py` lê só os
 campos listados acima e ignora o resto (conferido no código em 2026-12-09); `firestore.rules` não restringe campos.
-`data` é aceita como milissegundos (int) ou ISO-8601; a Muse converte para Brasília (UTC-3).
+`data` é aceita como milissegundos (int) ou ISO-8601; o `calis_resumo.py` converte para Brasília (UTC-3).
 
 **Mudou um `toJson`/`fromJson` em `app/lib/models/` ou uma chave em `sync_service.dart`?**
 → conferir esta tabela, avisar o usuário e ajustar `/opt/taskix-chat/calis_resumo.py`
-(reiniciar o serviço `taskix-chat` depois).
+(reiniciar o serviço `taskix-chat` depois e conferir o script do coach: skill `contrato-muse`, passo 5).
 
 ---
 

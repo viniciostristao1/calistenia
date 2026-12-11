@@ -9,7 +9,7 @@ Manual passo a passo. As regras fixas estão no `AGENTS.md` (§1, §3, §4); a s
 ```bash
 cd /root/calistenia_app/app
 /root/flutter/bin/flutter analyze --no-fatal-infos   # warning/erro = parar
-/root/flutter/bin/flutter test -j 1                  # ~3 min, 176 testes (2026-12-02: 174 + `versao_test`)
+/root/flutter/bin/flutter test -j 1                  # suíte inteira; tempo e nº de testes: AGENTS §7
 ```
 - `analyze` tem 4 avisos "info" antigos (ver `PENDENCIAS.md`). Info não bloqueia; **aviso novo
   seu não entra**.
@@ -27,7 +27,8 @@ cd /root/calistenia_app/app
 4. Docs: `APRENDIZADOS.md` (técnico, topo), `ATUALIZACOES.md` (1 entrada para o usuário, topo),
    `LAYOUT_CRONOMETRO.md` se mexeu no player, `CONTRATO_MUSE.md` se mexeu no contrato
    (**com aviso prévio**), `PENDENCIAS.md`/`DECISOES.md` se algo foi resolvido ou decidido.
-5. `git commit` + `git push origin main`.
+5. `git add <arquivos do diff>` (nunca `-A`: levaria segredo, build ou mudança de outra sessão), `git commit` +
+   `git push origin main`.
 6. CI (`.github/workflows/build-apk.yml`) roda: analyze → test → build dos 3 APKs → Release `vX.Y.Z`.
    Acompanhar: `gh run list -L 1` e `gh run watch <id> --exit-status` (~13-15 min).
 7. **Conferir o release:**

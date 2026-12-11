@@ -14,12 +14,12 @@ produto no Console; ao ativar, atualizar Data Safety p/ "contém compras no app"
 Aumentar o **peso** conta como progressão junto com as reps. Modelo: por exercício, **max(%melhora
 reps, %melhora peso)** sobre a própria base — sem converter kg↔reps, sem somar (dupla progressão).
 Bodyweight (peso 0) segue idêntico (só reps). Recorde de peso comemora + entra no Rating e no Troféu
-de Ouro. Detalhe em `APRENDIZADOS.md § v0.51.0`.
+de Ouro. Detalhe em `_arquivo/APRENDIZADOS_2026-07a09.md § v0.51.0`.
 
 ## 🔔 Lembretes de treino — `[FEITO v0.49.0]` (2026-08-24)
 Notificação motivacional **recorrente** nos dias com treino agendado, **horário por dia da semana**
 (Config → Lembretes de treino). Toca sozinha toda semana, offline (`flutter_local_notifications`).
-Detalhe técnico em `APRENDIZADOS.md § v0.49.0`.
+Detalhe técnico em `_arquivo/APRENDIZADOS_2026-07a09.md § v0.49.0`.
 - **[A DISCUTIR] Lembrete de risco de sequência:** "você está a 1 dia de perder a corrente" —
   gatilho por ESTADO (não por horário fixo), diferente deste. Ainda aberto.
 - **[A DISCUTIR] Frase por progresso:** puxar a frase do lembrete pelo Rating/recorde recente
@@ -38,7 +38,7 @@ conta). Registrado caso reabra. NÃO mexer em `gamificacao.dart` sem novo aval.
 Debate de design sobre como as estrelas entram no Rating. **Decidido e shipado na v0.48.0:** a
 estrela saiu de dentro da consistência (onde era diluída pelo teto e podia mascarar faltas) e virou
 um **bônus LINEAR, fora dos 100** — cada estrela do mês-calendário = **+1** (capado em 7), exibido
-em dourado ao lado da nota ("72 +3⭐"). Detalhe técnico em `APRENDIZADOS.md § v0.48.0`. Números
+em dourado ao lado da nota ("72 +3⭐"). Detalhe técnico em `_arquivo/APRENDIZADOS_2026-07a09.md § v0.48.0`. Números
 travados: **7 estrelas/mês**, **+1 cada** — o usuário cogita **aumentar** no futuro (é só esticar o
 band, sem tocar no núcleo consistência→progressão).
 - **[A DISCUTIR] Mês perfeito (7/7):** celebrar capturar as 7 estrelas do mês com um **selo/animação
@@ -64,7 +64,7 @@ e ser lembrado destas. Ordem de recomendação do Claude:
 
 ## 🎮 Gamificação + conclusão de treino + modo unilateral — `[FEITO v0.22.0→v0.23.0]` (2026-08-04)
 Implementado conforme o plano abaixo (mantido como registro do desenho). Detalhe técnico em
-`APRENDIZADOS.md § v0.22.0` e `§ v0.23.0`. Decisões travadas: streak = **dias agendados**;
+`_arquivo/APRENDIZADOS_2026-07a09.md § v0.22.0` e `§ v0.23.0`. Decisões travadas: streak = **dias agendados**;
 Ouro = **21 dias + recorde em ≥50% (ceil) dos exercícios distintos**, oculto/surpresa;
 gamificação = toggle global em Config (ligado por padrão).
 **Refino v0.24.0 (final do modelo):** TODAS as conquistas são por **sequência de dias
@@ -164,7 +164,7 @@ Aba **Check-in** com segmented control no topo: **[Calendário] [Conquistas]**.
   (2 baús), **dias comuns** só com as 3 setas + Rating do dia (~2 s) e **recordes** com
   confete + nº de reps na tela de fim. A fila toca no **"Voltar"** (fica pendente se
   "Repetir treino"). Regras puras em `marcoSequencia`/`ratingDoDia`/`recompensasDoDia`.
-  Detalhes no `APRENDIZADOS.md § v0.80.0`.
+  Detalhes no `_arquivo/APRENDIZADOS_2026-07a09.md § v0.80.0`.
 - ~~**Som/bip nas transições e no fim.**~~ `[FEITO v0.14→v0.20]` — `audioplayers` +
   WAV próprios (`assets/sounds/`); modo baixa latência + **pool de 5 players** (o reuso de 1
   player falhava nas repetições rápidas). Fim de série toca som diferente. On/off em Config.
