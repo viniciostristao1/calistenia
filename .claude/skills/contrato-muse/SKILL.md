@@ -1,6 +1,6 @@
 ---
 name: contrato-muse
-description: Conduz qualquer mudança no que a Muse lê do Calis Timer — o treinos.md do Drive, os campos JSON do Firestore (users/{uid}) e o resumo para colar — com aviso e OK prévio do usuário, atualização do CONTRATO_MUSE.md, regravação da referência do teste de contrato e ajuste do lado Python (/opt/taskix-chat/calis_resumo.py). Usar quando o diff tocar drive_resumo_service.dart, resumo_claude_service.dart, sync_service.dart, app/lib/models/* ou a fixture treinos_md_contrato.md, ou quando o usuário pedir campo/seção nova no treinos.md ou no Firestore. Não usar para mudança de UI que não altera esses dados nem para publicar (skill publicar-calis).
+description: Conduz mudança nos dados que a Muse lê do Calis Timer (treinos.md, campos do Firestore e resumo para colar), com aviso e OK prévio do dono e contrato e teste em dia. Usar quando o diff tocar drive_resumo_service, resumo_claude_service, sync_service ou app/lib/models/*, ou quando o dono pedir campo ou seção nova. Não usar para tela que não muda esses dados nem para publicar (publicar-calis).
 ---
 
 # Contrato com a Muse — Calis Timer

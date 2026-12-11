@@ -1,6 +1,6 @@
 ---
 name: publicar-calis
-description: Publica uma versão nova do Calis Timer (/root/calistenia_app) com todas as checagens — contrato da Muse, analyze + suíte inteira (-j 1), versão sincronizada em pubspec + versao.dart, APRENDIZADOS/ATUALIZACOES, commit + push, CI, conferência do Release e entrega do link fixo "latest". Usar ao terminar uma mudança aprovada no app ("publica", "solta a versão", "manda o link", "pode executar") ou quando o ciclo do AGENTS chegar na entrega. Não usar para mudança só de documentação/skills (essa é só commit + push, sem versão) nem para mudar o contrato da Muse sem aviso (skill contrato-muse) nem para a Play Store (PARADA).
+description: Publica uma versão nova do Calis Timer: contrato da Muse, analyze e testes, versão sincronizada, docs, push, CI e entrega do link fixo. Usar ao terminar uma mudança aprovada no app ("publica", "manda o link") ou quando o ciclo do AGENTS chegar na entrega. Não usar para mudança só de documentação ou skills (commit e push, sem versão), para mudar o contrato da Muse (contrato-muse) nem para a Play Store (parada).
 ---
 
 # Publicar versão — Calis Timer
