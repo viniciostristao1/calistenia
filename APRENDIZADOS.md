@@ -9,6 +9,10 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-20 — v0.123.0: lembrete desligável por dia
+
+- `LembretesConfig.sem` (dias sem lembrete) em `lembretes_v1`: campo opcional no JSON (`sem`), config antiga = todos ligados; o backup já inclui a chave, e app antigo ignora o campo novo. `reagendar` pula esses dias (os 7 slots são zerados antes, então desligar cancela a notificação). Escolher um horário religa o dia. Fora do contrato da Muse (não vai para Firestore/treinos.md). Teste em `lembretes_test.dart`.
+
 ## 2026-12-09 — v0.122.0: revisão (Opus) do arquivamento — bugs corrigidos; arquivar vira pausa com volta exata e motivo
 
 **Pedido:** o dono trocou para um modelo mais forte e pediu para revisar e refazer as melhorias do dia (v0.121.2 e

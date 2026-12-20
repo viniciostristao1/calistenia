@@ -46,5 +46,23 @@ void main() {
       expect(c.ativo, false);
       expect(c.horarioDe(2), LembretesConfig.horarioPadrao);
     });
+
+    test('dia sem lembrete: guarda o horário, volta ao religar e sobrevive ao JSON', () {
+      var c = LembretesConfig.vazio.comAtivo(true).comHorario(6, 17 * 60);
+      expect(c.temLembrete(6), true);
+      c = c.comDia(6, false);
+      expect(c.temLembrete(6), false);
+      expect(c.horaDe(6), 17); // horário guardado
+      final voltou = LembretesConfig.fromJson(c.toJson());
+      expect(voltou.temLembrete(6), false);
+      expect(voltou.temLembrete(0), true);
+      expect(c.comDia(6, true).temLembrete(6), true);
+      // escolher um horário religa o dia
+      expect(c.comHorario(6, 8 * 60).temLembrete(6), true);
+      // comAtivo não perde os dias desligados
+      expect(c.comAtivo(false).temLembrete(6), false);
+      // config antiga (sem o campo) = todos os dias ligados
+      expect(LembretesConfig.fromJson(const {'ativo': true}).sem, isEmpty);
+    });
   });
 }

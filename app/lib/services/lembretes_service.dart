@@ -27,11 +27,18 @@ const int _idFimExercicio = 4400;
 /// Configuração dos lembretes de treino: liga/desliga global + horário (minutos
 /// do dia, 0..1439) por dia da semana. O lembrete só dispara nos dias que TÊM
 /// treino agendado — o horário de um dia sem treino fica guardado, mas inerte.
+/// Um dia pode ainda ser marcado SEM lembrete ([sem]): o horário fica guardado
+/// e volta quando o dia é religado.
 class LembretesConfig {
   final bool ativo;
   final Map<int, int> horarios; // dia (0=seg..6=dom) -> minutos do dia
+  final Set<int> sem; // dias (0=seg..6=dom) sem lembrete
 
-  const LembretesConfig({required this.ativo, required this.horarios});
+  const LembretesConfig({
+    required this.ativo,
+    required this.horarios,
+    this.sem = const {},
+  });
 
   static const int horarioPadrao = 7 * 60; // 07:00
   static const LembretesConfig vazio = LembretesConfig(
@@ -43,17 +50,32 @@ class LembretesConfig {
   int horaDe(int dia) => horarioDe(dia) ~/ 60;
   int minutoDe(int dia) => horarioDe(dia) % 60;
 
-  LembretesConfig comAtivo(bool v) =>
-      LembretesConfig(ativo: v, horarios: horarios);
+  bool temLembrete(int dia) => !sem.contains(dia);
 
+  LembretesConfig comAtivo(bool v) =>
+      LembretesConfig(ativo: v, horarios: horarios, sem: sem);
+
+  /// Define o horário e, de quebra, religa o dia (escolher hora = quer o aviso).
   LembretesConfig comHorario(int dia, int minutos) {
     final m = Map<int, int>.of(horarios)..[dia] = minutos.clamp(0, 1439);
-    return LembretesConfig(ativo: ativo, horarios: m);
+    return LembretesConfig(
+      ativo: ativo,
+      horarios: m,
+      sem: Set<int>.of(sem)..remove(dia),
+    );
   }
+
+  /// Liga/desliga o lembrete de UM dia, sem perder o horário dele.
+  LembretesConfig comDia(int dia, bool ligado) => LembretesConfig(
+    ativo: ativo,
+    horarios: horarios,
+    sem: ligado ? (Set<int>.of(sem)..remove(dia)) : {...sem, dia},
+  );
 
   Map<String, dynamic> toJson() => {
     'ativo': ativo,
     'horarios': horarios.map((k, v) => MapEntry(k.toString(), v)),
+    if (sem.isNotEmpty) 'sem': (sem.toList()..sort()),
   };
 
   factory LembretesConfig.fromJson(Map<String, dynamic> j) => LembretesConfig(
@@ -61,6 +83,9 @@ class LembretesConfig {
     horarios: ((j['horarios'] ?? {}) as Map).map(
       (k, v) => MapEntry(int.parse(k as String), (v as num).toInt()),
     ),
+    sem: {
+      for (final d in (j['sem'] ?? const []) as List) (d as num).toInt(),
+    },
   );
 }
 
@@ -95,6 +120,9 @@ class LembretesConfigNotifier extends AsyncNotifier<LembretesConfig> {
 
   Future<void> definirHorario(int dia, int minutos) =>
       _salvar(_atual.comHorario(dia, minutos));
+
+  Future<void> definirDia(int dia, bool ligado) =>
+      _salvar(_atual.comDia(dia, ligado));
 }
 
 /// Envolve o plugin de notificação local para os lembretes SEMANAIS de treino.
@@ -203,7 +231,7 @@ class LembretesService {
     if (!await pedirPermissao()) return;
 
     for (final dia in dias) {
-      if (dia < 0 || dia > 6) continue;
+      if (dia < 0 || dia > 6 || !config.temLembrete(dia)) continue;
       final quando = _proxima(dia, config.horaDe(dia), config.minutoDe(dia));
       final corpo = fraseLembreteAleatoria();
       await _plugin.zonedSchedule(

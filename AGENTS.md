@@ -142,14 +142,14 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
-- **Data:** 2026-12-09.
-- **Versão publicada:** v0.122.0 (+184) — `pubspec` = `versao.dart`. Arquivar com motivo e volta exata (todos os treinos de origem, mesma posição e configuração) + correções da revisão das v0.121.2/0.121.3 (APRENDIZADOS 2026-12-09, v0.122.0). Canal único = APK do
+- **Data:** 2026-12-20.
+- **Versão publicada:** v0.123.0 (+185) — `pubspec` = `versao.dart`. Lembrete de treino desligável por dia (Config → Gerenciar horários). Antes: v0.122.0, arquivar com motivo e volta exata. Canal único = APK do
   GitHub Releases (link fixo "latest"). Publicação conferida no fim do ciclo (CI + release).
-- **Testes:** 214 em `app/test/` (176 + 34 do `arquivados_test.dart` + 4 do `arquivar_dialog_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-09, ~1 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Testes:** 215 em `app/test/` (214 + 1 do dia sem lembrete em `lembretes_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-20, ~2,5 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Últimos blocos:** Drive automático `treinos.md` com plano semanal e medidas (v0.112–0.115), medidas em cartões (v0.116),
   navegação flutuante em pílula (v0.118–0.120), Config em lista agrupada (v0.121), arquivados na conta (v0.121.3),
-  arquivar com motivo e volta exata (v0.122.0).
+  arquivar com motivo e volta exata (v0.122.0), lembrete por dia (v0.123.0).
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 
 ## 8. O app — referência

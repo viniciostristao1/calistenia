@@ -3,6 +3,7 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-20 — v0.123.0 (lembrete por dia):** em **Configurações → Lembrar de treinar → Gerenciar horários**, cada dia ganhou uma **chave**. Desligada, aquele dia fica **sem lembrete** (o horário que você tinha fica guardado e volta ao religar). Para testar: desligue um dia, confira que aparece "Sem lembrete" e que a notificação desse dia não toca; religue e veja o horário de volta.
 - **2026-12-09 — v0.122.0 (arquivar com motivo e volta exata; correções):**
   - Ao **arquivar**, dá para dizer o **motivo** (opcional): Lesão ou dor, Sem equipamento, Não quero fazer ou Outro. A aba Progressão mostra o motivo e a data ("Lesão ou dor · desde 09/12/26").
   - **Desarquivar devolve o exercício exatamente como estava:** em **todos** os treinos de onde ele saiu, na **mesma posição**, com a mesma configuração. Serve como pausa (lesão, falta de equipamento).

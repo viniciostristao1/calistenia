@@ -57,6 +57,8 @@ class Strings {
   );
   String get gerenciarHorarios =>
       _t('Gerenciar horários', 'Manage schedules', 'Gestionar horarios');
+  String get semLembrete =>
+      _t('Sem lembrete', 'No reminder', 'Sin recordatorio');
   String get ocultarHorarios =>
       _t('Ocultar horários', 'Hide schedules', 'Ocultar horarios');
   String diasCount(int n) => _t(

@@ -690,6 +690,11 @@ class _SecaoLembretesState extends ConsumerState<_SecaoLembretes> {
                       _LinhaDiaHorario(
                         dia: dias[i],
                         minutos: config.horarioDe(dias[i]),
+                        ligado: config.temLembrete(dias[i]),
+                        semLembrete: s.semLembrete,
+                        onLigar: (v) => ref
+                            .read(lembretesConfigProvider.notifier)
+                            .definirDia(dias[i], v),
                         onTap: () async {
                           final t = await showTimePicker(
                             context: context,
@@ -725,11 +730,17 @@ class _LinhaDiaHorario extends StatelessWidget {
   const _LinhaDiaHorario({
     required this.dia,
     required this.minutos,
+    required this.ligado,
+    required this.semLembrete,
+    required this.onLigar,
     required this.onTap,
   });
 
   final int dia; // 0=seg..6=dom
   final int minutos;
+  final bool ligado;
+  final String semLembrete;
+  final ValueChanged<bool> onLigar;
   final VoidCallback onTap;
 
   @override
@@ -742,7 +753,9 @@ class _LinhaDiaHorario extends StatelessWidget {
         child: Row(
           children: [
             Icon(
-              Icons.notifications_active_outlined,
+              ligado
+                  ? Icons.notifications_active_outlined
+                  : Icons.notifications_off_outlined,
               size: 20,
               color: AppColors.dim,
             ),
@@ -750,19 +763,35 @@ class _LinhaDiaHorario extends StatelessWidget {
             Expanded(
               child: Text(
                 nomesDiasLongos[dia],
-                style: const TextStyle(fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  color: ligado ? null : AppColors.dim,
+                ),
               ),
             ),
-            Text(
-              _hhmm(minutos),
-              style: TextStyle(
-                color: context.accent,
-                fontWeight: FontWeight.w700,
-                fontSize: 16,
+            if (ligado) ...[
+              Text(
+                _hhmm(minutos),
+                style: TextStyle(
+                  color: context.accent,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
               ),
+              const SizedBox(width: 6),
+              Icon(Icons.edit, size: 16, color: AppColors.dim),
+            ] else
+              Text(
+                semLembrete,
+                style: TextStyle(color: AppColors.dim, fontSize: 14),
+              ),
+            const SizedBox(width: 4),
+            Switch(
+              value: ligado,
+              onChanged: onLigar,
+              activeThumbColor: context.accent,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            const SizedBox(width: 6),
-            Icon(Icons.edit, size: 16, color: AppColors.dim),
           ],
         ),
       ),
