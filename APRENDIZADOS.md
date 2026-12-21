@@ -9,6 +9,10 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-21 — v0.124.0: ponte chat → Calis Timer (peso e medidas)
+
+- Mesmo molde do CarLog/Nestwallet: caixa na VPS (`ponte/`, serviço `calis-ponte`, 127.0.0.1:8095, Caddy `/calis/*`), app busca só ao puxar a folha de Medidas. `app/lib/services/ponte.dart` aplica `med_add|med_edit|med_del` numa cópia da lista e grava o diff por `medidasProvider.notifier.salvar/remover` (sync e backup acompanham; **nenhuma mudança em modelo, sync ou treinos.md**, logo fora do aviso do contrato da Muse). Ids `ponte-<id>` tornam repetir comando inócuo. Edição monta uma `Medida` nova (o `copyWith` não consegue limpar campo). Código de conexão em `ponte_codigo_v1` (fora do backup). Manual: `ponte/LEIA-ME.md`; skill `ponte-calis`.
+
 ## 2026-12-20 — v0.123.0: lembrete desligável por dia
 
 - `LembretesConfig.sem` (dias sem lembrete) em `lembretes_v1`: campo opcional no JSON (`sem`), config antiga = todos ligados; o backup já inclui a chave, e app antigo ignora o campo novo. `reagendar` pula esses dias (os 7 slots são zerados antes, então desligar cancela a notificação). Escolher um horário religa o dia. Fora do contrato da Muse (não vai para Firestore/treinos.md). Teste em `lembretes_test.dart`.

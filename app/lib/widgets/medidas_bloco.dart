@@ -10,6 +10,7 @@ import '../services/conclusao_repository.dart';
 import '../services/drive_resumo_service.dart';
 import '../services/idioma_repository.dart';
 import '../services/medidas_repository.dart';
+import '../services/ponte.dart';
 import '../services/tema_repository.dart';
 import '../services/treinos_repository.dart';
 import '../theme/app_colors.dart';
@@ -86,6 +87,15 @@ class _MedidasSheetState extends ConsumerState<_MedidasSheet> {
   MetricaCorporal _metrica = MetricaCorporal.peso;
   int _vista = 0; // 0 = Gráfico, 1 = Histórico
 
+  Future<void> _puxarPonte() async {
+    final msg = await sincronizarPonte(ref);
+    if (msg != null && mounted) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.watch(temaProvider);
@@ -154,17 +164,24 @@ class _MedidasSheetState extends ConsumerState<_MedidasSheet> {
                     ),
                   ),
                   error: (e, _) => Center(child: Text('$e')),
-                  data: (_) => todas.isEmpty
-                      ? ListView(
-                          controller: scrollCtrl,
-                          children: [_vazio(s)],
-                        )
-                      : ListView(
-                          controller: scrollCtrl,
-                          children: [
-                            if (_vista == 0) ..._filhosGrafico(s, todas) else ..._filhosHistorico(s, todas),
-                          ],
-                        ),
+                  // Puxar para baixo = buscar o que o chat deixou (ponte); sem
+                  // código de conexão não faz nada (ver services/ponte.dart).
+                  data: (_) => RefreshIndicator(
+                    onRefresh: _puxarPonte,
+                    child: todas.isEmpty
+                        ? ListView(
+                            controller: scrollCtrl,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [_vazio(s)],
+                          )
+                        : ListView(
+                            controller: scrollCtrl,
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            children: [
+                              if (_vista == 0) ..._filhosGrafico(s, todas) else ..._filhosHistorico(s, todas),
+                            ],
+                          ),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

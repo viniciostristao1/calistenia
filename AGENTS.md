@@ -30,6 +30,7 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
 | Skill | Por que existe | Quando usar | Como operar (resumo) | Fonte da verdade |
 |---|---|---|---|---|
 | [`publicar-calis`](.claude/skills/publicar-calis/SKILL.md) | A ordem importa e o CI sobrescreve APK em silêncio se a versão não subir | Mudança no app pronta ("publica", "manda o link") | 1) contrato da Muse 2) analyze + test 3) versão nos 2 lugares 4) docs 5) commit + push 6) CI + conferir release 7) link fixo | §4, `OPERACAO.md` §2 |
+| [`ponte-calis`](.claude/skills/ponte-calis/SKILL.md) | O dono pede peso/medidas no chat e a IA lança pela ponte da VPS | Pedido de registrar, corrigir, apagar ou consultar peso/medidas | `cd /opt/calis-ponte`; `consulta.py` → `calis.py medida add\|edit\|del` → pedir para puxar Medidas → `resultados` | §6, `ponte/LEIA-ME.md` |
 | [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md) | Mudar o `treinos.md`/Firestore quebra os leitores (Muse do Taskix e coach do usuário) **em silêncio** (P3) | Qualquer mudança que toque o contrato (§6) | 1) avisar e esperar OK 2) mudar código + `CONTRATO_MUSE.md` 3) regravar a referência 4) se for Firestore, ajustar/reiniciar o lado Python e conferir o script do coach | §6, `CONTRATO_MUSE.md` |
 
 ## 1. Regras de ouro (NÃO violar)
@@ -140,16 +141,18 @@ está lá — inclusive em `drive_resumo_service.dart`, `resumo_claude_service.d
 Passo a passo: skill [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md). Não há ponte de sessões com a Muse (como no
 Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.md`.
 
+**Ponte do chat (v0.124.0) — peso e medidas, FORA do contrato:** o chat lança/edita/apaga medições do corpo por uma caixa na VPS (`ponte/`, `/opt/calis-ponte`, serviço `calis-ponte`; skill [`ponte-calis`](.claude/skills/ponte-calis/SKILL.md), manual `ponte/LEIA-ME.md`). O app só busca quando o dono puxa a folha de Medidas para baixo e grava pelo `medidasProvider` (não toca modelo, sync nem `treinos.md`). Endereço e chave só em `/opt/calis-ponte/.env` e no aparelho — **nunca no repo (público)**.
+
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
-- **Data:** 2026-12-20.
-- **Versão publicada:** v0.123.0 (+185) — `pubspec` = `versao.dart`. Lembrete de treino desligável por dia (Config → Gerenciar horários). Antes: v0.122.0, arquivar com motivo e volta exata. Canal único = APK do
+- **Data:** 2026-12-21.
+- **Versão publicada:** v0.124.0 (+186) — `pubspec` = `versao.dart`. Ponte com o chat para peso e medidas (§6). Antes: v0.123.0 (lembrete por dia), v0.122.0, arquivar com motivo e volta exata. Canal único = APK do
   GitHub Releases (link fixo "latest"). Publicação conferida no fim do ciclo (CI + release).
-- **Testes:** 215 em `app/test/` (214 + 1 do dia sem lembrete em `lembretes_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-20, ~2,5 min); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Testes:** 222 em `app/test/` (215 + 7 da ponte em `ponte_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-21); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Últimos blocos:** Drive automático `treinos.md` com plano semanal e medidas (v0.112–0.115), medidas em cartões (v0.116),
   navegação flutuante em pílula (v0.118–0.120), Config em lista agrupada (v0.121), arquivados na conta (v0.121.3),
-  arquivar com motivo e volta exata (v0.122.0), lembrete por dia (v0.123.0).
+  arquivar com motivo e volta exata (v0.122.0), lembrete por dia (v0.123.0), ponte do chat para peso e medidas (v0.124.0).
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 
 ## 8. O app — referência

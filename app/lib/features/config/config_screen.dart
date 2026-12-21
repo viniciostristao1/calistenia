@@ -27,6 +27,7 @@ import '../../services/tema_repository.dart';
 import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../util/versao.dart';
+import 'ponte_card.dart';
 import '../../util/dias.dart';
 import '../../util/flags.dart';
 import '../../util/gamificacao.dart' show diasAgendados;
@@ -154,6 +155,12 @@ class ConfigScreen extends ConsumerWidget {
             titulo: s.resumoClaudeTitulo,
             descricao: s.resumoClaudeDesc,
             child: const _SecaoResumoClaude(),
+          ),
+          const SizedBox(height: 10),
+          const _ItemExpansivel(
+            titulo: 'Ponte com o chat',
+            descricao: 'Deixe o chat lançar peso e medidas.',
+            child: PonteCard(),
           ),
           const SizedBox(height: 28),
           Center(

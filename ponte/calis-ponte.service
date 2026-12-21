@@ -1,0 +1,24 @@
+# /etc/systemd/system/calis-ponte.service
+[Unit]
+Description=Caixa de comandos do Calis Timer (ponte chat -> app)
+After=network-online.target
+
+[Service]
+Type=simple
+User=calisponte
+Group=calisponte
+EnvironmentFile=/opt/calis-ponte/.env
+ExecStart=/usr/bin/python3 -B /opt/calis-ponte/servidor.py
+Restart=on-failure
+RestartSec=5
+MemoryHigh=40M
+MemoryMax=64M
+OOMScoreAdjust=500
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/calis-ponte
+
+[Install]
+WantedBy=multi-user.target
