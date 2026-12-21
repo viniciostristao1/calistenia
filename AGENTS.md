@@ -141,12 +141,12 @@ está lá — inclusive em `drive_resumo_service.dart`, `resumo_claude_service.d
 Passo a passo: skill [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md). Não há ponte de sessões com a Muse (como no
 Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.md`.
 
-**Ponte do chat (v0.124.0) — peso e medidas, FORA do contrato:** o chat lança/edita/apaga medições do corpo por uma caixa na VPS (`ponte/`, `/opt/calis-ponte`, serviço `calis-ponte`; skill [`ponte-calis`](.claude/skills/ponte-calis/SKILL.md), manual `ponte/LEIA-ME.md`). O app só busca quando o dono puxa a folha de Medidas para baixo e grava pelo `medidasProvider` (não toca modelo, sync nem `treinos.md`). Endereço e chave só em `/opt/calis-ponte/.env` e no aparelho — **nunca no repo (público)**.
+**Ponte do chat (v0.124.0) — peso e medidas, FORA do contrato:** o chat lança/edita/apaga medições do corpo por uma caixa na VPS (`ponte/`, `/opt/calis-ponte`, serviço `calis-ponte`; skill [`ponte-calis`](.claude/skills/ponte-calis/SKILL.md), manual `ponte/LEIA-ME.md`). O app só busca quando o dono toca no ⟳ da folha de Medidas (ou a puxa para baixo) e grava pelo `medidasProvider` (não toca modelo, sync nem `treinos.md`). Endereço e chave só em `/opt/calis-ponte/.env` e no aparelho — **nunca no repo (público)**.
 
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
 - **Data:** 2026-12-21.
-- **Versão publicada:** v0.124.0 (+186) — `pubspec` = `versao.dart`. Ponte com o chat para peso e medidas (§6). Antes: v0.123.0 (lembrete por dia), v0.122.0, arquivar com motivo e volta exata. Canal único = APK do
+- **Versão publicada:** v0.124.1 (+187) — `pubspec` = `versao.dart`. Ponte com o chat para peso e medidas (§6). Antes: v0.123.0 (lembrete por dia), v0.122.0, arquivar com motivo e volta exata. Canal único = APK do
   GitHub Releases (link fixo "latest"). Publicação conferida no fim do ciclo (CI + release).
 - **Testes:** 222 em `app/test/` (215 + 7 da ponte em `ponte_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-21); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**

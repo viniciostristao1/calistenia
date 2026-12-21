@@ -11,7 +11,7 @@ Fonte da verdade: `/root/calistenia_app/ponte/LEIA-ME.md` e `AGENTS.md` §6. Se 
 
 1. `cd /opt/calis-ponte && ./consulta.py ultimos 10` (ou `evolucao peso`). A foto é da **última puxada**: dizer a data dela.
 2. Um comando: `./calis.py medida add DATA peso=79,8 cintura=88` · `medida edit REF campo=valor` · `medida del REF` (uso: `./calis.py` sem argumentos). Alvo de edit/del = a **ref** de 6 letras da consulta.
-3. Dizer o que vai mudar e pedir para **abrir Medidas (régua, aba Check-in) e puxar para baixo**.
+3. Dizer o que vai mudar e pedir para **abrir Medidas (régua, aba Check-in) e tocar no ⟳ ao lado do título**.
 4. Depois: `./calis.py resultados` (o id impresso no passo 2; `ok` + `msg`). Só então dizer "feito".
 
 **Armadilhas:** app sem a v0.124.0 (ou sem o código de conexão) não aplica nada; ref errada falha sem mexer; campo vazio apaga o valor; medição não pode ficar sem nenhum valor.

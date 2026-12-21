@@ -88,8 +88,9 @@ class _MedidasSheetState extends ConsumerState<_MedidasSheet> {
   int _vista = 0; // 0 = Gráfico, 1 = Histórico
 
   Future<void> _puxarPonte() async {
-    final msg = await sincronizarPonte(ref);
-    if (msg != null && mounted) {
+    final msg = await sincronizarPonte(ref) ??
+        'Ponte não conectada. Cole o código em Configurações → Dados → Ponte com o chat.';
+    if (mounted) {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(msg)));
@@ -145,6 +146,13 @@ class _MedidasSheetState extends ConsumerState<_MedidasSheet> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
+                  ),
+                  // Botão confiável p/ buscar o que o chat deixou (o puxar-para-baixo
+                  // compete com o arrastar da folha e nem sempre dispara).
+                  IconButton(
+                    tooltip: 'Atualizar com o chat',
+                    icon: const Icon(Icons.sync),
+                    onPressed: _puxarPonte,
                   ),
                 ],
               ),

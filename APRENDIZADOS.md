@@ -9,6 +9,10 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-21 — v0.124.1: ponte, gatilho confiável
+
+- `RefreshIndicator` dentro de `DraggableScrollableSheet` (folha de Medidas) não dispara: o arrasto para baixo no topo move a folha e a lista não faz overscroll. Gatilho principal agora = `IconButton` ⟳ no cabeçalho; o puxar fica como extra. Sem código de conexão, `sincronizarPonte` devolve null e a folha mostra aviso (antes ficava muda). Lição: gesto de puxar não serve em folha arrastável.
+
 ## 2026-12-21 — v0.124.0: ponte chat → Calis Timer (peso e medidas)
 
 - Mesmo molde do CarLog/Nestwallet: caixa na VPS (`ponte/`, serviço `calis-ponte`, 127.0.0.1:8095, Caddy `/calis/*`), app busca só ao puxar a folha de Medidas. `app/lib/services/ponte.dart` aplica `med_add|med_edit|med_del` numa cópia da lista e grava o diff por `medidasProvider.notifier.salvar/remover` (sync e backup acompanham; **nenhuma mudança em modelo, sync ou treinos.md**, logo fora do aviso do contrato da Muse). Ids `ponte-<id>` tornam repetir comando inócuo. Edição monta uma `Medida` nova (o `copyWith` não consegue limpar campo). Código de conexão em `ponte_codigo_v1` (fora do backup). Manual: `ponte/LEIA-ME.md`; skill `ponte-calis`.

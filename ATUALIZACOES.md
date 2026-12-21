@@ -3,6 +3,7 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-21 — v0.124.1 (ponte: botão de atualizar):** na folha de **Medidas** há agora um botão de **atualizar (⟳)** ao lado do título, que busca o que o chat deixou; o puxar-para-baixo nem sempre disparava porque a folha também arrasta. Sem código de conexão, o app avisa em vez de ficar mudo. Para testar: toque no ⟳ e veja a mensagem.
 - **2026-12-21 — v0.124.0 (ponte com o chat: peso e medidas):** agora você pode pedir no chat "pesei 79,8 hoje" ou "cintura 88 ontem" e o Claude lança, corrige ou apaga a medição. Para ligar: **Configurações → Dados → Ponte com o chat**, cole o código de conexão. Depois de pedir, abra **Medidas** (régua na aba Check-in) e **puxe a folha para baixo**: é só nesse momento que o app busca (nada roda sozinho). Para testar: peça uma medição fictícia, puxe, confira e peça para apagar.
 - **2026-12-20 — v0.123.0 (lembrete por dia):** em **Configurações → Lembrar de treinar → Gerenciar horários**, cada dia ganhou uma **chave**. Desligada, aquele dia fica **sem lembrete** (o horário que você tinha fica guardado e volta ao religar). Para testar: desligue um dia, confira que aparece "Sem lembrete" e que a notificação desse dia não toca; religue e veja o horário de volta.
 - **2026-12-09 — v0.122.0 (arquivar com motivo e volta exata; correções):**
