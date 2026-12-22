@@ -7,9 +7,11 @@ import 'package:calistenia/features/root/root_screen.dart';
 import 'package:calistenia/features/treino/treino_editor_screen.dart';
 import 'package:calistenia/models/conclusao.dart';
 import 'package:calistenia/models/exercicio.dart';
+import 'package:calistenia/models/medida.dart';
 import 'package:calistenia/models/registro_progressao.dart';
 import 'package:calistenia/models/treino.dart';
 import 'package:calistenia/services/conclusao_repository.dart';
+import 'package:calistenia/services/medidas_repository.dart';
 import 'package:calistenia/services/progressao_repository.dart';
 import 'package:calistenia/services/tema_repository.dart';
 import 'package:calistenia/services/treinos_repository.dart';
@@ -18,6 +20,8 @@ import 'package:calistenia/theme/app_theme.dart';
 import 'package:calistenia/util/dias.dart';
 import 'package:calistenia/util/exercicio_texto.dart';
 import 'package:calistenia/util/format.dart';
+import 'package:calistenia/widgets/medidas_bloco.dart';
+import 'package:calistenia/widgets/sub_abas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -141,6 +145,10 @@ Future<void> _montar(
           data: hoje.subtract(Duration(days: d)),
         ).toJson(),
     ]),
+    chaveMedidas: jsonEncode([
+      Medida(data: DateTime(2026, 11, 10), peso: 70, cintura: 80).toJson(),
+      Medida(data: DateTime(2026, 11, 3), peso: 71).toJson(),
+    ]),
     ...extra,
   });
   await t.pumpWidget(
@@ -255,6 +263,8 @@ void main() {
   testWidgets('barra de baixo: só a aba aberta mostra o nome', (t) async {
     await _montar(t, const RootScreen());
     await _foto(t, '1_inicio');
+    // Dia e data no meio da tela, entre o logo e o menu.
+    expect(t.getCenter(find.textContaining('· hoje')).dx, closeTo(195, 1));
     expect(find.text('Treinos'), findsOneWidget);
     expect(find.text('Progressão'), findsNothing);
 
@@ -276,6 +286,26 @@ void main() {
     await t.tap(find.byIcon(Icons.calendar_month_outlined));
     await _assentar(t);
     await _foto(t, '7_checkin');
+    await t.tap(find.text('Histórico'));
+    await _assentar(t);
+    await _foto(t, '7b_historico');
+    await t.tap(find.text('Galeria'));
+    await _assentar(t);
+    await _foto(t, '7c_galeria');
+    await t.tap(find.byType(MedidasButton));
+    await _assentar(t);
+    await _foto(t, '8_medidas_grafico');
+    await t.tap(find.text('Histórico').last);
+    await _assentar(t);
+    // Respiro entre as abas e o primeiro cartão.
+    final abas = t.getBottomLeft(find.byType(SubAbas).last).dy;
+    final cartao = t.getTopLeft(
+      find
+          .ancestor(of: find.text('10/11'), matching: find.byType(InkWell))
+          .first,
+    );
+    expect(cartao.dy - abas, greaterThanOrEqualTo(10));
+    await _foto(t, '8b_medidas_historico');
     await _fechar(t);
   });
 

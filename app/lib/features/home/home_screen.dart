@@ -234,7 +234,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 74,
-        titleSpacing: 20,
+        // Logo e menu nas pontas; dia e data no MEIO da tela (pedido do dono).
+        leadingWidth: 78,
+        leading: const _Logo(),
+        centerTitle: true,
+        titleSpacing: 8,
         title: _TituloDia(dia: diaTopo, s: s),
         actions: [
           Padding(
@@ -299,7 +303,28 @@ DateTime _dataDoDia(int d) {
   return DateTime(h.year, h.month, h.day - (h.weekday - 1) + d);
 }
 
-/// Topo do início: logo + dia mostrado + data. Encolhe em vez de quebrar.
+class _Logo extends StatelessWidget {
+  const _Logo();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 20),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: Image.asset(
+          'assets/icon/logo.png',
+          height: 46,
+          width: 46,
+          fit: BoxFit.cover,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Topo do início: dia mostrado + data, centralizados. Encolhe em vez de quebrar.
 class _TituloDia extends StatelessWidget {
   const _TituloDia({required this.dia, required this.s});
 
@@ -311,41 +336,25 @@ class _TituloDia extends StatelessWidget {
     final data = s.diaMes(_dataDoDia(dia));
     return FittedBox(
       fit: BoxFit.scaleDown,
-      alignment: Alignment.centerLeft,
-      child: Row(
+      child: Column(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: Image.asset(
-              'assets/icon/logo.png',
-              height: 46,
-              width: 46,
-              fit: BoxFit.cover,
+          Text(
+            s.diasLongos[dia],
+            style: const TextStyle(
+              fontSize: 27,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              height: 1.15,
             ),
           ),
-          const SizedBox(width: 13),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                s.diasLongos[dia],
-                style: const TextStyle(
-                  fontSize: 27,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: -0.5,
-                  height: 1.15,
-                ),
-              ),
-              Text(
-                dia == diaDeHoje ? '$data · ${s.hoje.toLowerCase()}' : data,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  letterSpacing: 0,
-                  color: AppColors.dim,
-                ),
-              ),
-            ],
+          Text(
+            dia == diaDeHoje ? '$data · ${s.hoje.toLowerCase()}' : data,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 0,
+              color: AppColors.dim,
+            ),
           ),
         ],
       ),

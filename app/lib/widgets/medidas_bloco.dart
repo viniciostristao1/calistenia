@@ -160,12 +160,14 @@ class _MedidasSheetState extends ConsumerState<_MedidasSheet> {
                 ],
               ),
               const SizedBox(height: 10),
-              if (todas.isNotEmpty)
+              if (todas.isNotEmpty) ...[
                 SubAbas(
                   abas: [s.grafico, s.historico],
                   selecionado: _vista,
                   onSelect: (i) => setState(() => _vista = i),
                 ),
+                const SizedBox(height: 12),
+              ],
               Expanded(
                 child: async.when(
                   loading: () => const Center(

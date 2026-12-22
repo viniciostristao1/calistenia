@@ -3,6 +3,7 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-22 — v0.125.1 (ajustes do layout):** no início, o dia e a data ficam **no centro**; em **Medidas**, há um espaço entre as abas Gráfico/Histórico e o que vem embaixo.
 - **2026-12-22 — v0.125.0 (layout novo):** o layout "Arrumado", com a barra de baixo no estilo da "Capa".
   - **Início:** o topo mostra o dia e a data; moedas, modo de layout, configurações, compartilhar e sair foram para o menu **☰**. "Novo treino" fica no fim da lista e já cria no dia aberto.
   - **Cronômetro:** um pedaço do anel por repetição, número maior, uma barra por exercício no topo.

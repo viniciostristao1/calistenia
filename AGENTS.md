@@ -155,10 +155,10 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
 - **Data:** 2026-12-22.
-- **Versão publicada:** v0.125.0 (+189) — `pubspec` = `versao.dart`. Layout novo (início, cronômetro, editores, Evolução, Rating) e barra de baixo em pílula. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
+- **Versão publicada:** v0.125.1 (+190) — `pubspec` = `versao.dart`. Layout novo (início, cronômetro, editores, Evolução, Rating) e barra de baixo em pílula. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
 - **Testes:** 237 em `app/test/`, todos verdes, mais 4 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-22, ~1min40); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Ponte no ar:** serviço `calis-ponte` ativo; `/opt/calis-ponte` igual a `ponte/`.
-- **Não conferido no aparelho:** o layout da v0.125.0 (visto só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
+- **Não conferido no aparelho:** o layout da v0.125.x (visto só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 

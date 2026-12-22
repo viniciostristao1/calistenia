@@ -9,6 +9,11 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-22 — v0.125.1: dia e data no meio; respiro nas abas de Medidas
+
+- Início: logo virou `leading` e o título usa `centerTitle`, então dia e data ficam no centro da TELA (não do espaço entre logo e menu). `layout_telas_test.dart` confere.
+- Medidas: as `SubAbas` novas têm fundo próprio e encostavam no primeiro cartão (as antigas eram só um traço). 12dp entre elas. Lição: ao trocar o visual de um widget compartilhado, olhar TODAS as telas que o usam; a folha de Medidas não estava na prévia (agora está).
+
 ## 2026-12-22 — v0.125.0: layout "Arrumado" com a barra de baixo da "Capa"
 
 **Pedido:** entre os 7 layouts da galeria, o dono escolheu o 1 (Arrumado) e, do 2 (Capa), só o ESTILO da barra de baixo (a aba aberta em pílula cheia com o nome; as outras, só ícone). As cores continuam as do tema.
