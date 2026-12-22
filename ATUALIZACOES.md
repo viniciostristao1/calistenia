@@ -3,6 +3,12 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-22 — v0.125.0 (layout novo):** o layout "Arrumado", com a barra de baixo no estilo da "Capa".
+  - **Início:** o topo mostra o dia e a data; moedas, modo de layout, configurações, compartilhar e sair foram para o menu **☰**. "Novo treino" fica no fim da lista e já cria no dia aberto.
+  - **Cronômetro:** um pedaço do anel por repetição, número maior, uma barra por exercício no topo.
+  - **Editar treino e exercício:** dias numa linha só, tudo em cartões. Para tirar uma etapa, baixe até "sem" ou toque no número e digite 0.
+  - **Evolução e Rating:** barras largas (abre nas mais recentes); toque em Consistência, Frequência ou Progressão para ver o gráfico.
+  - Re-testar: um treino inteiro no cronômetro; os itens do menu ☰; editar um tempo e salvar.
 - **2026-12-21 — v0.124.2 (ponte com o chat, correção):** medida lançada pelo chat agora atualiza **na hora** também o resumo do Drive que o coach lê (antes, só no treino ou na medição seguinte). E, se um pedido do chat precisar de um app mais novo, ele fica guardado e o app avisa. Re-testar: pedir uma medida no chat e tocar no ⟳ em Medidas.
 - **2026-12-21 — v0.124.1 (ponte: botão de atualizar):** na folha de **Medidas** há agora um botão de **atualizar (⟳)** ao lado do título, que busca o que o chat deixou; o puxar-para-baixo nem sempre disparava porque a folha também arrasta. Sem código de conexão, o app avisa em vez de ficar mudo. Para testar: toque no ⟳ e veja a mensagem.
 - **2026-12-21 — v0.124.0 (ponte com o chat: peso e medidas):** agora você pode pedir no chat "pesei 79,8 hoje" ou "cintura 88 ontem" e o Claude lança, corrige ou apaga a medição. Para ligar: **Configurações → Dados → Ponte com o chat**, cole o código de conexão. Depois de pedir, abra **Medidas** (régua na aba Check-in) e **puxe a folha para baixo**: é só nesse momento que o app busca (nada roda sozinho). Para testar: peça uma medição fictícia, puxe, confira e peça para apagar.

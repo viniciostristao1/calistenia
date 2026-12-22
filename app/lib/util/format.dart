@@ -7,6 +7,14 @@ String fmtSeg(int s) {
   return '${m}min ${r}s';
 }
 
+/// Duração arredondada para leitura rápida: "45s", "22 min", "1h 05min".
+String fmtMinutos(int s) {
+  if (s < 60) return '${s}s';
+  final m = (s / 60).round();
+  if (m < 60) return '$m min';
+  return '${m ~/ 60}h ${(m % 60).toString().padLeft(2, '0')}min';
+}
+
 /// 10.0 -> "10kg"; 2.5 -> "2,5kg".
 String fmtPeso(double kg) {
   if (kg == kg.roundToDouble()) return '${kg.toInt()}kg';

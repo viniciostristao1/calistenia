@@ -51,9 +51,6 @@ class _RootScreenState extends ConsumerState<RootScreen> {
     final idioma = ref.watch(idiomaProvider).value ?? Idioma.pt;
     final s = Strings(idioma);
     return Scaffold(
-      // Conteúdo passa POR TRÁS da barra flutuante (v0.118.0): as telas
-      // compensam com espaço inferior próprio (~112dp nas listas).
-      extendBody: true,
       // IndexedStack preserva o estado de cada aba ao alternar.
       body: IndexedStack(
         index: _aba,
@@ -66,12 +63,7 @@ class _RootScreenState extends ConsumerState<RootScreen> {
           ),
         ],
       ),
-      // Barra flutuante em pílula (v0.118.0): suspensa, cantos arredondados,
-      // SafeArea p/ não encostar na barra de gestos do sistema. Mesmos itens,
-      // nomes, ícones e ordem da NavigationBar original.
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        child: BarraNavegacaoFlutuante(
+      bottomNavigationBar: BarraNavegacao(
           selecionado: _aba,
           onSelect: (i) {
             final prev = _aba;
@@ -102,7 +94,6 @@ class _RootScreenState extends ConsumerState<RootScreen> {
               iconeSelecionado: Icons.trending_up,
             ),
           ],
-        ),
       ),
     );
   }

@@ -116,15 +116,42 @@ class Strings {
   // Home / Root
   String get treinos => _t('Treinos', 'Workouts', 'Entrenos');
   String get novoTreino => _t('Novo treino', 'New workout', 'Nuevo entreno');
+  /// "Novo treino na segunda" / "no sábado" ([d]: 0 = segunda).
+  String novoTreinoNo(int d) {
+    final dia = diasLongos[d];
+    return _t(
+      'Novo treino ${d < 5 ? 'na' : 'no'} ${dia.toLowerCase()}',
+      'New workout on $dia',
+      'Nuevo entreno el ${dia.toLowerCase()}',
+    );
+  }
+
+  /// "21 de dezembro".
+  String diaMes(DateTime d) => _t(
+    '${d.day} de ${_mesesPt[d.month - 1]}',
+    '${_mesesEn[d.month - 1]} ${d.day}',
+    '${d.day} de ${_mesesEs[d.month - 1]}',
+  );
+  static const _mesesPt = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', //
+    'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  ];
+  static const _mesesEn = [
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', //
+    'August', 'September', 'October', 'November', 'December',
+  ];
+  static const _mesesEs = [
+    'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', //
+    'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre',
+  ];
+
+  String get sairDoApp => _t('Sair do app', 'Exit app', 'Salir de la app');
+  String get menu => _t('Menu', 'Menu', 'Menú');
+  String get moedas => _t('Moedas', 'Coins', 'Monedas');
   String nenhumTreinoEm(String dia) => _t(
     'Nenhum treino em $dia',
     'No workout on $dia',
     'Ningún entreno en $dia',
-  );
-  String get toqueNovoTreino => _t(
-    'Toque em “Novo treino” para criar.',
-    'Tap “New workout” to create one.',
-    'Toca “Nuevo entreno” para crear.',
   );
   String get compartilharDia =>
       _t('Compartilhar o dia', 'Share day', 'Compartir día');
@@ -242,8 +269,6 @@ class Strings {
 
   String get modoLayout =>
       _t('Modo de layout', 'Layout mode', 'Modo de diseño');
-  String modoLayoutNome(String nome) =>
-      _t('Modo: $nome', 'Mode: $nome', 'Modo: $nome');
   String get hoje => _t('Hoje', 'Today', 'Hoy');
   String get sequencia => _t('Sequência', 'Streak', 'Racha');
   String get semana => _t('Semana', 'Week', 'Semana');

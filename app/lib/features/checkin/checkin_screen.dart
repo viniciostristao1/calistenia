@@ -128,14 +128,9 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
     final s = Strings(idioma);
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.calendar_month, size: 22),
-            const SizedBox(width: 8),
-            Text(s.checkIn),
-          ],
-        ),
+        toolbarHeight: 68,
+        titleSpacing: 20,
+        title: Text(s.checkIn, style: estiloTituloAba),
         // Medidas do corpo + bloco de notas À ESQUERDA das moedas (pedido do
         // usuário: o botão de medidas fica ao lado das notas).
         actions: const [MedidasButton(), NotasButton(), MoedasBadge()],
@@ -144,7 +139,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
         children: [
           if (gamiOn)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
               child: SubAbas(
                 abas: [s.calendario, s.galeria, s.historico],
                 selecionado: vista,
@@ -220,9 +215,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
         // (shrinkWrap, sem scroll próprio) → as insígnias do mês vêm LOGO após a
         // última semana, não empurradas p/ o rodapé (era o Expanded de antes).
         return SingleChildScrollView(
-          // Espaço p/ a barra flutuante (v0.118.0): a última linha fica acima
-          // dela ao rolar; o conteúdo passa por trás (extendBody no RootScreen).
-          padding: const EdgeInsets.only(bottom: 104),
+          padding: const EdgeInsets.only(bottom: 16),
           child: Column(
             children: [
               _Cabecalho(
@@ -728,7 +721,7 @@ class _GaleriaConquistas extends ConsumerWidget {
         _ConquistaCard(tipo: t, ativo: atuais.contains(t), nivel: nivel.atual);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         _ConquistasAtuaisBox(atuais: atuais),
         const SizedBox(height: 20),
@@ -829,7 +822,7 @@ class _HistoricoConquistas extends ConsumerWidget {
     final chavesConq = mapaConq.keys.toList()..sort((a, b) => b.compareTo(a));
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 112),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
         if (chavesIns.isNotEmpty) ...[
           const _TituloSecao(

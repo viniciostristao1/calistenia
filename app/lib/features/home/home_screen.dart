@@ -12,20 +12,25 @@ import '../../services/checkin_repository.dart';
 import '../../services/conclusao_repository.dart';
 import '../../services/drive_resumo_service.dart';
 import '../../services/escudo_repository.dart';
+import '../../services/gamificacao_pref.dart';
 import '../../services/home_layout_pref.dart';
 import '../../services/idioma_repository.dart';
 import '../../services/insignias_repository.dart';
+import '../../services/moedas_repository.dart';
+import '../../services/navegacao.dart';
 import '../../services/progressao_repository.dart';
 import '../../services/relogio.dart';
 import '../../services/tema_repository.dart';
 import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../util/dias.dart';
+import '../../util/exercicio_texto.dart';
 import '../../util/exportar_treino.dart';
 import '../../util/format.dart';
 import '../../util/gamificacao.dart';
 import '../../l10n/strings.dart';
-import '../../widgets/moedas_badge.dart';
+import '../../widgets/botao_tracejado.dart';
+import '../../widgets/sub_abas.dart';
 import '../cards/card_pretreino.dart';
 import '../config/config_screen.dart';
 import '../treino/treino_editor_screen.dart';
@@ -58,8 +63,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   /// Aba interna do modo Hoje/Semana (ideia 8).
   bool _verSemana = false;
 
-  Future<void> _novoTreino() async {
-    final t = Treino(nome: '', dias: [_dia]);
+  Future<void> _novoTreino([int? dia]) async {
+    final t = Treino(nome: '', dias: [dia ?? _dia]);
     await ref.read(treinosProvider.notifier).salvar(t);
     if (!mounted) return;
     Navigator.of(context).push(
@@ -71,19 +76,56 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     context,
   ).push(MaterialPageRoute(builder: (_) => const ConfigScreen()));
 
-  /// Cicla o layout da página Treinos (mantém o modo atual como padrão).
-  Future<void> _trocarModo() async {
-    final prox = await ref.read(homeLayoutProvider.notifier).proximo();
-    if (!mounted) return;
+  /// Escolhe o layout da página Treinos (o atual vem marcado).
+  Future<void> _escolherModo() async {
     final s = Strings(ref.read(idiomaProvider).value ?? Idioma.pt);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(s.modoLayoutNome(prox.label)),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+    final atual = ref.read(homeLayoutProvider).value ?? HomeLayout.atual;
+    final novo = await showDialog<HomeLayout>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        backgroundColor: AppColors.surface,
+        title: Text(s.modoLayout),
+        children: [
+          for (final m in HomeLayout.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, m),
+              child: Row(
+                children: [
+                  Icon(
+                    m == atual
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
+                    size: 20,
+                    color: m == atual ? ctx.accent : AppColors.dim,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(m.label)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (novo != null) await ref.read(homeLayoutProvider.notifier).definir(novo);
+  }
+
+  void _escolherNoMenu(_ItemMenu item) {
+    switch (item) {
+      case _ItemMenu.moedas:
+        // Leva à coleção de Cards (Progressão › Cards), como a pílula 🪙.
+        progressaoVistaInicial.value = 2;
+        abaSolicitada.value = 2;
+      case _ItemMenu.modo:
+        _escolherModo();
+      case _ItemMenu.config:
+        _abrirConfig();
+      case _ItemMenu.compartilharDia:
+        _compartilharDia();
+      case _ItemMenu.compartilharSemana:
+        _compartilharSemana();
+      case _ItemMenu.sair:
+        _sair();
+    }
   }
 
   void _compartilharDia() {
@@ -186,98 +228,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final s = Strings(idioma);
     final layout = ref.watch(homeLayoutProvider).value ?? HomeLayout.atual;
 
+    // No modo Hoje/Semana não há seletor de dias: o topo mostra sempre hoje.
+    final diaTopo = layout == HomeLayout.abas ? diaDeHoje : _dia;
+
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 16,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: Image.asset(
-                'assets/icon/logo.png',
-                height: 34,
-                width: 34,
-                fit: BoxFit.cover,
-              ),
-            ),
-            const SizedBox(width: 8),
-            // Nome em DUAS linhas ("Calis" / "Timer"): cabe inteiro mesmo com a
-            // barra cheia de botões (antes cortava para "Calis…").
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Calis',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    height: 1.05,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-                const Text(
-                  'Timer',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                    height: 1.05,
-                    letterSpacing: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+        toolbarHeight: 74,
+        titleSpacing: 20,
+        title: _TituloDia(dia: diaTopo, s: s),
         actions: [
-          // Botão de modo: cada toque troca o layout da página Treinos.
-          IconButton(
-            tooltip: '${s.modoLayout} · ${layout.label}',
-            icon: Icon(switch (layout) {
-              HomeLayout.atual => Icons.view_quilt_outlined,
-              HomeLayout.desempenho => Icons.insights_outlined,
-              HomeLayout.abas => Icons.tab_outlined,
-              HomeLayout.carrossel => Icons.view_carousel_outlined,
-            }),
-            onPressed: _trocarModo,
-          ),
-          const MoedasBadge(),
-          IconButton(
-            tooltip: s.configTitulo,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: _abrirConfig,
-          ),
-          PopupMenuButton<String>(
-            tooltip: s.compartilharDia,
-            icon: const Icon(Icons.share_outlined),
-            onSelected: (v) =>
-                v == 'dia' ? _compartilharDia() : _compartilharSemana(),
-            itemBuilder: (_) => [
-              PopupMenuItem(value: 'dia', child: Text(s.compartilharDia)),
-              PopupMenuItem(value: 'semana', child: Text(s.compartilharSemana)),
-            ],
-          ),
-          IconButton(
-            tooltip: s.sair,
-            icon: const Icon(Icons.logout),
-            onPressed: _sair,
+          Padding(
+            padding: const EdgeInsets.only(right: 20),
+            child: _MenuInicio(
+              s: s,
+              layout: layout,
+              onEscolher: _escolherNoMenu,
+            ),
           ),
         ],
-      ),
-      // Ação separada ACIMA da barra flutuante (v0.120.0): com o extendBody do
-      // RootScreen o FAB ancorava no fundo da tela, atrás do item Progressão
-      // (a barra translúcida deixava o laranja vazar). O bottom extra o tira
-      // das coordenadas da barra, sem tocar nos itens. Só layout, sem lógica.
-      floatingActionButton: Padding(
-        padding: const EdgeInsets.only(bottom: 96),
-        child: FloatingActionButton.extended(
-          onPressed: _novoTreino,
-          backgroundColor: context.accent,
-          foregroundColor: context.onAccent,
-          icon: const Icon(Icons.add),
-          label: Text(s.novoTreino),
-        ),
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -293,7 +261,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             HomeLayout.atual => Column(
               children: [
                 seletor,
-                Expanded(child: _listaDoDia(treinos, _dia)),
+                Expanded(child: _listaDoDia(treinos, _dia, _novoTreino)),
               ],
             ),
             HomeLayout.desempenho => Column(
@@ -301,36 +269,162 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _FaixaDesempenho(treinos: treinos),
                 // Seletor de dias também neste modo (antes só dava p/ ver HOJE).
                 seletor,
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      _dia == diaDeHoje
-                          ? '${s.diasLongos[_dia]}, ${DateTime.now().day}'
-                          : s.diasLongos[_dia],
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-                Expanded(child: _listaDoDia(treinos, _dia)),
+                Expanded(child: _listaDoDia(treinos, _dia, _novoTreino)),
               ],
             ),
             HomeLayout.abas => _ModoAbas(
               treinos: treinos,
               verSemana: _verSemana,
               onVerSemana: (v) => setState(() => _verSemana = v),
+              onNovo: () => _novoTreino(diaDeHoje),
             ),
             HomeLayout.carrossel => _ModoCarrossel(
               treinos: treinos,
               dia: _dia,
               onDia: (d) => setState(() => _dia = d),
+              onNovo: _novoTreino,
             ),
           };
         },
+      ),
+    );
+  }
+}
+
+enum _ItemMenu { moedas, modo, config, compartilharDia, compartilharSemana, sair }
+
+/// Data do dia [d] (0 = segunda) na semana atual.
+DateTime _dataDoDia(int d) {
+  final h = DateTime.now();
+  return DateTime(h.year, h.month, h.day - (h.weekday - 1) + d);
+}
+
+/// Topo do início: logo + dia mostrado + data. Encolhe em vez de quebrar.
+class _TituloDia extends StatelessWidget {
+  const _TituloDia({required this.dia, required this.s});
+
+  final int dia;
+  final Strings s;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = s.diaMes(_dataDoDia(dia));
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.asset(
+              'assets/icon/logo.png',
+              height: 46,
+              width: 46,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: 13),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                s.diasLongos[dia],
+                style: const TextStyle(
+                  fontSize: 27,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
+                  height: 1.15,
+                ),
+              ),
+              Text(
+                dia == diaDeHoje ? '$data · ${s.hoje.toLowerCase()}' : data,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0,
+                  color: AppColors.dim,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Menu único do topo: junta o que eram cinco botões na barra.
+class _MenuInicio extends ConsumerWidget {
+  const _MenuInicio({
+    required this.s,
+    required this.layout,
+    required this.onEscolher,
+  });
+
+  final Strings s;
+  final HomeLayout layout;
+  final ValueChanged<_ItemMenu> onEscolher;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gamiOn = ref.watch(gamificacaoProvider).value ?? true;
+    final moedas = ref.watch(moedasProvider).value ?? 0;
+    PopupMenuItem<_ItemMenu> item(_ItemMenu v, IconData icone, String texto) =>
+        PopupMenuItem(
+          value: v,
+          child: Row(
+            children: [
+              Icon(icone, size: 21, color: AppColors.dim),
+              const SizedBox(width: 14),
+              Flexible(child: Text(texto)),
+            ],
+          ),
+        );
+    return Center(
+      child: PopupMenuButton<_ItemMenu>(
+        tooltip: s.menu,
+        color: AppColors.surface2,
+        position: PopupMenuPosition.under,
+        offset: const Offset(0, 6),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        onSelected: onEscolher,
+        itemBuilder: (_) => [
+          if (gamiOn)
+            item(
+              _ItemMenu.moedas,
+              Icons.monetization_on_outlined,
+              '${s.moedas}: \$$moedas',
+            ),
+          item(
+            _ItemMenu.modo,
+            Icons.view_quilt_outlined,
+            '${s.modoLayout}: ${layout.label}',
+          ),
+          item(_ItemMenu.config, Icons.settings_outlined, s.configTitulo),
+          PopupMenuDivider(color: AppColors.lineStrong),
+          item(
+            _ItemMenu.compartilharDia,
+            Icons.share_outlined,
+            s.compartilharDia,
+          ),
+          item(
+            _ItemMenu.compartilharSemana,
+            Icons.date_range_outlined,
+            s.compartilharSemana,
+          ),
+          PopupMenuDivider(color: AppColors.lineStrong),
+          item(_ItemMenu.sair, Icons.logout, s.sairDoApp),
+        ],
+        child: Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Icon(Icons.menu_rounded, color: AppColors.text),
+        ),
       ),
     );
   }
@@ -353,15 +447,16 @@ class _SeletorDias extends ConsumerWidget {
     final s = Strings(idioma);
     // Todos os 7 dias cabem na largura (cada um em um Expanded), sem scroll.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+      padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
       child: Row(
         children: [
           for (var d = 0; d < 7; d++)
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 2),
                 child: _DiaPill(
                   rotulo: s.diasCurtos[d],
+                  numero: _dataDoDia(d).day,
                   selecionado: d == selecionado,
                   hoje: d == diaDeHoje,
                   temTreino: diasComTreino.contains(d),
@@ -378,6 +473,7 @@ class _SeletorDias extends ConsumerWidget {
 class _DiaPill extends StatelessWidget {
   const _DiaPill({
     required this.rotulo,
+    required this.numero,
     required this.selecionado,
     required this.hoje,
     required this.temTreino,
@@ -385,6 +481,7 @@ class _DiaPill extends StatelessWidget {
   });
 
   final String rotulo;
+  final int numero;
   final bool selecionado;
   final bool hoje;
   final bool temTreino;
@@ -396,24 +493,36 @@ class _DiaPill extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.fromLTRB(0, 9, 0, 8),
         decoration: BoxDecoration(
-          color: selecionado ? context.accent : AppColors.surface,
+          color: selecionado ? context.accent : Colors.transparent,
           borderRadius: BorderRadius.circular(14),
           border: Border.all(
-            color: hoje && !selecionado ? context.accent : AppColors.line,
+            color: hoje ? context.accent : Colors.transparent,
           ),
         ),
         child: Column(
           children: [
             Text(
               rotulo,
+              maxLines: 1,
+              softWrap: false,
               style: TextStyle(
-                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: selecionado ? context.onAccent : AppColors.dim,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              '$numero',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
                 color: selecionado ? context.onAccent : AppColors.text,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 4),
             Container(
               width: 5,
               height: 5,
@@ -435,7 +544,7 @@ class _DiaPill extends StatelessWidget {
 /// com todos arquivados) o ▶ fica desabilitado: o texto diz o porquê.
 String _resumoTreino(int n, int durSeg) => n == 0
     ? 'Nenhum exercício ativo'
-    : '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtSeg(durSeg)}';
+    : '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtMinutos(durSeg)}';
 
 class _TreinoCard extends ConsumerWidget {
   const _TreinoCard({required this.treino});
@@ -472,7 +581,7 @@ class _TreinoCard extends ConsumerWidget {
     final base = _resumoTreino(n, dur);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -485,64 +594,49 @@ class _TreinoCard extends ConsumerWidget {
                     onTap: () => _abrirEditor(context),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Row(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // "6 pontinhos": pista de que o título abre a edição.
-                          Padding(
-                            padding: EdgeInsets.only(top: 2, right: 6),
-                            child: Icon(
-                              Icons.drag_indicator,
-                              size: 20,
-                              color: AppColors.dim2,
-                            ),
-                          ),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          Text.rich(
+                            TextSpan(
                               children: [
-                                Text(
-                                  treino.nome.isEmpty
+                                TextSpan(
+                                  text: treino.nome.isEmpty
                                       ? 'Novo treino'
                                       : treino.nome,
-                                  style: TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w700,
-                                    // nome vazio = sugestão neutra (cor fraca)
-                                    color: treino.nome.isEmpty
-                                        ? AppColors.dim
-                                        : AppColors.text,
-                                  ),
                                 ),
-                                const SizedBox(height: 4),
-                                Text.rich(
-                                  TextSpan(
-                                    style: TextStyle(
-                                      color: AppColors.dim,
-                                      fontSize: 13,
+                                // Lápis fraco: pista de que o título abre a edição.
+                                WidgetSpan(
+                                  alignment: PlaceholderAlignment.middle,
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(left: 7),
+                                    child: Icon(
+                                      Icons.edit_outlined,
+                                      size: 16,
+                                      color: AppColors.dim2,
                                     ),
-                                    children: [
-                                      TextSpan(text: base),
-                                      if (dur > 0) ...[
-                                        const TextSpan(text: ' · '),
-                                        WidgetSpan(
-                                          alignment:
-                                              PlaceholderAlignment.middle,
-                                          child: Icon(
-                                            Icons.access_time,
-                                            size: 13,
-                                            color: AppColors.dim,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text:
-                                              ' ~${fmtHora(agora.add(Duration(seconds: dur)))}',
-                                        ),
-                                      ],
-                                    ],
                                   ),
                                 ),
                               ],
+                            ),
+                            style: TextStyle(
+                              fontSize: 20,
+                              height: 1.2,
+                              fontWeight: FontWeight.w800,
+                              // nome vazio = sugestão neutra (cor fraca)
+                              color: treino.nome.isEmpty
+                                  ? AppColors.dim
+                                  : AppColors.text,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            dur > 0
+                                ? '$base · termina ${fmtHora(agora.add(Duration(seconds: dur)))}'
+                                : base,
+                            style: TextStyle(
+                              color: AppColors.dim,
+                              fontSize: 13.5,
                             ),
                           ),
                         ],
@@ -550,9 +644,8 @@ class _TreinoCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                _PlayCircle(
-                  grande: true,
+                const SizedBox(width: 12),
+                _BotaoIniciar(
                   habilitado: treino.exercicios.isNotEmpty,
                   onTap: () => _rodar(
                     context,
@@ -564,17 +657,14 @@ class _TreinoCard extends ConsumerWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
             // Lista de exercícios: toca em um -> roda só ele.
-            if (treino.exercicios.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              // Cor neutra/fraca, igual aos "6 pontinhos" do cabeçalho (dim2).
-              Divider(height: 1, thickness: 1, color: AppColors.dim2),
-              const SizedBox(height: 2),
-              for (final e in treino.exercicios)
-                _ExercicioLinha(
-                  exercicio: e,
-                  onRodar: () => _rodar(context, ref, e.nome, [e]),
-                ),
+            for (final e in treino.exercicios) ...[
+              Divider(height: 1, thickness: 1, color: AppColors.line),
+              _ExercicioLinha(
+                exercicio: e,
+                onRodar: () => _rodar(context, ref, e.nome, [e]),
+              ),
             ],
           ],
         ),
@@ -594,21 +684,20 @@ class _ExercicioLinha extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = exercicio;
-    final detalhe = e.resumoCurto;
     return InkWell(
       borderRadius: BorderRadius.circular(10),
       onTap: onRodar,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 11),
         child: Row(
           children: [
             Container(
-              width: 10,
-              height: 10,
-              margin: const EdgeInsets.only(right: 10),
+              width: 4,
+              height: 36,
+              margin: const EdgeInsets.only(right: 12),
               decoration: BoxDecoration(
                 color: AppColors.corExercicio(e.corIndex),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(4),
               ),
             ),
             Expanded(
@@ -618,20 +707,23 @@ class _ExercicioLinha extends StatelessWidget {
                   Text(
                     e.nome.isEmpty ? 'Sem nome' : e.nome,
                     style: const TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  const SizedBox(height: 1),
+                  const SizedBox(height: 2),
                   Text(
-                    detalhe,
-                    style: TextStyle(color: AppColors.dim, fontSize: 12),
+                    detalheExercicio(e),
+                    style: TextStyle(color: AppColors.dim, fontSize: 13),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            _PlayCircle(grande: false, habilitado: true, onTap: onRodar),
+            const SizedBox(width: 10),
+            Text(
+              placarExercicio(e),
+              style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800),
+            ),
           ],
         ),
       ),
@@ -639,51 +731,58 @@ class _ExercicioLinha extends StatelessWidget {
   }
 }
 
-/// Botão redondo de play. `grande` = accent preenchido (treino todo);
-/// pequeno/fantasma = por-exercício.
-class _PlayCircle extends StatelessWidget {
-  const _PlayCircle({
-    required this.grande,
-    required this.habilitado,
-    required this.onTap,
-  });
+/// ▶ do treino inteiro: a ação principal da tela.
+class _BotaoIniciar extends StatelessWidget {
+  const _BotaoIniciar({required this.habilitado, required this.onTap});
 
-  final bool grande;
   final bool habilitado;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (grande) {
-      return Material(
+    return Tooltip(
+      message: 'Iniciar treino',
+      child: Material(
         color: habilitado ? context.accent : AppColors.surface2,
-        shape: const CircleBorder(),
+        borderRadius: BorderRadius.circular(18),
         child: InkWell(
-          customBorder: const CircleBorder(),
+          borderRadius: BorderRadius.circular(18),
           onTap: habilitado ? onTap : null,
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Icon(
               Icons.play_arrow_rounded,
-              size: 28,
+              size: 34,
               color: habilitado ? context.onAccent : AppColors.dim2,
             ),
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
+}
+
+/// ▶ pequeno, sem preenchimento (linha compacta da visão Semana).
+class _PlayCircle extends StatelessWidget {
+  const _PlayCircle({required this.habilitado, required this.onTap});
+
+  final bool habilitado;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Material(
       color: Colors.transparent,
       shape: CircleBorder(side: BorderSide(color: AppColors.line)),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: habilitado ? onTap : null,
         child: Padding(
           padding: const EdgeInsets.all(7),
           child: Icon(
             Icons.play_arrow_rounded,
             size: 20,
-            color: context.accent,
+            color: habilitado ? context.accent : AppColors.dim2,
           ),
         ),
       ),
@@ -692,9 +791,10 @@ class _PlayCircle extends StatelessWidget {
 }
 
 class _Vazio extends ConsumerWidget {
-  const _Vazio({required this.dia});
+  const _Vazio({required this.dia, required this.onNovo});
 
   final int dia;
+  final VoidCallback onNovo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -713,12 +813,8 @@ class _Vazio extends ConsumerWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 6),
-            Text(
-              s.toqueNovoTreino,
-              style: TextStyle(color: AppColors.dim),
-              textAlign: TextAlign.center,
-            ),
+            const SizedBox(height: 20),
+            BotaoTracejado(rotulo: s.novoTreinoNo(dia), onTap: onNovo),
           ],
         ),
       ),
@@ -726,16 +822,32 @@ class _Vazio extends ConsumerWidget {
   }
 }
 
-/// Lista (ou vazio) dos treinos de um dia — usada pelos quatro modos.
-Widget _listaDoDia(List<Treino> treinos, int dia) {
+/// Lista (ou vazio) dos treinos de um dia — usada pelos quatro modos. Termina no
+/// botão de criar treino NESSE dia (era um botão flutuante, por cima da lista).
+Widget _listaDoDia(List<Treino> treinos, int dia, VoidCallback onNovo) {
   final doDia = treinos.where((t) => t.dias.contains(dia)).toList();
-  if (doDia.isEmpty) return _Vazio(dia: dia);
+  if (doDia.isEmpty) return _Vazio(dia: dia, onNovo: onNovo);
   return ListView.separated(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-    itemCount: doDia.length,
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    itemCount: doDia.length + 1,
     separatorBuilder: (_, _) => const SizedBox(height: 12),
-    itemBuilder: (_, i) => _TreinoCard(treino: doDia[i]),
+    itemBuilder: (_, i) => i < doDia.length
+        ? _TreinoCard(treino: doDia[i])
+        : _BotaoNovoTreino(dia: dia, onTap: onNovo),
   );
+}
+
+class _BotaoNovoTreino extends ConsumerWidget {
+  const _BotaoNovoTreino({required this.dia, required this.onTap});
+
+  final int dia;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = Strings(ref.watch(idiomaProvider).value ?? Idioma.pt);
+    return BotaoTracejado(rotulo: s.novoTreinoNo(dia), onTap: onTap);
+  }
 }
 
 /// **Modo 7** — faixa de desempenho no topo: sequência, Rating (0..100, o
@@ -782,7 +894,7 @@ class _FaixaDesempenho extends ConsumerWidget {
     );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
       child: Row(
         children: [
           _Stat(
@@ -869,11 +981,13 @@ class _ModoAbas extends ConsumerWidget {
     required this.treinos,
     required this.verSemana,
     required this.onVerSemana,
+    required this.onNovo,
   });
 
   final List<Treino> treinos;
   final bool verSemana;
   final ValueChanged<bool> onVerSemana;
+  final VoidCallback onNovo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -881,98 +995,40 @@ class _ModoAbas extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-          child: Row(
-            children: [
-              _SegBtn(
-                rotulo: s.hoje,
-                on: !verSemana,
-                onTap: () => onVerSemana(false),
-              ),
-              const SizedBox(width: 8),
-              _SegBtn(
-                rotulo: s.semana,
-                on: verSemana,
-                onTap: () => onVerSemana(true),
-              ),
-            ],
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: SubAbas(
+            abas: [s.hoje, s.semana],
+            selecionado: verSemana ? 1 : 0,
+            onSelect: (i) => onVerSemana(i == 1),
           ),
         ),
         Expanded(
           child: verSemana
-              ? _SemanaLista(treinos: treinos)
-              : Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          '${s.hoje} · ${s.diasLongos[diaDeHoje]}',
-                          style: TextStyle(
-                            color: AppColors.dim,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                          ),
-                        ),
-                      ),
-                    ),
-                    Expanded(child: _listaDoDia(treinos, diaDeHoje)),
-                  ],
-                ),
+              ? _SemanaLista(treinos: treinos, onNovo: onNovo)
+              : _listaDoDia(treinos, diaDeHoje, onNovo),
         ),
       ],
     );
   }
 }
 
-class _SegBtn extends StatelessWidget {
-  const _SegBtn({required this.rotulo, required this.on, required this.onTap});
-
-  final String rotulo;
-  final bool on;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-    child: InkWell(
-      borderRadius: BorderRadius.circular(12),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 9),
-        decoration: BoxDecoration(
-          color: on ? context.accent : AppColors.surface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: on ? context.accent : AppColors.line),
-        ),
-        child: Text(
-          rotulo,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 13,
-            color: on ? context.onAccent : AppColors.text,
-          ),
-        ),
-      ),
-    ),
-  );
-}
-
 /// Visão da semana inteira (modo 8): cada dia com seus treinos, hoje marcado.
 class _SemanaLista extends ConsumerWidget {
-  const _SemanaLista({required this.treinos});
+  const _SemanaLista({required this.treinos, required this.onNovo});
 
   final List<Treino> treinos;
+  final VoidCallback onNovo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings(ref.watch(idiomaProvider).value ?? Idioma.pt);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 112),
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
       children: [
         for (var d = 0; d < 7; d++)
           _DiaSemana(dia: d, treinos: treinos, hoje: d == diaDeHoje, s: s),
+        const SizedBox(height: 12),
+        _BotaoNovoTreino(dia: diaDeHoje, onTap: onNovo),
       ],
     );
   }
@@ -1095,7 +1151,6 @@ class _TreinoLinha extends ConsumerWidget {
                 ),
               ),
               _PlayCircle(
-                grande: false,
                 habilitado: treino.exercicios.isNotEmpty,
                 onTap: () => iniciarTreinoComCard(
                   context,
@@ -1119,11 +1174,13 @@ class _ModoCarrossel extends ConsumerWidget {
     required this.treinos,
     required this.dia,
     required this.onDia,
+    required this.onNovo,
   });
 
   final List<Treino> treinos;
   final int dia;
   final ValueChanged<int> onDia;
+  final VoidCallback onNovo;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1131,7 +1188,7 @@ class _ModoCarrossel extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(4, 10, 4, 0),
+          padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
           child: Row(
             children: [
               IconButton(
@@ -1139,23 +1196,22 @@ class _ModoCarrossel extends ConsumerWidget {
                 icon: const Icon(Icons.chevron_left),
                 onPressed: () => onDia((dia + 6) % 7),
               ),
+              // O nome do dia está no topo da tela; aqui só a posição na semana.
               Expanded(
-                child: Column(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      s.diasLongos[dia],
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (dia == diaDeHoje)
-                      Text(
-                        s.hoje,
-                        style: TextStyle(
-                          color: context.accent,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                    for (var d = 0; d < 7; d++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: d == dia ? 18 : 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: d == dia
+                              ? context.accent
+                              : AppColors.lineStrong,
+                          borderRadius: BorderRadius.circular(99),
                         ),
                       ),
                   ],
@@ -1169,23 +1225,6 @@ class _ModoCarrossel extends ConsumerWidget {
             ],
           ),
         ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            for (var d = 0; d < 7; d++)
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 150),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: d == dia ? 16 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: d == dia ? context.accent : AppColors.line,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 2),
         Expanded(
           child: GestureDetector(
             onHorizontalDragEnd: (det) {
@@ -1196,7 +1235,7 @@ class _ModoCarrossel extends ConsumerWidget {
                 onDia((dia + 6) % 7);
               }
             },
-            child: _listaDoDia(treinos, dia),
+            child: _listaDoDia(treinos, dia, onNovo),
           ),
         ),
       ],

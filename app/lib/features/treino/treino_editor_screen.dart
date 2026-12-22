@@ -8,6 +8,7 @@ import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
 import '../../util/arquivamento.dart';
 import '../../util/dias.dart';
+import '../../util/exercicio_texto.dart';
 import '../../util/format.dart';
 import '../../util/messenger.dart';
 import '../../widgets/arquivar_dialog.dart';
@@ -289,7 +290,14 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
           style: FilledButton.styleFrom(
             backgroundColor: context.accent,
             foregroundColor: context.onAccent,
-            minimumSize: const Size.fromHeight(52),
+            minimumSize: const Size.fromHeight(56),
+            textStyle: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
           ),
           onPressed: _t.exercicios.isEmpty
               ? null
@@ -305,70 +313,64 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           TextField(
             controller: _nomeCtrl,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
               hintText: 'Ex.: Peitoral, Pernas…',
-              prefixIcon: Icon(Icons.edit_outlined),
+              fillColor: AppColors.surface,
+              contentPadding: const EdgeInsets.fromLTRB(16, 18, 0, 18),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide.none,
+              ),
+              suffixIcon: Icon(Icons.edit_outlined, color: AppColors.dim),
             ),
             onChanged: (v) {
               _t.nome = v;
               ref.read(treinosProvider.notifier).salvar(_t);
             },
           ),
-          const SizedBox(height: 22),
-          const Text(
-            'Dias da semana',
-            style: TextStyle(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (var d = 0; d < 7; d++)
-                FilterChip(
-                  label: Text(nomesDiasCurtos[d]),
-                  selected: _t.dias.contains(d),
-                  showCheckmark: false,
-                  backgroundColor: AppColors.surface,
-                  selectedColor: context.accent,
-                  labelStyle: TextStyle(
-                    color: _t.dias.contains(d)
-                        ? context.onAccent
-                        : AppColors.text,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  side: BorderSide(color: AppColors.line),
-                  onSelected: (sel) {
-                    setState(() {
-                      if (sel) {
-                        _t.dias.add(d);
-                      } else {
-                        _t.dias.remove(d);
-                      }
-                    });
-                    ref.read(treinosProvider.notifier).salvar(_t);
-                  },
-                ),
-            ],
-          ),
-          const SizedBox(height: 26),
+          const SizedBox(height: 12),
+          // Os 7 dias numa linha só (antes quebravam em duas).
           Row(
             children: [
-              const Text(
-                'Exercícios',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-              const Spacer(),
-              Text(
-                fmtSeg(_t.duracaoTotalSeg),
-                style: TextStyle(color: AppColors.dim),
-              ),
+              for (var d = 0; d < 7; d++) ...[
+                if (d > 0) const SizedBox(width: 5),
+                Expanded(
+                  child: _DiaBotao(
+                    rotulo: nomesDiasCurtos[d],
+                    marcado: _t.dias.contains(d),
+                    onTap: () {
+                      setState(() {
+                        if (!_t.dias.remove(d)) _t.dias.add(d);
+                      });
+                      ref.read(treinosProvider.notifier).salvar(_t);
+                    },
+                  ),
+                ),
+              ],
             ],
+          ),
+          const SizedBox(height: 22),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Row(
+              children: [
+                const Text(
+                  'Exercícios',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                ),
+                const Spacer(),
+                Text(
+                  fmtMinutos(_t.duracaoTotalSeg),
+                  style: TextStyle(color: AppColors.dim, fontSize: 15),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 10),
           if (_t.exercicios.isEmpty)
@@ -380,7 +382,9 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
               ),
             )
           else
-            ReorderableListView.builder(
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: ReorderableListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               buildDefaultDragHandles: false,
@@ -403,27 +407,49 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
                   onArquivar: () => _arquivarExercicio(e),
                 );
               },
+              ),
             ),
           const SizedBox(height: 12),
-          OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: context.accent,
-              side: BorderSide(color: context.accent),
-              minimumSize: const Size.fromHeight(48),
-            ),
-            onPressed: () => _editarExercicio(),
-            icon: const Icon(Icons.add),
-            label: const Text('Adicionar exercício'),
-          ),
-          const SizedBox(height: 10),
-          TextButton.icon(
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.dim,
-              minimumSize: const Size.fromHeight(44),
-            ),
-            onPressed: _adicionarExistente,
-            icon: const Icon(Icons.playlist_add, size: 20),
-            label: const Text('Adicionar de exercícios já salvos'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: context.accent,
+                    side: BorderSide(color: context.accent, width: 1.5),
+                    minimumSize: const Size.fromHeight(50),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: () => _editarExercicio(),
+                  icon: const Icon(Icons.add, size: 20),
+                  label: const Text('Novo exercício'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Tooltip(
+                message: 'Adicionar de exercícios já salvos',
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.surface,
+                    foregroundColor: AppColors.text,
+                    minimumSize: const Size(0, 50),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: _adicionarExistente,
+                  child: const Text('Já salvos'),
+                ),
+              ),
+            ],
           ),
           Builder(
             builder: (_) {
@@ -497,6 +523,49 @@ class _TreinoEditorScreenState extends ConsumerState<TreinoEditorScreen> {
   }
 }
 
+/// Um dia da semana no editor: toque liga/desliga.
+class _DiaBotao extends StatelessWidget {
+  const _DiaBotao({
+    required this.rotulo,
+    required this.marcado,
+    required this.onTap,
+  });
+
+  final String rotulo;
+  final bool marcado;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: marcado,
+      child: Material(
+        color: marcado ? context.accent : AppColors.surface,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 13),
+            child: Text(
+              rotulo,
+              maxLines: 1,
+              softWrap: false,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: marcado ? context.onAccent : AppColors.dim,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ExercicioRow extends StatelessWidget {
   const _ExercicioRow({
     super.key,
@@ -516,21 +585,19 @@ class _ExercicioRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final e = exercicio;
-    final partes = <String>[
-      if (e.preparacaoSeg > 0) 'Prep ${fmtSeg(e.preparacaoSeg)}',
-      e.resumoCurto,
-    ];
-    return Padding(
+    return Material(
       key: key,
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Container(
+      color: AppColors.surface,
+      child: DecoratedBox(
         decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.line),
+          border: index == 0
+              ? null
+              : Border(top: BorderSide(color: AppColors.line)),
         ),
         child: ListTile(
           contentPadding: const EdgeInsets.only(left: 12, right: 4),
+          horizontalTitleGap: 10,
+          minLeadingWidth: 24,
           onTap: onTap,
           leading: ReorderableDragStartListener(
             index: index,
@@ -550,14 +617,17 @@ class _ExercicioRow extends StatelessWidget {
               Expanded(
                 child: Text(
                   e.nome.isEmpty ? 'Sem nome' : e.nome,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
           subtitle: Text(
-            partes.join(' · '),
-            style: TextStyle(color: AppColors.dim, fontSize: 12.5),
+            '${placarExercicio(e)} · ${detalheExercicio(e)}',
+            style: TextStyle(color: AppColors.dim, fontSize: 13),
           ),
           trailing: PopupMenuButton<String>(
             icon: Icon(Icons.more_vert, color: AppColors.dim2, size: 20),

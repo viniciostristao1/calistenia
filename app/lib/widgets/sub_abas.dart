@@ -2,8 +2,15 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
-/// Seletor de sub-abas no estilo **Sublinhado (abas clássicas)**: só texto, com
-/// um traço sob a aba ativa. Usado na Progressão e no Check-in.
+/// Título grande das abas de baixo (Check-in, Progressão).
+const estiloTituloAba = TextStyle(
+  fontSize: 27,
+  fontWeight: FontWeight.w800,
+  letterSpacing: -0.5,
+);
+
+/// Seletor de sub-abas (v0.125.0): trilho arredondado com a aba aberta cheia na
+/// cor de destaque. Usado na Progressão, no Check-in e na folha de Medidas.
 class SubAbas extends StatelessWidget {
   const SubAbas({
     super.key,
@@ -18,21 +25,23 @@ class SubAbas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.line)),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < abas.length; i++)
-            Expanded(
-              child: _Aba(
-                label: abas[i],
-                ativo: i == selecionado,
-                onTap: () => onSelect(i),
+    return Material(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(15),
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Row(
+          children: [
+            for (var i = 0; i < abas.length; i++)
+              Expanded(
+                child: _Aba(
+                  label: abas[i],
+                  ativo: i == selecionado,
+                  onTap: () => onSelect(i),
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -47,37 +56,34 @@ class _Aba extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cor = ativo ? context.accent : AppColors.dim;
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 4),
+    return Semantics(
+      selected: ativo,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          decoration: BoxDecoration(
+            color: ativo
+                ? context.accent
+                : context.accent.withValues(alpha: 0),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          // Com letra grande, encolhe em vez de cortar ("Evoluç…").
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
             child: Text(
               label,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: ativo ? FontWeight.w800 : FontWeight.w600,
-                color: cor,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: ativo ? context.onAccent : AppColors.dim,
               ),
             ),
           ),
-          // Traço sob a aba ativa (acompanha a linha divisória de baixo).
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 2.5,
-            margin: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: ativo ? context.accent : Colors.transparent,
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

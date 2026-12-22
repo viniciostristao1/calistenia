@@ -5,6 +5,7 @@ Ao tomar decisão nova: adicionar aqui no mesmo commit.
 
 | Data | Decisão | Fonte |
 |---|---|---|
+| 2026-12-22 | **Layout "Arrumado" (1 da galeria de 7) com a barra de baixo da "Capa" (2)**: só a aba aberta mostra o nome, em pílula cheia. Da Capa veio o estilo, não a cor | pedido do usuário; `APRENDIZADOS.md` v0.125.0 |
 | 2026-12-21 | **Ponte com o chat só para peso e medidas**, e só quando o dono toca no ⟳ (nada automático). Endereço e chave fora do repo, que é público | pedido do usuário; `ponte/LEIA-ME.md` |
 | 2026-12-20 | **Lembrete de treino desligável por dia**; o horário fica guardado para quando religar | pedido do usuário; `APRENDIZADOS.md` v0.123.0 |
 | 2026-12-09 | **"Não posso fazer agora" = arquivar reversível**, sem conceito novo de pausa: guarda todos os treinos de origem (posição + configuração), motivo opcional e data; desarquivar devolve tudo como estava. O motivo **fica no app** (não vai para a Muse) | pedido do usuário (aplicar o D6); desenho técnico do Claude — `APRENDIZADOS.md` v0.122.0 |

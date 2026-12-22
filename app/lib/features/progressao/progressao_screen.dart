@@ -105,21 +105,16 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
     final vista = gamiOn ? _vista : 0;
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.trending_up, size: 22),
-            SizedBox(width: 8),
-            Text('Progressão'),
-          ],
-        ),
-        actions: const [MoedasBadge()],
+        toolbarHeight: 68,
+        titleSpacing: 20,
+        title: const Text('Progressão', style: estiloTituloAba),
+        actions: const [MoedasBadge(), SizedBox(width: 8)],
       ),
       body: Column(
         children: [
           if (gamiOn)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
               child: SubAbas(
                 abas: const ['Evolução', 'Rating', 'Cards', 'Coach'],
                 selecionado: vista,
@@ -171,9 +166,9 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
           ...todos.where((g) => arquivados.containsKey(g.exercicio)),
         ];
         return ListView.separated(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
           itemCount: grupos.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 8),
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
           itemBuilder: (_, i) => _ExercicioProgressoCard(
             grupo: grupos[i],
             arquivado: arquivados[grupos[i].exercicio],
@@ -217,79 +212,101 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
     return KeyedSubtree(
       key: ValueKey(_animKey),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         children: [
-          _RatingCard(rating: rating),
-          const SizedBox(height: 18),
-          const Text(
-            'Tendência · Geral',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            'Seu Rating total nas últimas semanas.',
-            style: TextStyle(color: AppColors.dim, fontSize: 12),
-          ),
+          _RatingCard(rating: rating, pontos: series.total),
           const SizedBox(height: 12),
-          _GraficoLinha(pontos: series.total),
-          const SizedBox(height: 20),
-          const Text(
-            'Por categoria',
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
+                  _CategoriaRating(
+                    titulo: 'Consistência',
+                    explica:
+                        'Quantos dos dias agendados você cumpriu nos últimos '
+                        '28 dias (hoje é neutro).',
+                    atual: rating.consistencia,
+                    max: 400,
+                    cor: AppColors.prep,
+                    pontos: series.consistencia,
+                  ),
+                  _CategoriaRating(
+                    titulo: 'Frequência',
+                    explica: 'Seu volume de treino.',
+                    atual: rating.frequencia,
+                    max: 200,
+                    cor: AppColors.rest,
+                    pontos: series.frequencia,
+                  ),
+                  _CategoriaRating(
+                    titulo: 'Progressão',
+                    explica:
+                        'O quanto seus recordes, de repetições ou de peso, '
+                        'melhoraram nos últimos 42 dias. É ela que tira você '
+                        'do platô.',
+                    atual: rating.progressao,
+                    max: 400,
+                    cor: AppColors.exec,
+                    pontos: series.progressao,
+                  ),
+                ],
+              ),
+            ),
           ),
-          const SizedBox(height: 2),
-          Text(
-            'Veja qual parte está puxando (ou segurando) o seu Rating.',
-            style: TextStyle(color: AppColors.dim, fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          _CategoriaRating(
-            titulo: 'Consistência',
-            atual: rating.consistencia,
-            max: 400,
-            cor: AppColors.rest,
-            pontos: series.consistencia,
-          ),
-          const SizedBox(height: 10),
-          _CategoriaRating(
-            titulo: 'Frequência',
-            atual: rating.frequencia,
-            max: 200,
-            cor: AppColors.prep,
-            pontos: series.frequencia,
-          ),
-          const SizedBox(height: 10),
-          _CategoriaRating(
-            titulo: 'Progressão',
-            atual: rating.progressao,
-            max: 400,
-            cor: AppColors.exec,
-            pontos: series.progressao,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Rating 0–1000 = Consistência (0–400, % dos dias agendados nos últimos '
-            '28 dias — hoje é neutro) + Frequência (0–200, seu volume de treino) + '
-            'Progressão (0–400, o quanto seus recordes — de repetições OU de peso — '
-            'melhoraram nos últimos ~42 dias). Consistência é o alicerce; para '
-            'passar do platô, bata recordes.',
-            style: TextStyle(color: AppColors.dim, fontSize: 12),
-          ),
+          if (ganhoHoje > 0) ...[
+            const SizedBox(height: 12),
+            _GanhoHoje(pontos: ganhoHoje),
+          ],
           const SizedBox(height: 22),
-          _ExtratoRating(itens: extrato, ganhoHoje: ganhoHoje),
+          _ExtratoRating(itens: extrato),
         ],
       ),
     );
   }
 }
 
-/// Extrato do Rating: as últimas pontuações (eventos que somaram) + "o que dá pra
-/// ganhar hoje". Derivado dos dados — nada é guardado.
+/// O que dá para ganhar hoje.
+class _GanhoHoje extends StatelessWidget {
+  const _GanhoHoje({required this.pontos});
+
+  final int pontos;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Icon(Icons.flag_rounded, color: context.accent),
+          const SizedBox(width: 12),
+          const Expanded(
+            child: Text(
+              'Concluir o treino de hoje',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+            ),
+          ),
+          Text(
+            '+$pontos',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: context.accent,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Extrato do Rating: as últimas pontuações (eventos que somaram). Derivado dos
+/// dados — nada é guardado.
 class _ExtratoRating extends StatelessWidget {
-  const _ExtratoRating({required this.itens, required this.ganhoHoje});
+  const _ExtratoRating({required this.itens});
 
   final List<PontuacaoExtrato> itens;
-  final int ganhoHoje;
 
   String _dm(DateTime d) =>
       '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}';
@@ -374,52 +391,17 @@ class _ExtratoRating extends StatelessWidget {
               ],
             ),
           ),
-        if (ganhoHoje > 0) ...[
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: context.accent.withValues(alpha: 0.45)),
-            ),
-            child: Row(
-              children: [
-                const Text('🎯', style: TextStyle(fontSize: 15)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Concluir o treino de hoje',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.text,
-                    ),
-                  ),
-                ),
-                Text(
-                  '+$ganhoHoje',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                    color: context.accent,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ],
     );
   }
 }
 
-/// Um bloco de categoria do Rating: título + valor atual (x/max) + mini-gráfico
-/// da tendência daquele componente.
-class _CategoriaRating extends StatelessWidget {
+/// Uma categoria do Rating: nome, valor e barra. Tocar abre a tendência dela e
+/// a explicação de onde vêm os pontos.
+class _CategoriaRating extends StatefulWidget {
   const _CategoriaRating({
     required this.titulo,
+    required this.explica,
     required this.atual,
     required this.max,
     required this.cor,
@@ -427,46 +409,86 @@ class _CategoriaRating extends StatelessWidget {
   });
 
   final String titulo;
+  final String explica;
   final int atual;
   final int max;
   final Color cor;
   final List<PontoRating> pontos;
 
   @override
+  State<_CategoriaRating> createState() => _CategoriaRatingState();
+}
+
+class _CategoriaRatingState extends State<_CategoriaRating> {
+  bool _aberta = false;
+
+  @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+    final w = widget;
+    return InkWell(
+      onTap: () => setState(() => _aberta = !_aberta),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: 10,
-              height: 10,
-              decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    w.titulo,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${w.atual}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15,
+                  ),
+                ),
+                Text(
+                  ' de ${w.max}',
+                  style: TextStyle(color: AppColors.dim, fontSize: 14.5),
+                ),
+                const SizedBox(width: 4),
+                Icon(
+                  _aberta ? Icons.expand_less : Icons.expand_more,
+                  size: 20,
+                  color: AppColors.dim2,
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Text(
-              titulo,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-            ),
-            const Spacer(),
-            Text(
-              '$atual',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 15,
-                color: cor,
+            const SizedBox(height: 8),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: (w.atual / w.max).clamp(0.0, 1.0)),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, v, _) => ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: LinearProgressIndicator(
+                  value: v,
+                  minHeight: 9,
+                  backgroundColor: AppColors.surface2,
+                  valueColor: AlwaysStoppedAnimation(w.cor),
+                ),
               ),
             ),
-            Text(
-              ' / $max',
-              style: TextStyle(color: AppColors.dim, fontSize: 12),
-            ),
+            if (_aberta) ...[
+              const SizedBox(height: 14),
+              _GraficoLinha(pontos: w.pontos, altura: 86, cor: w.cor),
+              const SizedBox(height: 8),
+              Text(
+                w.explica,
+                style: TextStyle(color: AppColors.dim, fontSize: 13),
+              ),
+            ],
           ],
         ),
-        const SizedBox(height: 8),
-        _GraficoLinha(pontos: pontos, altura: 86, cor: cor),
-      ],
+      ),
     );
   }
 }
@@ -664,7 +686,7 @@ class _ExercicioProgressoCard extends ConsumerWidget {
       opacity: rec != null ? 0.6 : 1.0,
       child: Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 6, 4, 6),
+        padding: const EdgeInsets.fromLTRB(16, 6, 4, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -680,7 +702,7 @@ class _ExercicioProgressoCard extends ConsumerWidget {
                               : grupo.exercicio,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 16,
+                            fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -755,10 +777,13 @@ class _ExercicioProgressoCard extends ConsumerWidget {
                   style: TextStyle(color: AppColors.dim, fontSize: 12),
                 ),
               ),
-            const SizedBox(height: 2),
-            _GraficoBarras(
-              registros: grupo.registros,
-              onTapBarra: (r) => _confirmarRemoverRegistro(context, ref, r),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: _GraficoBarras(
+                registros: grupo.registros,
+                onTapBarra: (r) => _confirmarRemoverRegistro(context, ref, r),
+              ),
             ),
           ],
         ),
@@ -776,75 +801,68 @@ class _DeltaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sobe = delta > 0;
-    final cor = sobe ? AppColors.exec : AppColors.danger;
+    final cor = sobe ? context.accent : AppColors.danger;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: cor.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.circular(9),
       ),
       child: Text(
         '${sobe ? '+' : ''}$delta',
         style: TextStyle(
           color: cor,
-          fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
   }
 }
 
-/// Gráfico de barras horizontal (uma barra por registro). Rola na horizontal
-/// quando há muitos pontos. Tocar numa barra chama [onTapBarra].
+/// Barras de um exercício (uma por registro), largas e com as bases alinhadas.
+/// Até 5 dividem a largura do cartão; com mais, rola na horizontal e abre nas
+/// mais recentes. Tocar numa barra chama [onTapBarra].
 class _GraficoBarras extends StatelessWidget {
   const _GraficoBarras({required this.registros, required this.onTapBarra});
 
   final List<RegistroProgressao> registros;
   final ValueChanged<RegistroProgressao> onTapBarra;
 
-  // Trilho de altura fixa: as bases das barras ficam TODAS na mesma linha
-  // (embaixo); só a altura muda com o valor. Espaço reservado no topo p/ o número.
-  static const double _trilho = 70;
-  static const double _reservaValor = 18;
-
   @override
   Widget build(BuildContext context) {
-    final maxV = registros
-        .map((r) => r.valor)
-        .fold<int>(1, (a, b) => a > b ? a : b);
+    final maxV = registros.fold<int>(1, (a, r) => max(a, r.valor));
     // Recorde = última barra com o maior valor (só destaca se houver ≥2 registros).
-    var recordeIdx = -1;
-    if (registros.length >= 2) {
-      var melhor = -1;
-      for (var i = 0; i < registros.length; i++) {
-        if (registros[i].valor >= melhor) {
-          melhor = registros[i].valor;
-          recordeIdx = i;
-        }
-      }
-    }
-    return SizedBox(
-      height: _trilho + 34,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            for (var i = 0; i < registros.length; i++)
-              _Barra(
-                idx: i,
-                registro: registros[i],
-                fracao: registros[i].valor / maxV,
-                trilho: _trilho,
-                alturaMaxBarra: _trilho - _reservaValor,
-                destaque: i == registros.length - 1,
-                ehRecorde: i == recordeIdx,
-                onTap: () => onTapBarra(registros[i]),
-              ),
-          ],
-        ),
-      ),
+    final recordeIdx = registros.length < 2
+        ? -1
+        : registros.lastIndexWhere((r) => r.valor == maxV);
+    return LayoutBuilder(
+      builder: (context, c) {
+        final muitas = registros.length > 5;
+        // Com mais de 5, meia barra aparece cortada: pista de que rola.
+        final casa = c.maxWidth / (muitas ? 5.5 : 5);
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          reverse: muitas,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < registros.length; i++)
+                SizedBox(
+                  width: casa,
+                  child: _Barra(
+                    idx: i,
+                    registro: registros[i],
+                    fracao: registros[i].valor / maxV,
+                    destaque: i == registros.length - 1,
+                    ehRecorde: i == recordeIdx,
+                    onTap: () => onTapBarra(registros[i]),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -854,102 +872,93 @@ class _Barra extends StatelessWidget {
     required this.idx,
     required this.registro,
     required this.fracao,
-    required this.trilho,
-    required this.alturaMaxBarra,
     required this.destaque,
     required this.ehRecorde,
     required this.onTap,
   });
 
-  static const _corRecorde = Color(0xFFF4C542); // ouro do selo de recorde
+  // Ouro do selo de recorde (escurecido no tema claro, onde o ouro some).
+  static Color get _corRecorde => AppColors.brilho == Brightness.light
+      ? const Color(0xFF8A5A00)
+      : const Color(0xFFF4C542);
+
+  static const _alturaMax = 62.0;
 
   final int idx;
   final RegistroProgressao registro;
   final double fracao;
-  final double trilho;
-  final double alturaMaxBarra;
-  final bool destaque; // último registro em destaque
-  final bool ehRecorde; // maior valor de todos = recorde (selo)
+  final bool destaque; // último registro
+  final bool ehRecorde; // maior valor de todos (selo)
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final h = (alturaMaxBarra * fracao).clamp(6.0, alturaMaxBarra);
+    final h = (_alturaMax * fracao).clamp(6.0, _alturaMax);
     // Cor do número: recorde (ouro) > último (accent) > normal.
     final corValor = ehRecorde
         ? _corRecorde
         : (destaque ? context.accent : AppColors.text);
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            // Trilho fixo com o conteúdo colado embaixo -> base alinhada.
-            SizedBox(
-              height: trilho,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
+            // A folga em cima da barra menor alinha todas as bases.
+            SizedBox(height: _alturaMax - h),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
                 children: [
-                  // Selo de recorde ao lado do número (não muda a altura).
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (ehRecorde) ...[
-                        const Icon(
-                          Icons.workspace_premium,
-                          size: 12,
-                          color: _corRecorde,
-                        ),
-                        const SizedBox(width: 1),
-                      ],
-                      Text(
-                        '${registro.valor}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: ehRecorde
-                              ? FontWeight.w800
-                              : FontWeight.w700,
-                          color: corValor,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0.0, end: h),
-                    duration: Duration(milliseconds: 700 + idx * 85),
-                    curve: Curves.easeOutCubic,
-                    builder: (context, ch, _) => Container(
-                      width: 14,
-                      height: ch,
-                      decoration: BoxDecoration(
-                        color: destaque
-                            ? context.accent
-                            : context.accent.withValues(alpha: 0.45),
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(6),
-                        ),
-                      ),
+                  if (ehRecorde)
+                    Icon(Icons.workspace_premium, size: 15, color: _corRecorde),
+                  Text(
+                    '${registro.valor}',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                      color: corValor,
                     ),
                   ),
                 ],
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
+            SizedBox(
+              height: h,
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0.0, end: h),
+                  duration: Duration(milliseconds: 700 + min(idx, 8) * 85),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, ch, _) => Container(
+                    height: ch,
+                    decoration: BoxDecoration(
+                      color: destaque ? context.accent : AppColors.surface2,
+                      borderRadius: BorderRadius.circular(min(8, h / 2)),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 5),
             Text(
               fmtDataCurta(registro.data),
-              style: TextStyle(color: AppColors.dim, fontSize: 11),
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(color: AppColors.dim, fontSize: 12.5),
             ),
             // Peso do registro (só quando há carga) — a segunda dimensão.
             if (registro.peso > 0)
               Text(
                 fmtPeso(registro.peso),
+                maxLines: 1,
+                softWrap: false,
                 style: TextStyle(
                   color: context.accent,
-                  fontSize: 10,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -960,149 +969,152 @@ class _Barra extends StatelessWidget {
   }
 }
 
-/// Card do Rating: valor atual + barra + composição (assiduidade / evolução).
-/// Números contam de 0 até o valor e a barra preenche em 900ms (um pouco mais lento).
+/// Cartão do Rating: número grande, variação na semana, bônus e a tendência.
+/// O número conta de 0 até o valor.
 class _RatingCard extends StatelessWidget {
-  const _RatingCard({required this.rating});
+  const _RatingCard({required this.rating, required this.pontos});
 
   final RatingForma rating;
 
+  /// Rating total por semana (o último é hoje; o anterior, 7 dias atrás).
+  final List<PontoRating> pontos;
+
   @override
   Widget build(BuildContext context) {
-    final frac = (rating.total / RatingForma.maximo).clamp(0.0, 1.0);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Text(
-                'Rating',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-              ),
-              const Spacer(),
-              TweenAnimationBuilder<int>(
-                tween: IntTween(begin: 0, end: rating.total),
-                duration: const Duration(milliseconds: 850),
-                curve: Curves.easeOutCubic,
-                builder: (context, v, _) => Text(
-                  '$v',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 20,
-                    color: context.accent,
+    final n = pontos.length;
+    final delta = n < 2 ? 0 : pontos[n - 1].valor - pontos[n - 2].valor;
+    final corDelta = delta > 0 ? AppColors.prep : AppColors.danger;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Seu rating',
+                    style: TextStyle(color: AppColors.dim, fontSize: 15),
                   ),
                 ),
-              ),
-              if (rating.bonusEstrelas > 0) ...[
-                const SizedBox(width: 8),
-                TweenAnimationBuilder<int>(
-                  tween: IntTween(begin: 0, end: rating.bonusEstrelas),
-                  duration: const Duration(milliseconds: 850),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, _) => Text(
-                    '+$v',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 20,
-                      color: AppColors.estrela,
+                if (delta != 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: corDelta.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      '${delta > 0 ? '+' : '−'}${delta.abs()} na semana',
+                      style: TextStyle(
+                        color: corDelta,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 2),
-                const Icon(
-                  Icons.star_rounded,
-                  size: 18,
-                  color: AppColors.estrela,
-                ),
               ],
-              if (rating.bonusEscudos > 0) ...[
-                const SizedBox(width: 8),
-                TweenAnimationBuilder<int>(
-                  tween: IntTween(begin: 0, end: rating.bonusEscudos),
-                  duration: const Duration(milliseconds: 850),
-                  curve: Curves.easeOutCubic,
-                  builder: (context, v, _) => Text(
-                    '+$v',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 20,
-                      color: AppColors.escudo,
+            ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  TweenAnimationBuilder<int>(
+                    tween: IntTween(begin: 0, end: rating.total),
+                    duration: const Duration(milliseconds: 850),
+                    curve: Curves.easeOutCubic,
+                    builder: (context, v, _) => Text(
+                      '$v',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 62,
+                        height: 1.1,
+                        letterSpacing: -2,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 2),
-                const Icon(
-                  Icons.shield_rounded,
-                  size: 18,
-                  color: AppColors.escudo,
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 10),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: frac),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutCubic,
-            builder: (context, v, _) => ClipRRect(
-              borderRadius: BorderRadius.circular(5),
-              child: LinearProgressIndicator(
-                value: v,
-                minHeight: 9,
-                backgroundColor: AppColors.surface2,
-                valueColor: AlwaysStoppedAnimation(context.accent),
+                  Text(
+                    '  de ${RatingForma.maximo}',
+                    style: TextStyle(color: AppColors.dim, fontSize: 16),
+                  ),
+                  if (rating.bonusEstrelas > 0)
+                    _bonus(
+                      rating.bonusEstrelas,
+                      Icons.star_rounded,
+                      AppColors.estrela,
+                    ),
+                  if (rating.bonusEscudos > 0)
+                    _bonus(
+                      rating.bonusEscudos,
+                      Icons.shield_rounded,
+                      AppColors.escudo,
+                    ),
+                ],
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0.0, end: 1.0),
-            duration: const Duration(milliseconds: 500),
-            curve: Curves.easeOut,
-            builder: (context, t, _) => Opacity(
-              opacity: t,
-              child: Text(
-                'Consistência ${rating.consistencia}/400 · '
-                'Frequência ${rating.frequencia}/200 · '
-                'Progressão ${rating.progressao}/400'
-                '${rating.bonusEstrelas > 0 ? ' · Bônus ⭐ +${rating.bonusEstrelas}' : ''}',
-                style: TextStyle(color: AppColors.dim, fontSize: 12),
-              ),
-            ),
-          ),
-        ],
+            const SizedBox(height: 12),
+            _GraficoLinha(pontos: pontos, altura: 96, moldura: false),
+          ],
+        ),
       ),
     );
   }
+
+  Widget _bonus(int v, IconData icone, Color cor) => Padding(
+    padding: const EdgeInsets.only(left: 14),
+    child: Row(
+      children: [
+        Text(
+          '+$v',
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 19,
+            color: cor,
+          ),
+        ),
+        const SizedBox(width: 2),
+        Icon(icone, size: 19, color: cor),
+      ],
+    ),
+  );
 }
 
 /// Gráfico de linha (tendência do Rating): traços ligando os pontos, com a área
 /// sob a curva. Desenha da esquerda para a direita em 850ms.
 class _GraficoLinha extends StatelessWidget {
-  const _GraficoLinha({required this.pontos, this.altura = 160, this.cor});
+  const _GraficoLinha({
+    required this.pontos,
+    this.altura = 160,
+    this.cor,
+    this.moldura = true,
+  });
 
   final List<PontoRating> pontos;
   final double altura;
   final Color? cor;
+  final bool moldura; // false = já está dentro de um cartão
 
   @override
   Widget build(BuildContext context) {
     final c = cor ?? context.accent;
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 12, 10, 6),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.line),
-      ),
+      padding: moldura
+          ? const EdgeInsets.fromLTRB(6, 12, 10, 6)
+          : EdgeInsets.zero,
+      decoration: moldura
+          ? BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.line),
+            )
+          : null,
       child: Column(
         children: [
           SizedBox(
@@ -1129,12 +1141,12 @@ class _GraficoLinha extends StatelessWidget {
               children: [
                 Text(
                   fmtDataCurta(pontos.first.data),
-                  style: TextStyle(color: AppColors.dim, fontSize: 10),
+                  style: TextStyle(color: AppColors.dim, fontSize: 12),
                 ),
                 const Spacer(),
                 Text(
                   fmtDataCurta(pontos.last.data),
-                  style: TextStyle(color: AppColors.dim, fontSize: 10),
+                  style: TextStyle(color: AppColors.dim, fontSize: 12),
                 ),
               ],
             ),
@@ -1233,7 +1245,7 @@ class _LinhaPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: '${topo.toInt()}',
-        style: TextStyle(color: corTexto, fontSize: 10),
+        style: TextStyle(color: corTexto, fontSize: 12),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
@@ -1265,9 +1277,8 @@ class _Vazio extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Ao editar um exercício, toque em '
-              '“Adicionar à progressão” para registrar quantas repetições '
-              'você fez. A evolução aparece aqui em barras.',
+              'Todo exercício salvo num treino entra aqui sozinho. '
+              'A evolução aparece em barras.',
               style: TextStyle(color: AppColors.dim),
               textAlign: TextAlign.center,
             ),
@@ -1360,7 +1371,7 @@ class _Colecao extends ConsumerWidget {
           ),
         Expanded(
           child: GridView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 112),
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
               childAspectRatio: 0.60,
@@ -1618,7 +1629,7 @@ class _ResumoView extends ConsumerWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 112),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
         const Text(
           'Resumo da semana',

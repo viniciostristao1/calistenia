@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/exercicio.dart';
+import '../../models/treino.dart';
 import '../../services/checkin_repository.dart';
 import '../../services/lembretes_service.dart';
 import '../../services/progressao_repository.dart';
@@ -13,7 +14,7 @@ import '../../util/messenger.dart';
 
 /// Estilo único dos rótulos do editor (séries, repetições, um lado por vez,
 /// preparação, etc.) — todos com a MESMA fonte e tamanho.
-const _kLabelEditor = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
+const _kLabelEditor = TextStyle(fontSize: 16, fontWeight: FontWeight.w600);
 
 /// Abre a folha de edição de um exercício. Retorna o exercício editado
 /// (ou `null` se cancelado). Passe `existente` para editar; `null` para criar.
@@ -249,17 +250,21 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
     if (d == null) {
       return [
         _TempoLinha(
-          rotulo: 'Descanso (entre séries)',
+          rotulo: 'Descanso',
+          detalhe: 'entre séries',
           cor: AppColors.rest,
           segundos: _desc,
-          removivel: true,
+          aoLigar: 60,
           onChanged: (v) => setState(() => _desc = v),
         ),
         if (_series > 1)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: AppColors.rest),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.rest,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
               onPressed: () =>
                   setState(() => _descansos = List<int>.filled(_series, _desc)),
               icon: const Icon(Icons.tune, size: 18),
@@ -270,18 +275,10 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
     }
     return [
       Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 2),
+        padding: const EdgeInsets.only(top: 4),
         child: Row(
           children: [
-            Container(
-              width: 10,
-              height: 10,
-              margin: const EdgeInsets.only(right: 10),
-              decoration: const BoxDecoration(
-                color: AppColors.rest,
-                shape: BoxShape.circle,
-              ),
-            ),
+            const _Ponto(AppColors.rest),
             const Expanded(
               child: Text('Descanso por série', style: _kLabelEditor),
             ),
@@ -297,8 +294,7 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
           rotulo: 'Após série ${s + 1}',
           cor: AppColors.rest,
           segundos: d[s],
-          removivel: false,
-          minimo: 0,
+          aoLigar: 5,
           onChanged: (v) => setState(() => d[s] = v),
         ),
     ];
@@ -332,7 +328,14 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
                     style: FilledButton.styleFrom(
                       backgroundColor: context.accent,
                       foregroundColor: context.onAccent,
-                      minimumSize: const Size.fromHeight(52),
+                      minimumSize: const Size.fromHeight(56),
+                      textStyle: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                       elevation: 8,
                       shadowColor: Colors.black54,
                     ),
@@ -383,7 +386,7 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
                       ? 'Novo exercício'
                       : 'Editar exercício',
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -401,108 +404,144 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
             controller: _nomeCtrl,
             autofocus: widget.existente == null,
             textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
               hintText: 'Ex.: Flexão, Agachamento, Prancha…',
+              fillColor: AppColors.surface,
+              contentPadding: const EdgeInsets.symmetric(vertical: 18),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(18),
+                borderSide: BorderSide.none,
+              ),
+              // A cor do exercício (escolhida mais abaixo).
+              prefixIcon: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: _Ponto(AppColors.corExercicio(_cor), tamanho: 14),
+              ),
+              suffixIcon: Icon(Icons.edit_outlined, color: AppColors.dim),
             ),
           ),
-          const SizedBox(height: 20),
-          _StepperLinha(
-            rotulo: 'Séries',
-            cor: AppColors.text,
-            valorTexto: '$_series',
-            onMenos: () => _mudarSeries(_series - 1),
-            onMais: () => _mudarSeries(_series + 1),
-            onTapValor: () async {
-              final v = await _pedirNumero(context, 'Séries', _series, 1);
-              if (v != null) _mudarSeries(v);
-            },
+          const SizedBox(height: 12),
+          _Bloco(
+            children: [
+              _LinhaPasso(
+                rotulo: 'Séries',
+                valorTexto: '$_series',
+                onMenos: () => _mudarSeries(_series - 1),
+                onMais: () => _mudarSeries(_series + 1),
+                onTapValor: () async {
+                  final v = await _pedirNumero(context, 'Séries', _series, 1);
+                  if (v != null) _mudarSeries(v);
+                },
+              ),
+              _LinhaPasso(
+                rotulo: 'Repetições',
+                valorTexto: '$_reps',
+                onMenos: () =>
+                    setState(() => _reps = (_reps - 1).clamp(1, 999)),
+                onMais: () =>
+                    setState(() => _reps = (_reps + 1).clamp(1, 999)),
+                onTapValor: () async {
+                  final v = await _pedirNumero(context, 'Repetições', _reps, 1);
+                  if (v != null) setState(() => _reps = v);
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _unilateral,
+                onChanged: (v) => setState(() => _unilateral = v),
+                activeThumbColor: context.onAccent,
+                activeTrackColor: context.accent,
+                title: const Text('Um lado por vez', style: _kLabelEditor),
+                subtitle: Text(
+                  'Um lado e depois o outro, em cada série',
+                  style: TextStyle(color: AppColors.dim, fontSize: 13),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          _StepperLinha(
-            rotulo: 'Repetições',
-            cor: AppColors.text,
-            valorTexto: '$_reps',
-            onMenos: () => setState(() => _reps = (_reps - 1).clamp(1, 999)),
-            onMais: () => setState(() => _reps = (_reps + 1).clamp(1, 999)),
-            onTapValor: () async {
-              final v = await _pedirNumero(context, 'Repetições', _reps, 1);
-              if (v != null) setState(() => _reps = v);
-            },
+          const SizedBox(height: 12),
+          _Bloco(
+            children: [
+              _TempoLinha(
+                rotulo: 'Preparação',
+                cor: AppColors.prep,
+                segundos: _prep,
+                aoLigar: 10,
+                onChanged: (v) => setState(() => _prep = v),
+              ),
+              _TempoLinha(
+                // Longo (bicicleta): a duração é digitada/ajustada em MINUTOS.
+                rotulo: _longo ? 'Duração' : 'Execução',
+                detalhe: _longo ? 'em minutos' : 'por repetição',
+                cor: AppColors.exec,
+                segundos: _exec,
+                aoLigar: _longo ? 60 : 3,
+                passo: 1, // ajuste fino: uma flexão pode durar 2, 3, 4s…
+                emMinutos: _longo,
+                maximo: _longo ? 7200 : 3600,
+                onChanged: (v) => setState(() => _exec = v),
+              ),
+              ..._descansoSection(),
+            ],
           ),
-          const SizedBox(height: 4),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _unilateral,
-            onChanged: (v) => setState(() => _unilateral = v),
-            activeThumbColor: context.accent,
-            title: const Text('Um lado por vez', style: _kLabelEditor),
-            subtitle: Text(
-              'Faz a série de um lado e depois do outro (ex.: um braço por vez).',
-              style: TextStyle(color: AppColors.dim, fontSize: 12),
-            ),
+          const SizedBox(height: 12),
+          _Bloco(
+            children: [
+              _LinhaPasso(
+                rotulo: 'Peso',
+                valorTexto: _peso > 0 ? fmtPeso(_peso) : '0 kg',
+                onMenos: () =>
+                    setState(() => _peso = (_peso - 2.5).clamp(0, 999)),
+                onMais: () =>
+                    setState(() => _peso = (_peso + 2.5).clamp(0, 999)),
+                onTapValor: () async {
+                  final v = await _pedirPeso(context, _peso);
+                  if (v != null) setState(() => _peso = v);
+                },
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _longo,
+                onChanged: (v) {
+                  setState(() {
+                    _longo = v;
+                    // Começa em 1 min (o campo de minutos não mostra "3s").
+                    if (v && _exec < 60) _exec = 60;
+                  });
+                  if (v) LembretesService.instance.pedirPermissao();
+                },
+                activeThumbColor: context.onAccent,
+                activeTrackColor: context.accent,
+                title: const Text(
+                  'Exercício longo (bicicleta)',
+                  style: _kLabelEditor,
+                ),
+                subtitle: Text(
+                  'Tempo em minutos (14:59) e aviso quando terminar',
+                  style: TextStyle(color: AppColors.dim, fontSize: 13),
+                ),
+              ),
+            ],
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: _longo,
-            onChanged: (v) {
-              setState(() {
-                _longo = v;
-                // Começa em 1 min (o campo de minutos não deve mostrar "3s").
-                if (v && _exec < 60) _exec = 60;
-              });
-              if (v) LembretesService.instance.pedirPermissao();
-            },
-            activeThumbColor: context.accent,
-            title: const Text(
-              'Exercício longo (bicicleta)',
-              style: _kLabelEditor,
-            ),
-            subtitle: Text(
-              'Mostra o tempo em minutos (14:59) e continua contando com o app '
-              'minimizado — com aviso quando terminar.',
-              style: TextStyle(color: AppColors.dim, fontSize: 12),
-            ),
+          const SizedBox(height: 12),
+          _Bloco(
+            children: [
+              const SizedBox(height: 8),
+              _SeletorCor(
+                selecionado: _cor,
+                onSelect: (i) => setState(() => _cor = i),
+              ),
+              const SizedBox(height: 20),
+              _SeletorFundo(
+                selecionado: _fundo,
+                onSelect: (f) => setState(() => _fundo = f),
+              ),
+              const SizedBox(height: 8),
+            ],
           ),
-          const Divider(height: 24),
-          _TempoLinha(
-            rotulo: 'Preparação',
-            cor: AppColors.prep,
-            segundos: _prep,
-            removivel: true,
-            onChanged: (v) => setState(() => _prep = v),
-          ),
-          _TempoLinha(
-            // Longo (bicicleta): a duração é digitada/ajustada em MINUTOS.
-            rotulo: _longo ? 'Duração (min)' : 'Execução (por rep)',
-            cor: AppColors.exec,
-            segundos: _exec,
-            removivel: true, // agora pode não ter execução (igual preparação)
-            minimo: 0,
-            passo: 1, // ajuste fino: uma flexão pode durar 2, 3, 4s…
-            emMinutos: _longo,
-            maximo: _longo ? 7200 : 3600,
-            onChanged: (v) => setState(() => _exec = v),
-          ),
-          ..._descansoSection(),
-          _PesoLinha(
-            peso: _peso,
-            onChanged: (v) => setState(() => _peso = v),
-            onDigitar: () async {
-              final v = await _pedirPeso(context, _peso);
-              if (v != null) setState(() => _peso = v);
-            },
-          ),
-          const Divider(height: 24),
-          _SeletorCor(
-            selecionado: _cor,
-            onSelect: (i) => setState(() => _cor = i),
-          ),
-          const SizedBox(height: 18),
-          _SeletorFundo(
-            selecionado: _fundo,
-            onSelect: (f) => setState(() => _fundo = f),
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _Resumo(
             series: _series,
             reps: _reps,
@@ -510,6 +549,21 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
             descSeg: _desc,
             descansos: _descansos,
             unilateral: _unilateral,
+            duracaoSeg: Treino(
+              nome: '',
+              exercicios: [
+                Exercicio(
+                  nome: '',
+                  preparacaoSeg: _prep,
+                  execucaoSeg: _exec,
+                  descansoSeg: _desc,
+                  repeticoes: _reps,
+                  series: _series,
+                  descansos: _descansos,
+                  unilateral: _unilateral,
+                ),
+              ],
+            ).duracaoTotalSeg,
           ),
           // espaço p/ o botão flutuante não cobrir o fim do conteúdo
           if (alterou) const SizedBox(height: 92),
@@ -519,138 +573,111 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
   );
 }
 
-/// Linha de um tempo (preparação/execução/descanso), em segundos.
-/// Quando `removivel` e o valor é 0, vira um botão "adicionar".
+/// Cartão que agrupa linhas do editor.
+class _Bloco extends StatelessWidget {
+  const _Bloco({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: children,
+      ),
+    ),
+  );
+}
+
+class _Ponto extends StatelessWidget {
+  const _Ponto(this.cor, {this.tamanho = 10});
+
+  final Color cor;
+  final double tamanho;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: tamanho,
+    height: tamanho,
+    margin: EdgeInsets.only(
+      left: tamanho > 10 ? 16 : 0,
+      right: tamanho > 10 ? 12 : 10,
+    ),
+    decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
+  );
+}
+
+/// Linha de um tempo (preparação/execução/descanso), em segundos. Em 0 a etapa
+/// não existe ("sem"); o + a liga de novo com [aoLigar].
 class _TempoLinha extends StatelessWidget {
   const _TempoLinha({
     required this.rotulo,
     required this.cor,
     required this.segundos,
-    required this.removivel,
+    required this.aoLigar,
     required this.onChanged,
-    this.minimo = 0,
+    this.detalhe,
     this.passo = 5,
     this.emMinutos = false,
     this.maximo = 3600,
   });
 
   final String rotulo;
+  final String? detalhe;
   final Color cor;
   final int segundos;
-  final bool removivel;
-  final int minimo;
+  final int aoLigar;
   final int passo;
   final bool emMinutos; // ajuste/digitação em MINUTOS (ex.: bicicleta)
   final int maximo; // teto do valor em segundos
   final ValueChanged<int> onChanged;
 
-  /// Primeira palavra do rótulo ("Descanso (entre séries)" -> "descanso").
-  String get _rotuloCurto => rotulo.split(' ').first.toLowerCase();
-
-  /// Valor sugerido ao (re)adicionar a etapa, por tipo.
-  int get _defaultAdd {
-    if (rotulo.startsWith('Descanso')) return 60;
-    if (rotulo.startsWith('Execução')) return 3;
-    return 10;
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (removivel && segundos <= 0) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: cor),
-            onPressed: () => onChanged(_defaultAdd),
-            icon: const Icon(Icons.add, size: 18),
-            label: Text('Adicionar $_rotuloCurto'),
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            margin: const EdgeInsets.only(right: 10),
-            decoration: BoxDecoration(color: cor, shape: BoxShape.circle),
-          ),
-          Expanded(child: Text(rotulo, style: _kLabelEditor)),
-          _Redondo(
-            icon: Icons.remove,
-            onTap: () {
-              final p = emMinutos ? 60 : passo;
-              onChanged((segundos - p).clamp(minimo, maximo));
-            },
-          ),
-          GestureDetector(
-            onTap: () async {
-              final unidade = emMinutos ? 'minutos' : 'segundos';
-              final atual = emMinutos ? (segundos / 60).round() : segundos;
-              final minArg = emMinutos ? (minimo / 60).ceil() : minimo;
-              final v = await _pedirNumero(
-                context,
-                '$rotulo ($unidade)',
-                atual,
-                minArg,
-              );
-              if (v != null) {
-                onChanged((emMinutos ? v * 60 : v).clamp(minimo, maximo));
-              }
-            },
-            child: Container(
-              width: 52,
-              alignment: Alignment.center,
-              child: Text(
-                fmtSeg(segundos),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: cor,
-                ),
-              ),
-            ),
-          ),
-          _Redondo(
-            icon: Icons.add,
-            onTap: () {
-              final p = emMinutos ? 60 : passo;
-              onChanged((segundos + p).clamp(minimo, maximo));
-            },
-          ),
-          SizedBox(
-            width: 40,
-            child: removivel
-                ? IconButton(
-                    tooltip: 'Remover $rotulo',
-                    icon: Icon(Icons.close, size: 18, color: AppColors.dim2),
-                    onPressed: () => onChanged(0),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
+    final p = emMinutos ? 60 : passo;
+    return _LinhaPasso(
+      rotulo: rotulo,
+      detalhe: detalhe,
+      cor: cor,
+      valorTexto: segundos <= 0
+          ? 'sem'
+          : segundos < 60
+          ? '${segundos}s'
+          : '${segundos ~/ 60}:${(segundos % 60).toString().padLeft(2, '0')}',
+      onMenos: () => onChanged((segundos - p).clamp(0, maximo)),
+      onMais: () => onChanged(
+        segundos <= 0 ? aoLigar : (segundos + p).clamp(0, maximo),
       ),
+      onTapValor: () async {
+        final v = await _pedirNumero(
+          context,
+          '$rotulo (${emMinutos ? 'minutos' : 'segundos'})',
+          emMinutos ? (segundos / 60).round() : segundos,
+          0,
+        );
+        if (v != null) onChanged((emMinutos ? v * 60 : v).clamp(0, maximo));
+      },
     );
   }
 }
 
-class _StepperLinha extends StatelessWidget {
-  const _StepperLinha({
+/// Rótulo à esquerda, − valor + à direita. Tocar no valor abre a digitação.
+class _LinhaPasso extends StatelessWidget {
+  const _LinhaPasso({
     required this.rotulo,
-    required this.cor,
     required this.valorTexto,
     required this.onMenos,
     required this.onMais,
     required this.onTapValor,
+    this.detalhe,
+    this.cor,
   });
 
   final String rotulo;
-  final Color cor;
+  final String? detalhe;
+  final Color? cor; // com cor: ponto antes do rótulo e valor colorido
   final String valorTexto;
   final VoidCallback onMenos;
   final VoidCallback onMais;
@@ -658,28 +685,50 @@ class _StepperLinha extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Text(rotulo, style: _kLabelEditor)),
-        _Redondo(icon: Icons.remove, onTap: onMenos),
-        GestureDetector(
-          onTap: onTapValor,
-          child: Container(
-            width: 52,
-            alignment: Alignment.center,
-            child: Text(
-              valorTexto,
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: cor,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          if (cor != null) _Ponto(cor!),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(rotulo, style: _kLabelEditor),
+                if (detalhe != null)
+                  Text(
+                    detalhe!,
+                    style: TextStyle(color: AppColors.dim, fontSize: 13),
+                  ),
+              ],
+            ),
+          ),
+          _BotaoPasso(icon: Icons.remove, dica: 'Menos', onTap: onMenos),
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: onTapValor,
+            child: Container(
+              width: 68,
+              height: 40,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              // Letra grande do aparelho: encolhe em vez de quebrar.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  valorTexto,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: cor ?? AppColors.text,
+                  ),
+                ),
               ),
             ),
           ),
-        ),
-        _Redondo(icon: Icons.add, onTap: onMais),
-        const SizedBox(width: 40),
-      ],
+          _BotaoPasso(icon: Icons.add, dica: 'Mais', onTap: onMais),
+        ],
+      ),
     );
   }
 }
@@ -693,8 +742,10 @@ class _Resumo extends StatelessWidget {
     required this.descSeg,
     required this.descansos,
     required this.unilateral,
+    required this.duracaoSeg,
   });
 
+  final int duracaoSeg;
   final int series;
   final int reps;
   final int execSeg;
@@ -746,87 +797,9 @@ class _Resumo extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '$vezes de ($serieTxt)$descTxt$ladoTxt',
+              '$vezes de ($serieTxt)$descTxt$ladoTxt'
+              ' · cerca de ${fmtMinutos(duracaoSeg)}',
               style: TextStyle(color: AppColors.dim, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Linha de peso (kg). Quando 0, vira um botão "Adicionar peso".
-class _PesoLinha extends StatelessWidget {
-  const _PesoLinha({
-    required this.peso,
-    required this.onChanged,
-    required this.onDigitar,
-  });
-
-  final double peso;
-  final ValueChanged<double> onChanged;
-  final VoidCallback onDigitar;
-
-  @override
-  Widget build(BuildContext context) {
-    if (peso <= 0) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: AppColors.text),
-            onPressed: () => onChanged(5),
-            icon: const Icon(Icons.add, size: 18),
-            label: const Text('Adicionar peso'),
-          ),
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            margin: const EdgeInsets.only(right: 10),
-            decoration: BoxDecoration(
-              color: AppColors.dim2,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const Expanded(child: Text('Peso', style: _kLabelEditor)),
-          _Redondo(
-            icon: Icons.remove,
-            onTap: () => onChanged((peso - 2.5).clamp(0, 999)),
-          ),
-          GestureDetector(
-            onTap: onDigitar,
-            child: Container(
-              width: 52,
-              alignment: Alignment.center,
-              child: Text(
-                fmtPeso(peso),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.text,
-                ),
-              ),
-            ),
-          ),
-          _Redondo(
-            icon: Icons.add,
-            onTap: () => onChanged((peso + 2.5).clamp(0, 999)),
-          ),
-          SizedBox(
-            width: 40,
-            child: IconButton(
-              tooltip: 'Remover peso',
-              icon: Icon(Icons.close, size: 18, color: AppColors.dim2),
-              onPressed: () => onChanged(0),
             ),
           ),
         ],
@@ -962,23 +935,31 @@ class _MiniaturaFundo extends StatelessWidget {
   }
 }
 
-class _Redondo extends StatelessWidget {
-  const _Redondo({required this.icon, required this.onTap});
+class _BotaoPasso extends StatelessWidget {
+  const _BotaoPasso({
+    required this.icon,
+    required this.dica,
+    required this.onTap,
+  });
 
   final IconData icon;
+  final String dica;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface2,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(8),
-          child: Icon(icon, size: 20, color: AppColors.text),
+    return Semantics(
+      label: dica,
+      child: Material(
+        color: AppColors.surface2,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Icon(icon, size: 20, color: AppColors.text),
+          ),
         ),
       ),
     );

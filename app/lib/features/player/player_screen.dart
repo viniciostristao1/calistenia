@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
@@ -35,6 +36,7 @@ import '../../util/fundos.dart';
 import '../../util/gamificacao.dart';
 import '../../util/insignias.dart';
 import '../../fx/rewards/chest_open2.dart';
+import 'anel.dart';
 
 /// Roda o cronômetro: percorre a linha do tempo (preparação → execução × reps
 /// → descanso, por série) contando segundo a segundo, com pausa, pular/voltar
@@ -63,6 +65,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     with WidgetsBindingObserver {
   late final List<Fase> _fases;
   late final int _duracaoTotal; // soma das fases, em segundos
+  late final List<int> _segPorExercicio; // idem, por exercício (barra do topo)
   int _idx = 0;
   int _restanteMs = 0;
   bool _running = false;
@@ -162,6 +165,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _prepararSom();
     _fases = montarLinhaDoTempoDe(widget.exercicios);
     _duracaoTotal = _fases.fold(0, (a, f) => a + f.segundos);
+    _segPorExercicio = List.filled(widget.exercicios.length, 0);
+    for (final f in _fases) {
+      _segPorExercicio[f.exercicioIndex] += f.segundos;
+    }
     if (_fases.isNotEmpty) {
       _restanteMs = _fases[0].segundos * 1000;
       WidgetsBinding.instance.addPostFrameCallback((_) => _iniciar());
@@ -426,10 +433,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     _iniciar();
   }
 
-  /// No tema **Madeira** (o único claro), o número da contagem, o título do topo
-  /// e o X da barra vão a BRANCO (a foto escurecida por trás pede texto claro);
-  /// nos demais temas cada um segue o texto do tema.
-  bool get _temaMadeira => ref.watch(temaProvider).value == TemaApp.madeira;
+  /// Há foto atrás do cronômetro nesta fase? (Ela é escurecida, então o texto
+  /// vai a branco em qualquer tema; sem foto, vale o texto do tema.)
+  bool _temFoto = false;
+  Color get _corTexto => _temFoto ? Colors.white : AppColors.text;
+  Color get _corFraca => _temFoto ? Colors.white70 : AppColors.dim;
+  Color get _corTrilho => _temFoto ? Colors.white24 : AppColors.surface2;
 
   /// Esta sessão pergunta "treino completo?" no fim? (Só para treino inteiro,
   /// com a gamificação ligada.)
@@ -630,6 +639,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(temaProvider); // cores estáticas: repinta na troca de tema
     if (_fases.isEmpty) {
       return Scaffold(
         appBar: AppBar(),
@@ -656,6 +666,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final fundo = (ei >= 0 && ei < widget.exercicios.length)
         ? widget.exercicios[ei].fundo
         : null;
+    _temFoto = fundo != null;
     // Treino em andamento: o botão voltar do Android também confirma antes de
     // sair (mesma proteção do X — não perder o treino sem querer).
     return PopScope(
@@ -677,42 +688,40 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
               ),
             ],
             SafeArea(
-              child: Container(
-                decoration: fundo != null
-                    ? null
-                    : BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [cor.withValues(alpha: 0.18), AppColors.bg],
-                          stops: const [0, 0.5],
+              child: Column(
+                children: [
+                  _barraTopo(),
+                  const SizedBox(height: 10),
+                  _progressoGeral(),
+                  const SizedBox(height: 22),
+                  _nomeESerie(fase),
+                  const SizedBox(height: 12),
+                  // O anel ocupa o que sobrar (até 322): nunca estoura em tela
+                  // baixa nem com fonte grande.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (_, c) => Center(
+                        child: _anel(
+                          cor,
+                          fracao,
+                          numero,
+                          fase,
+                          min(322.0, min(c.maxWidth - 40, c.maxHeight)),
                         ),
                       ),
-                child: Column(
-                  children: [
-                    _barraTopo(),
-                    const SizedBox(height: 8),
-                    _progressoGeral(),
-                    const SizedBox(height: 12),
-                    // Nome + contador = duas TARJAS empilhadas (um "placar" do
-                    // exercício): mesma largura e mesma fonte.
-                    // Contador colado no nome (sem espaço) — placar do exercício.
-                    _tarjaNome(fase),
-                    _contadorReps(fase),
-                    const Spacer(flex: 2),
-                    _anel(cor, fracao, numero, fase),
-                    const SizedBox(height: 20),
-                    _legendaProxima(cor),
-                    const Spacer(flex: 3),
-                    _controles(),
-                    const SizedBox(height: 12),
-                  ],
-                ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  _legendaProxima(),
+                  const SizedBox(height: 26),
+                  _controles(),
+                  const SizedBox(height: 26),
+                ],
               ),
             ),
             if (_carimbo != null)
               Positioned(
-                top: MediaQuery.of(context).padding.top + 60,
+                top: MediaQuery.of(context).padding.top + 76,
                 left: 0,
                 right: 0,
                 child: Center(child: _CarimboPill(texto: _carimbo!)),
@@ -752,64 +761,89 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   }
 
   Widget _barraTopo() {
-    // Horário previsto do FIM do treino, pequeno, na MESMA linha do nome do
-    // treino (à direita). Dinâmico: anda se pausar/voltar etapas.
-    final corSec = _temaMadeira ? Colors.white : AppColors.dim;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+      padding: const EdgeInsets.fromLTRB(8, 6, 20, 0),
       child: Row(
         children: [
           IconButton(
-            icon: Icon(Icons.close, color: _temaMadeira ? Colors.white : null),
+            tooltip: 'Sair do treino',
+            icon: Icon(Icons.close, color: _corTexto),
             onPressed: _confirmarSaida,
           ),
           Expanded(
             child: Text(
               widget.titulo,
               style: TextStyle(
-                fontSize: 15,
+                fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: _temaMadeira ? Colors.white : null,
+                color: _corTexto,
               ),
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          const SizedBox(width: 8),
-          Icon(Icons.access_time, size: 13, color: corSec),
-          const SizedBox(width: 3),
+          const SizedBox(width: 10),
+          // Previsão do fim: anda se pausar ou voltar etapas.
           Text(
-            '~${fmtHora(_horaFimTreino())}',
-            style: TextStyle(fontSize: 12, color: corSec),
+            'termina ${fmtHora(_horaFimTreino())}',
+            style: TextStyle(fontSize: 14, color: _corFraca),
           ),
         ],
       ),
     );
   }
 
+  /// Quanto do exercício [ei] já passou (0..1), em tempo.
+  double _fracaoExercicio(int ei) {
+    final atual = _fases[_idx].exercicioIndex;
+    if (ei != atual) return ei < atual ? 1 : 0;
+    var feitoMs = _fases[_idx].segundos * 1000 - _restanteMs;
+    for (var i = _idx - 1; i >= 0 && _fases[i].exercicioIndex == ei; i--) {
+      feitoMs += _fases[i].segundos * 1000;
+    }
+    final total = _segPorExercicio[ei] * 1000;
+    return total <= 0 ? 0 : (feitoMs / total).clamp(0.0, 1.0);
+  }
+
+  /// Uma barra por exercício, do tamanho do tempo dele, e o que falta.
   Widget _progressoGeral() {
-    final estilo = TextStyle(color: AppColors.dim, fontSize: 12);
+    final n = widget.exercicios.length;
+    final estilo = TextStyle(color: _corFraca, fontSize: 13);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: (_idx + 1) / _fases.length,
-              minHeight: 6,
-              backgroundColor: AppColors.surface2,
-              valueColor: AlwaysStoppedAnimation(AppColors.text),
-            ),
-          ),
-          const SizedBox(height: 6),
           Row(
             children: [
-              Expanded(child: _progressoRotulo(estilo)),
-              // Tempo restante do TREINO TODO (canto direito, mesma fonte).
-              Icon(Icons.timer_outlined, size: 13, color: AppColors.dim),
-              const SizedBox(width: 3),
-              Text(fmtRelogio(_restanteTreinoSeg()), style: estilo),
+              for (var i = 0; i < n; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                Expanded(
+                  flex: max(1, _segPorExercicio[i]),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: _fracaoExercicio(i),
+                      minHeight: 6,
+                      backgroundColor: _corTrilho,
+                      valueColor: AlwaysStoppedAnimation(context.accent),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: n > 1
+                    ? Text(
+                        'Exercício ${_fases[_idx].exercicioIndex + 1} de $n',
+                        style: estilo,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              Text('faltam ${fmtRelogio(_restanteTreinoSeg())}', style: estilo),
             ],
           ),
         ],
@@ -833,223 +867,165 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return (ms / 1000).ceil();
   }
 
-  /// "Série X/Y" da fase, quando ela tem mais de uma série.
-  String? _serieAtual(Fase f) => (f.serie > 0 && f.totalSeries > 1)
-      ? 'Série ${f.serie}/${f.totalSeries}'
-      : null;
-
-  /// Rótulo da barra do topo: TODOS os exercícios da sessão, na ordem, ligados
-  /// por " • " (ex.: "Flexão Declinada • Flexão PPP • Argola Pronada"). O
-  /// contador regressivo do treino fica no canto direito, na mesma linha.
-  Widget _progressoRotulo(TextStyle estilo) {
-    final nomes = widget.exercicios.isEmpty
-        ? _fases[_idx].exercicioNome
-        : widget.exercicios.map((e) => e.nome).join(' • ');
-    return Text(
-      nomes,
-      style: estilo,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-    );
-  }
-
-  /// Pílula azul da série ("Série 1/3") — mesmo visual do carimbo do fim da
-  /// série: fundo accent, letra onAccent.
-  Widget _pillSerie(
-    String texto, {
-    double fontSize = 12,
-    Color? fundo,
-    Color? cor,
-  }) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-    decoration: BoxDecoration(
-      color: fundo ?? context.accent,
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Text(
-      texto,
-      style: TextStyle(
-        color: cor ?? context.onAccent,
-        fontWeight: FontWeight.w800,
-        fontSize: fontSize,
-        height: 1.2,
-      ),
-    ),
-  );
-
-  /// Subtexto dentro do anel (só lado/série — as repetições viraram a caixa
-  /// amarela acima do cronômetro). O trecho da SÉRIE sai como pílula azul (o
-  /// mesmo visual do carimbo do fim da série); o resto segue no cinza.
-  Widget _subtextoAnel(Fase f) {
-    final dim = TextStyle(color: AppColors.dim, fontSize: 14);
-    final serie = _serieAtual(f);
-    String? prefixo;
-    switch (f.tipo) {
-      case FaseTipo.preparacao:
-        prefixo = f.lado > 0 ? 'Prepare o lado ${f.lado}' : 'Prepare-se';
-      case FaseTipo.descanso:
-        prefixo = 'Recupere';
-      case FaseTipo.execucao:
-        prefixo = f.lado > 0 ? 'Lado ${f.lado}/2' : null;
-    }
-    final partes = <InlineSpan>[
-      if (prefixo != null) TextSpan(text: prefixo, style: dim),
-      if (serie != null) ...[
-        if (prefixo != null) TextSpan(text: ' · ', style: dim),
-        WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: _pillSerie(
-            serie,
-            fontSize: 16,
-            // Azul FIXO em TODOS os temas (o mesmo do carimbo do fim da série).
-            fundo: AppColors.accentAzul,
-            cor: AppColors.onAccentAzul,
-          ),
-        ),
-      ],
+  /// Nome do exercício e, embaixo, a série (e o lado, no unilateral).
+  Widget _nomeESerie(Fase f) {
+    final partes = [
+      if (f.serie > 0 && f.totalSeries > 1)
+        'Série ${f.serie} de ${f.totalSeries}',
+      if (f.lado > 0) 'Lado ${f.lado} de 2',
     ];
-    return Text.rich(
-      TextSpan(
-        children: partes.isEmpty
-            ? [TextSpan(text: 'Vai!', style: dim)]
-            : partes,
-      ),
-      textAlign: TextAlign.center,
-    );
-  }
-
-  /// Fonte compartilhada pelas tarjas do topo (nome e contador) — "placar" do
-  /// exercício: ambas com a MESMA fonte (no meio dos tamanhos antigos).
-  static const double _fonteTarja = 34;
-
-  /// Tarja larga (faixa) do topo. Nome e contador usam a mesma forma e fonte.
-  Widget _tarja({
-    required String texto,
-    required Color fundo,
-    required Color cor,
-  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: Container(
-        width: double.infinity,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: fundo,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        // Auto-ajuste: encolhe a fonte p/ caber SEMPRE em UMA linha (nomes longos
-        // não quebram em duas). Texto curto fica no tamanho normal (_fonteTarja).
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            texto,
-            maxLines: 1,
-            softWrap: false,
-            style: TextStyle(
-              color: cor,
-              fontSize: _fonteTarja,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.5,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Tarja do NOME do exercício (cinza, texto branco, maiúsculas).
-  Widget _tarjaNome(Fase f) => _tarja(
-    texto: f.exercicioNome.toUpperCase(),
-    fundo: AppColors.surface2,
-    cor: AppColors.text,
-  );
-
-  /// Tarja AMARELA do contador de reps CONCLUÍDAS ("5/12") — logo abaixo do nome,
-  /// como um placar. Começa em 0 e vai até totalReps-1 (a última fecha a série).
-  /// Fora da execução fica invisível (mesma altura) p/ não pular o layout.
-  Widget _contadorReps(Fase f) {
-    final mostra = f.tipo == FaseTipo.execucao && f.totalReps > 1;
-    final tarja = _tarja(
-      texto: mostra ? '${f.rep - 1}/${f.totalReps}' : '0/0',
-      fundo: AppColors.accentAmbar, // amarelo (fixo)
-      cor: AppColors.onAccentAmbar,
-    );
-    return mostra ? tarja : Opacity(opacity: 0, child: tarja);
-  }
-
-  Widget _anel(Color cor, double fracao, String numero, Fase fase) {
-    return SizedBox(
-      width: 292,
-      height: 292,
-      child: Stack(
-        alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
         children: [
-          SizedBox(
-            width: 292,
-            height: 292,
-            child: CircularProgressIndicator(
-              value: fracao,
-              strokeWidth: 14,
-              strokeCap: StrokeCap.round,
-              backgroundColor: AppColors.surface2,
-              valueColor: AlwaysStoppedAnimation(cor),
+          // Nome longo encolhe para caber numa linha, sem quebrar.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              f.exercicioNome,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 32,
+                height: 1.2,
+                fontWeight: FontWeight.w800,
+                letterSpacing: -0.5,
+                color: _corTexto,
+              ),
             ),
           ),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                fase.tipo.rotulo.toUpperCase(),
-                style: TextStyle(
-                  color: cor,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.5,
-                  fontSize: 14,
-                ),
-              ),
-              const SizedBox(height: 3),
-              SizedBox(
-                width: 270,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    numero,
-                    style: TextStyle(
-                      fontSize: 244,
-                      fontWeight: FontWeight.w800,
-                      height: 0.78,
-                      color: _temaMadeira ? Colors.white : null,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 3),
-              _subtextoAnel(fase),
-            ],
+          const SizedBox(height: 4),
+          // Sem série (preparação inicial): mesma altura, para nada pular.
+          Text(
+            partes.isEmpty ? ' ' : partes.join(' · '),
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: _corFraca,
+            ),
           ),
         ],
       ),
     );
   }
 
-  /// "A SEGUIR: …" — MESMA tipografia do rótulo da fase dentro do anel
-  /// ("EXECUÇÃO", "DESCANSO"…): maiúsculas, cor da fase, tamanho, peso e
-  /// espaçamento.
-  Widget _legendaProxima(Color cor) {
-    final j = proximaEtapaIdx(_fases, _idx);
-    final txt = j < 0
-        ? 'A seguir: fim do treino'
-        : 'A seguir: ${descricaoEtapa(_fases[j])}';
-    return Text(
-      txt.toUpperCase(),
-      style: TextStyle(
-        color: cor,
-        fontSize: 14,
-        fontWeight: FontWeight.w800,
-        letterSpacing: 1.5,
+  /// Texto sob o número: repetições CONCLUÍDAS da série (começa em 0; a última
+  /// fecha a série), ou o que fazer nas outras fases.
+  Widget _subtextoAnel(Fase f) {
+    final estilo = TextStyle(color: _corTexto, fontSize: 22, height: 1.2);
+    if (f.tipo == FaseTipo.execucao && f.totalReps > 1) {
+      return Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '${f.rep - 1}',
+              style: const TextStyle(fontWeight: FontWeight.w800),
+            ),
+            TextSpan(text: ' de ${f.totalReps} reps'),
+          ],
+        ),
+        style: estilo,
+      );
+    }
+    return Text(switch (f.tipo) {
+      FaseTipo.preparacao => 'Prepare-se',
+      FaseTipo.descanso => 'Recupere',
+      FaseTipo.execucao => 'Vai!',
+    }, style: estilo.copyWith(color: _corFraca));
+  }
+
+  /// Anel de [lado] dp. O miolo é desenhado no tamanho 322 e encolhe junto.
+  Widget _anel(Color cor, double fracao, String numero, Fase fase, double lado) {
+    final comReps = fase.tipo == FaseTipo.execucao && fase.totalReps > 1;
+    return SizedBox.square(
+      dimension: max(0, lado),
+      child: FittedBox(
+        child: SizedBox.square(
+          dimension: 322,
+          child: CustomPaint(
+            painter: AnelPainter(
+              cor: cor,
+              trilho: _corTrilho,
+              largura: 16,
+              fracaoRestante: fracao,
+              segmentos: comReps ? fase.totalReps : 1,
+              completos: comReps ? fase.rep - 1 : 0,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  fase.tipo.rotulo.toUpperCase(),
+                  style: TextStyle(
+                    // No tema claro a cor da fase some sobre o fundo.
+                    color: AppColors.brilho == Brightness.light && !_temFoto
+                        ? _corTexto
+                        : cor,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.5,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: 254,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      numero,
+                      style: TextStyle(
+                        fontSize: 200,
+                        fontWeight: FontWeight.w800,
+                        // Sem isto a folga da fonte empurra os textos para fora.
+                        height: 0.82,
+                        letterSpacing: -6,
+                        color: _corTexto,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _subtextoAnel(fase),
+              ],
+            ),
+          ),
+        ),
       ),
-      textAlign: TextAlign.center,
+    );
+  }
+
+  /// "A seguir: …" com o ícone na cor da fase que vem.
+  Widget _legendaProxima() {
+    final j = proximaEtapaIdx(_fases, _idx);
+    final prox = j < 0 ? null : _fases[j];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            switch (prox?.tipo) {
+              null => Icons.flag_rounded,
+              FaseTipo.descanso => Icons.hourglass_bottom_rounded,
+              FaseTipo.preparacao => Icons.timer_outlined,
+              FaseTipo.execucao => Icons.fitness_center_rounded,
+            },
+            size: 19,
+            color: prox == null ? _corFraca : _cor(prox.tipo),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              prox == null
+                  ? 'A seguir: fim do treino'
+                  : 'A seguir: ${descricaoEtapa(prox)}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 16, color: _corFraca),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1057,26 +1033,40 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        _CtrlSecundario(icon: Icons.skip_previous_rounded, onTap: _anterior),
-        const SizedBox(width: 28),
-        Material(
-          color: context.accent,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: _alternarPausa,
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Icon(
-                _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                size: 40,
-                color: context.onAccent,
+        _CtrlSecundario(
+          icon: Icons.skip_previous_rounded,
+          dica: 'Etapa anterior',
+          onTap: _anterior,
+        ),
+        const SizedBox(width: 16),
+        Tooltip(
+          message: _running ? 'Pausar' : 'Continuar',
+          child: Material(
+            color: context.accent,
+            borderRadius: BorderRadius.circular(32),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(32),
+              onTap: _alternarPausa,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 38,
+                  vertical: 21,
+                ),
+                child: Icon(
+                  _running ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                  size: 46,
+                  color: context.onAccent,
+                ),
               ),
             ),
           ),
         ),
-        const SizedBox(width: 28),
-        _CtrlSecundario(icon: Icons.skip_next_rounded, onTap: () => _avancar()),
+        const SizedBox(width: 16),
+        _CtrlSecundario(
+          icon: Icons.skip_next_rounded,
+          dica: 'Próxima etapa',
+          onTap: () => _avancar(),
+        ),
       ],
     );
   }
@@ -1726,22 +1716,30 @@ class _CarimboPill extends StatelessWidget {
 }
 
 class _CtrlSecundario extends StatelessWidget {
-  const _CtrlSecundario({required this.icon, required this.onTap});
+  const _CtrlSecundario({
+    required this.icon,
+    required this.dica,
+    required this.onTap,
+  });
 
   final IconData icon;
+  final String dica;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Icon(icon, size: 28, color: AppColors.text),
+    return Tooltip(
+      message: dica,
+      child: Material(
+        color: AppColors.surface2,
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(17),
+            child: Icon(icon, size: 30, color: AppColors.text),
+          ),
         ),
       ),
     );

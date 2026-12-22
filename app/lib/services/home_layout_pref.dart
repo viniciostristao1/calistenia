@@ -5,7 +5,7 @@ const _chave = 'home_layout_v1';
 
 /// **Modos de layout da página Treinos.** O padrão é [atual] (o layout de
 /// sempre); os outros vieram do laboratório de ideias (7, 8 e 9) e são
-/// alternados pelo botão ao lado da engrenagem. É preferência local (não
+/// escolhidos no menu do topo. É preferência local (não
 /// sincroniza, como som/tema).
 enum HomeLayout {
   atual('Atual'),
@@ -37,14 +37,5 @@ class HomeLayoutNotifier extends AsyncNotifier<HomeLayout> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_chave, m.name);
     state = AsyncData(m);
-  }
-
-  /// Avança um modo (cicla) e devolve o novo — usado pelo botão do topo.
-  Future<HomeLayout> proximo() async {
-    final atual = state.value ?? HomeLayout.atual;
-    final prox =
-        HomeLayout.values[(atual.index + 1) % HomeLayout.values.length];
-    await definir(prox);
-    return prox;
   }
 }

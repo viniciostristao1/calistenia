@@ -9,6 +9,17 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-22 — v0.125.0: layout "Arrumado" com a barra de baixo da "Capa"
+
+**Pedido:** entre os 7 layouts da galeria, o dono escolheu o 1 (Arrumado) e, do 2 (Capa), só o ESTILO da barra de baixo (a aba aberta em pílula cheia com o nome; as outras, só ícone). As cores continuam as do tema.
+- **Início:** topo com o dia + data e **um menu** (moedas, modo de layout, configurações, compartilhar, sair) no lugar de 5 botões. O modo agora se escolhe numa lista (antes ciclava). O botão flutuante virou "Novo treino na segunda", tracejado, no fim da lista (`BotaoTracejado`). Linha do exercício sem ▶ próprio: tocar nela continua rodando só ele.
+- **Cronômetro:** `anel.dart` desenha um arco por repetição (enche) ou anel único (esvazia) em preparação/descanso/tempo. O anel ocupa o espaço que sobra (`Expanded` + `LayoutBuilder`, até 322): não há mais Spacer nem tamanho fixo. Com foto de fundo, texto branco em qualquer tema; sem foto, a cor do tema (antes a Madeira usava branco até sem foto).
+- **Editor do exercício:** linhas iguais (`_LinhaPasso`); etapa em 0 mostra "sem" e o + a religa. Saíram os ✕ e os "Adicionar…".
+- **Rating:** as três categorias são barras; tocar abre o gráfico e a explicação (o parágrafo longo foi repartido ali). "na semana" = último ponto da série menos o de 7 dias antes.
+- **Barra de baixo opaca:** saiu o `extendBody` e, com ele, os 112dp de folga no fim das listas.
+- **Contrato da Muse intacto:** os textos novos ficam em `util/exercicio_texto.dart`; `Exercicio.resumoCurto` NÃO foi tocado porque entra no `treinos.md`.
+- **Teste:** `layout_telas_test.dart` abre as telas em 360×640 (letra 1,0 e 1,3) e 411×914 com a fonte Roboto de verdade e grava PNG com `PREVIA=/pasta`. Lições: sem carregar a fonte, o teste mede com quadrados; animação precisa de vários `pump`; o player no teste exige simular os canais de áudio, avisos, tela ligada e caminho temporário (`_semPlugins`).
+
 ## 2026-12-21 — v0.124.2: ponte atualiza o treinos.md e respeita a versão; revisão de documentos
 
 - **Bug da v0.124.0:** medida vinda da ponte ia para o app e a conta, mas `sincronizarPonte` não marcava `drive_resumo_medidas_pendente_v1` nem chamava `enviarAposMedida`: o `treinos.md` só mudava no treino ou na medição seguinte. Agora marca o pendente ao aplicar e a folha envia na hora; se a folha fechar, a home reenvia ao abrir. Formato do arquivo igual (o contrato não mudou). Teste de ponta a ponta com servidor falso: `ponte_folha_test.dart`.

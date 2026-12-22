@@ -36,6 +36,8 @@ ThemeData buildAppTheme(TemaApp tema) {
       backgroundColor: AppColors.bg,
       foregroundColor: AppColors.text,
       elevation: 0,
+      // Sem o véu que o Material 3 põe na barra quando a lista rola por baixo.
+      scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
         color: AppColors.text,
@@ -57,6 +59,16 @@ ThemeData buildAppTheme(TemaApp tema) {
       style: FilledButton.styleFrom(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+    ),
+    // Chave desligada discreta (o padrão do Material é contorno branco forte).
+    switchTheme: SwitchThemeData(
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      trackColor: WidgetStateProperty.resolveWith(
+        (e) => e.contains(WidgetState.selected) ? null : AppColors.surface2,
+      ),
+      thumbColor: WidgetStateProperty.resolveWith(
+        (e) => e.contains(WidgetState.selected) ? null : AppColors.dim,
       ),
     ),
     dividerColor: AppColors.line,

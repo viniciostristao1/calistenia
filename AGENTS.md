@@ -104,6 +104,7 @@ cd /root/calistenia_app/app
 /root/flutter/bin/flutter test -j 1                       # suíte inteira, em segundo plano com log (tempo: §7)
 ```
 - Teste avulso: `/root/flutter/bin/flutter test test/<arquivo>_test.dart -j 1`.
+- Ver as telas (a VPS não tem tela): `PREVIA=/pasta /root/flutter/bin/flutter test test/layout_telas_test.dart -j 1` grava um PNG de cada uma; abrir e olhar antes de publicar mudança visual.
 - **Nunca** `flutter build apk` local — o APK só sai pelo CI (`.github/workflows/build-apk.yml`: analyze → test → build → Release).
 - Falta de memória/OOM: **parar e relatar**, não tentar de novo.
 - Mexeu em documento, skill, ponte ou versão: `python3 tools/guarda_docs.py` na raiz (só lê; esperado `ok`). Confere versão do
@@ -153,11 +154,11 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
-- **Data:** 2026-12-21.
-- **Versão publicada:** v0.124.2 (+188) — `pubspec` = `versao.dart`. Ponte: medida do chat atualiza o `treinos.md`, e o servidor respeita a versão do app. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
-- **Testes:** 225 em `app/test/`, todos verdes (`flutter test -j 1`, 2026-12-21); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Data:** 2026-12-22.
+- **Versão publicada:** v0.125.0 (+189) — `pubspec` = `versao.dart`. Layout novo (início, cronômetro, editores, Evolução, Rating) e barra de baixo em pílula. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
+- **Testes:** 237 em `app/test/`, todos verdes, mais 4 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-22, ~1min40); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Ponte no ar:** serviço `calis-ponte` ativo; `/opt/calis-ponte` igual a `ponte/`.
-- **Não conferido no aparelho:** o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
+- **Não conferido no aparelho:** o layout da v0.125.0 (visto só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 
