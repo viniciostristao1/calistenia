@@ -9,6 +9,10 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-21 — ponte: hora da foto no fuso de Brasília (só servidor)
+
+- `ponte/consulta.py` mostrava a hora da última puxada em UTC (3 h adiantada). Fixado `America/Sao_Paulo` no script e copiado para `/opt`. Sem versão nova do app.
+
 ## 2026-12-21 — v0.124.1: ponte, gatilho confiável
 
 - `RefreshIndicator` dentro de `DraggableScrollableSheet` (folha de Medidas) não dispara: o arrasto para baixo no topo move a folha e a lista não faz overscroll. Gatilho principal agora = `IconButton` ⟳ no cabeçalho; o puxar fica como extra. Sem código de conexão, `sincronizarPonte` devolve null e a folha mostra aviso (antes ficava muda). Lição: gesto de puxar não serve em folha arrastável.

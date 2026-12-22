@@ -4,6 +4,7 @@
   consulta.py ultimos [N]      (medições, com a REF para editar/apagar)
   consulta.py evolucao [peso|cintura|braco|peito|coxa]   (primeira, última e variação)"""
 import json, os, sys, time
+os.environ['TZ'] = 'America/Sao_Paulo'; time.tzset()  # a VPS está em UTC
 X = os.environ.get('PONTE_EXTRATO', '/var/lib/calis-ponte/extrato.json')
 try: d = json.load(open(X))
 except Exception: sys.exit('ainda não há foto: peça ao dono para puxar a tela de Medidas do app para baixo')
