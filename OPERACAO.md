@@ -26,7 +26,8 @@ cd /root/calistenia_app/app
    - Conferir que a tag ainda não existe: `gh release list -L 3`.
 4. Docs: `APRENDIZADOS.md` (técnico, topo), `ATUALIZACOES.md` (1 entrada para o usuário, topo),
    `LAYOUT_CRONOMETRO.md` se mexeu no player, `CONTRATO_MUSE.md` se mexeu no contrato
-   (**com aviso prévio**), `PENDENCIAS.md`/`DECISOES.md` se algo foi resolvido ou decidido.
+   (**com aviso prévio**), `ponte/LEIA-ME.md` e a cópia em `/opt/calis-ponte` se mexeu na ponte,
+   `PENDENCIAS.md`/`DECISOES.md` se algo foi resolvido ou decidido. `python3 tools/guarda_docs.py` → `ok`.
 5. `git add <arquivos do diff>` (nunca `-A`: levaria segredo, build ou mudança de outra sessão), `git commit` +
    `git push origin main`.
 6. CI (`.github/workflows/build-apk.yml`) roda: analyze → test → build dos 3 APKs → Release `vX.Y.Z`.
@@ -75,6 +76,7 @@ Release ruim ainda listado: pode ficar (o novo vira latest sozinho). Apagar só 
 | Keystore de upload | `app/android/app/upload-keystore.jks` (VPS, gitignored) + secret `KEYSTORE_BASE64` + cópia com o usuário. **Perder = não dá mais para atualizar o app instalado.** |
 | Senha da keystore | `app/android/key.properties` (VPS, gitignored) + secret `KEYSTORE_PASSWORD` |
 | Firebase | `app/android/app/google-services.json`, `app/lib/firebase_options.dart` (gitignored) + secrets `GOOGLE_SERVICES_JSON`, `FIREBASE_OPTIONS_DART` (base64) |
+| Ponte com o chat (chave e endereço) | `/opt/calis-ponte/.env` (modo 600) e o "código de conexão" no aparelho. Trocar: `ponte/LEIA-ME.md` |
 | Conta de serviço do coach (Muse) | `/opt/taskix-chat/calis-timer-sa.json` (fora do repo) |
 
 O repo é **PÚBLICO** (desde 2026-08-17): nada disso pode entrar no git. Antes do commit:

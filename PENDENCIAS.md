@@ -28,14 +28,14 @@ Lista viva. Ao resolver: mover a linha para "Resolvidas" com a versão. Ideias d
 |---|---|
 | E1 | `_arquivo/` — o usuário decide depois o que apagar de vez. **Não apagar `_arquivo/arte_fontes/`**: `tools/logo_para_icone.py` usa a fonte do logo de lá |
 | E3 | Dependências: o `pub get` aponta versões maiores (ex.: `package_info_plus` 9 → 10). Não avaliado; revisar com `flutter pub outdated` num ciclo próprio (atualização major pode quebrar build) |
-| E2 | `ATUALIZACOES.md` (~90 KB) pode ser dividido por trimestre como o `APRENDIZADOS.md`, se crescer muito |
 | E4 | Skill nova `preview-tela-calis` (sugerida em 2026-12-09, ainda sem OK): renderiza uma tela em PNG num teste headless e lê a imagem, para conferir o layout antes de publicar (a VPS não tem tela). Frase do usuário para fazer: "pode criar a skill de preview" |
 
 ## ✅ Resolvidas
+- 2026-12-21 — v0.124.2: **E2** `ATUALIZACOES.md` dividido (até outubro em `_arquivo/`). Medida da ponte não atualizava o `treinos.md`. Guarda dos documentos em `tools/guarda_docs.py`.
 - 2026-12-09 — v0.122.0 (revisão das v0.121.2/0.121.3): **D6** arquivar virou pausa reversível: motivo opcional e data, e desarquivar devolve o exercício a TODOS os treinos de origem, na mesma posição e com a mesma configuração (sem mexer na Muse). Corrigidos: a união do sync descartava arquivados antigos só com o nome (bug da v0.121.3); o editor não devolvia arquivado sem configuração; a Progressão podia perder a configuração e desarquivava antes de salvar (v0.121.2); "0 exercícios" no layout compacto da home (D7 tinha ficado pela metade); arquivar exercício **sem nome** apagava todos os sem nome (pré-existente); nome arquivado que também está num treino aparecia como "Arquivado". Testes: `arquivados_test.dart` (34) + `arquivar_dialog_test.dart` (4).
 - 2026-12-09 — v0.121.3: **P6** arquivados sincronizam com a conta (campo `arquivados` no `users/{uid}`, união por nome, nuvem vence em conflito; aviso e OK dados pelo dono). **D7** treino sem exercício ativo mostra a dica "Sem exercícios ativos" em vez de "0 exercícios". Testes em `app/test/arquivados_test.dart`.
 - 2026-12-09 — v0.121.2: desarquivar pela Progressão **descartava** a definição guardada (agora volta ao treino de origem); arquivar um exercício fora de treinos guardava só o nome (agora `def: null`, sem valor inventado). Testes em `app/test/arquivados_test.dart`.
-- 2026-12-02 — Padronização de docs/skills: `AGENTS.md` §0–§8 (INICIO fundido), `CLAUDE.md`, `PROTOCOLO_VPS.md`, `README.md`, skills `publicar-calis` (movida para o repo) e `contrato-muse`, `versao_test.dart`. **Resta:** subir o commit local de `app/**` junto com a próxima versão (ver `AGENTS.md` §7).
+- 2026-12-02 — Padronização de docs/skills: `AGENTS.md` §0–§8 (INICIO fundido), `CLAUDE.md`, `PROTOCOLO_VPS.md`, `README.md`, skills `publicar-calis` (movida para o repo) e `contrato-muse`, `versao_test.dart`.
 - 2026-11-30 — Auditoria de estrutura: `AGENTS.md` como fonte das regras; `INICIO.md` enxuto;
   `OPERACAO.md`, `CONTRATO_MUSE.md`, `DECISOES.md`, este arquivo; teste de contrato do
   `treinos.md`; CI roda analyze + test antes do build; arquivo morto `_arquivo/`; skill

@@ -14,4 +14,6 @@ veio em 2026-12-11.
 | `tools/gerar_icone.py` | Gerador do ícone antigo (cronômetro desenhado). Substituído pela arte própria | `tools/` |
 | `INICIO_ate_2026-11-30.md` | INICIO.md antigo (estado parado em v0.47 + changelog v0.1–v0.14) | raiz |
 | `APRENDIZADOS_2026-07a09.md` | Entradas de jul–set/2026 do diário técnico (texto intacto) | `APRENDIZADOS.md` |
+| `APRENDIZADOS_2026-11a12.md` | Entradas de 21/11 a 02/12/2026 do diário técnico (v0.118 → v0.121.1; texto intacto) | `APRENDIZADOS.md` |
+| `ATUALIZACOES_ate_2026-10.md` | Changelog do usuário até outubro/2026 (texto intacto) | `ATUALIZACOES.md` |
 | `APRENDIZADOS_2026-10a11.md` | Entradas de 03/10 a 20/11/2026 do diário técnico (v0.87 → v0.117; texto intacto) | `APRENDIZADOS.md` |

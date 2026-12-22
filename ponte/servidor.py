@@ -11,6 +11,27 @@ EXTRATO = os.environ.get('PONTE_EXTRATO', '/var/lib/calis-ponte/extrato.json')
 TOKEN = os.environ.get('PONTE_TOKEN', '')
 MAX_CMDS, MAX_RES, MAX_BODY, MAX_EXTRATO = 200, 100, 64 * 1024, 2 * 1024 * 1024
 TTL = 30 * 86400
+# App até a v0.124.1 não diz a versão, e essa já conhecia todos os comandos de então.
+VERSAO_SEM_CABECALHO = '0.124.1'
+
+
+def versao(s):
+    try:
+        return tuple(int(x) for x in str(s).split('.')[:3])
+    except ValueError:
+        return (0,)
+
+
+def liberar(e, app):
+    """Entrega na ordem até o primeiro comando que o app não conhece. Ele e os seguintes ficam
+    na caixa, porque um pedido posterior pode depender dele."""
+    e['app'] = {'versao': app or '', 'quando': time.time()}
+    v = versao(app or VERSAO_SEM_CABECALHO)
+    cmds = e['cmds']
+    n = next((i for i, c in enumerate(cmds) if versao(c.get('min', '0')) > v), len(cmds))
+    presos = cmds[n:]
+    precisa = max((str(c.get('min', '0')) for c in presos), key=versao, default='')
+    return {'cmds': cmds[:n], 'retidos': len(presos), 'precisa': precisa}
 
 
 def com_trava(fn):
@@ -72,7 +93,8 @@ class H(BaseHTTPRequestHandler):
         if not self._auth():
             return self._json(401, {'erro': 'sem permissão'})
         if self.path == '/pendentes':
-            return self._json(200, {'cmds': com_trava(lambda e: list(e['cmds']))})
+            app = self.headers.get('X-App-Versao', '')[:20]
+            return self._json(200, com_trava(lambda e: liberar(e, app)))
         self._json(404, {'erro': 'não existe'})
 
     def do_POST(self):

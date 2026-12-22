@@ -31,7 +31,8 @@ Fonte da verdade: `AGENTS.md` §1, §3, §4 e §6, `OPERACAO.md` §2 e `PROTOCOL
    recurso/layout) e `app/lib/util/versao.dart` `kVersao = 'X.Y.Z'`. `app/test/versao_test.dart` trava a igualdade.
 5. **Docs:** `APRENDIZADOS.md` (topo; o quê, por quê, gotchas) · `ATUALIZACOES.md` (topo, se visível ao usuário: o que mudou +
    o que re-testar) · `LAYOUT_CRONOMETRO.md` se mexeu no player · `PENDENCIAS.md`/`DECISOES.md` se resolveu/decidiu algo ·
-   **`AGENTS.md` §7** (versão, nº de testes, último bloco).
+   **`AGENTS.md` §7** (versão, nº de testes) · mexeu na ponte: `ponte/LEIA-ME.md` e `cp ponte/*.py /opt/calis-ponte/`
+   (`servidor.py` pede `systemctl restart calis-ponte`). `python3 tools/guarda_docs.py` tem de imprimir `ok`.
 6. **Commit + push:** `git add <arquivos do diff>` (nunca `-A`: levaria segredo, build ou mudança de outra sessão), depois
    `git commit -m "vX.Y.Z: <resumo>"` (com a linha de atribuição do Claude) e `git push origin main`.
 7. **CI:** `gh run list -L 1` (id do "Build APK") → `gh run watch <id> --exit-status` (~13-15 min: analyze → test → build →

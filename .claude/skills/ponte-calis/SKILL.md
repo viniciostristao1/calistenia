@@ -14,4 +14,4 @@ Fonte da verdade: `/root/calistenia_app/ponte/LEIA-ME.md` e `AGENTS.md` §6. Se 
 3. Dizer o que vai mudar e pedir para **abrir Medidas (régua, aba Check-in) e tocar no ⟳ ao lado do título**.
 4. Depois: `./calis.py resultados` (o id impresso no passo 2; `ok` + `msg`). Só então dizer "feito".
 
-**Armadilhas:** app sem a v0.124.0 (ou sem o código de conexão) não aplica nada; ref errada falha sem mexer; campo vazio apaga o valor; medição não pode ficar sem nenhum valor.
+**Armadilhas:** sem o código de conexão no app nada é aplicado; se o `calis.py` disser ATENÇÃO, o app está velho e o pedido fica guardado até o dono atualizar (avisar, com o link do APK); "hoje" é o dia de Brasília (a VPS está em UTC); ref errada falha sem mexer; campo vazio apaga o valor; medição não pode ficar sem nenhum valor.

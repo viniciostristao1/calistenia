@@ -75,4 +75,10 @@ void main() {
     expect(m['data'], '2026-03-05');
     expect(m['peso'], 70);
   });
+
+  test('aviso de pedidos retidos por versão', () {
+    expect(avisoRetidos({'cmds': []}), isNull); // servidor antigo
+    expect(avisoRetidos({'retidos': 0, 'precisa': ''}), isNull);
+    expect(avisoRetidos({'retidos': 2, 'precisa': '0.130.0'}), startsWith('2 pedidos do chat esperam a versão 0.130.0'));
+  });
 }

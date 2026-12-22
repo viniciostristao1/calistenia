@@ -10,10 +10,11 @@ Mapa deste arquivo: §0 ordem de leitura · §1 regras de ouro · §2 convençõ
 
 ## 0. Ordem de leitura (sempre)
 1. **Este `AGENTS.md` inteiro** (§0–§8) — regras, estado atual (§7) e o que é o app (§8).
-2. `git pull` e o topo do [`APRENDIZADOS.md`](APRENDIZADOS.md) (diário técnico, topo = mais recente).
+2. `git pull` e as ~5 entradas do topo do [`APRENDIZADOS.md`](APRENDIZADOS.md) (diário técnico).
 3. [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) — antes de rodar `analyze`/`test`: a VPS é fraca, um comando por vez,
    APK só na nuvem.
-4. [`.claude/skills/`](.claude/skills/) — **ler a descrição das 2 skills antes de agir** (tabela abaixo).
+4. [`.claude/skills/`](.claude/skills/) — as 3 skills do projeto (tabela abaixo). Pedido sobre **peso e medidas do dono** não é mexer no código: vá
+   direto à `ponte-calis`.
 5. O doc do assunto: [`OPERACAO.md`](OPERACAO.md) (testar/publicar/rollback/segredos),
    [`CONTRATO_MUSE.md`](CONTRATO_MUSE.md) (§6), [`LAYOUT_CRONOMETRO.md`](LAYOUT_CRONOMETRO.md) (player),
    [`ANIMACOES.md`](ANIMACOES.md) (fx/Lab), [`FIREBASE.md`](FIREBASE.md), [`DECISOES.md`](DECISOES.md),
@@ -69,6 +70,7 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
 - **Lints:** `flutter_lints`; `flutter analyze` sai com 4 infos antigos (P4) — usar `--no-fatal-infos`; **aviso novo seu
   não entra**.
 - **Valores do cronômetro** (player): consultar `LAYOUT_CRONOMETRO.md` antes de mexer.
+- **Hora:** a VPS está em UTC e o dono em Brasília (3 h a menos). Data em documento, lançamento ou script = a de Brasília.
 - Testes em `app/test/`; formato do `treinos.md` guardado por `treinos_md_contrato_test.dart` (§6); versão guardada por
   `versao_test.dart` (§4).
 - **Armadilhas que valem hoje** (cada uma já custou uma versão; o detalhe está na entrada da versão, no `APRENDIZADOS.md`
@@ -85,6 +87,9 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
   - Cada medição do corpo é um item: medições diferentes convivem no mesmo dia, sem deduplicar por dia (v0.107.1).
   - O Resumo compara janelas justas: o mesmo ponto da semana (v0.97.1) e os últimos 14 dias, em janela rolante (v0.99.1)
     (`app/lib/util/treinador.dart`).
+  - Medida que não passa pela folha (ponte, importação) precisa marcar `drive_resumo_medidas_pendente_v1`; senão o
+    `treinos.md` fica velho em silêncio (v0.124.2; `ponte_folha_test.dart`).
+  - `RefreshIndicator` dentro de `DraggableScrollableSheet` não dispara: a folha se move. Usar botão (v0.124.1).
   - Teste de widget que procura texto fixa o idioma pt no mock (`'idioma_v1'`, como em `medidas_sheet_test.dart`); sem
     isso, o ambiente de teste resolve EN (v0.116.0).
   - Cronômetro minimizado: o service do `flutter_foreground_task` vai no manifest com o nome exato e
@@ -101,6 +106,8 @@ cd /root/calistenia_app/app
 - Teste avulso: `/root/flutter/bin/flutter test test/<arquivo>_test.dart -j 1`.
 - **Nunca** `flutter build apk` local — o APK só sai pelo CI (`.github/workflows/build-apk.yml`: analyze → test → build → Release).
 - Falta de memória/OOM: **parar e relatar**, não tentar de novo.
+- Mexeu em documento, skill, ponte ou versão: `python3 tools/guarda_docs.py` na raiz (só lê; esperado `ok`). Confere versão do
+  §7, links, tabela de skills, comandos da ponte no manual, cópia em `/opt` e se o endereço da ponte vazou para o repo.
 
 ## 4. Fluxo de versão/release
 - **Versão em 2 lugares, iguais:** `app/pubspec.yaml` (`X.Y.Z+N`, `+N` = anterior + 1) **e** `app/lib/util/versao.dart`
@@ -125,7 +132,8 @@ cd /root/calistenia_app/app
 - [ ] Mexeu em algo do contrato da Muse? Teve aviso/OK e a skill `contrato-muse` foi seguida (§6).
 - [ ] Versão nos 2 lugares (se for entrega) e `versao_test` verde.
 - [ ] `APRENDIZADOS` (+ `ATUALIZACOES` se visível) e demais docs do §4 atualizados.
-- [ ] **§7 Estado atual atualizado** (data, versão, nº de testes, publicado).
+- [ ] **§7 Estado atual atualizado** (data, versão, nº de testes, publicado) e o que a mudança tornou falso no §6, no §8, no
+      `README.md` e no `ponte/LEIA-ME.md`; `python3 tools/guarda_docs.py` → `ok`.
 - [ ] Nenhum segredo no diff (`git status` sem `.jks`/`key.properties`/`google-services.json`/`firebase_options.dart`).
 - [ ] CI verde e release conferido; link fixo + número entregues ao usuário.
 - [ ] `git status` limpo; nada rodando em segundo plano.
@@ -141,18 +149,16 @@ está lá — inclusive em `drive_resumo_service.dart`, `resumo_claude_service.d
 Passo a passo: skill [`contrato-muse`](.claude/skills/contrato-muse/SKILL.md). Não há ponte de sessões com a Muse (como no
 Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.md`.
 
-**Ponte do chat (v0.124.0) — peso e medidas, FORA do contrato:** o chat lança/edita/apaga medições do corpo por uma caixa na VPS (`ponte/`, `/opt/calis-ponte`, serviço `calis-ponte`; skill [`ponte-calis`](.claude/skills/ponte-calis/SKILL.md), manual `ponte/LEIA-ME.md`). O app só busca quando o dono toca no ⟳ da folha de Medidas (ou a puxa para baixo) e grava pelo `medidasProvider` (não toca modelo, sync nem `treinos.md`). Endereço e chave só em `/opt/calis-ponte/.env` e no aparelho — **nunca no repo (público)**.
+**Ponte do chat (v0.124.0) — peso e medidas, FORA do contrato:** o chat lança/edita/apaga medições do corpo por uma caixa na VPS (`ponte/`, `/opt/calis-ponte`, serviço `calis-ponte`; skill [`ponte-calis`](.claude/skills/ponte-calis/SKILL.md), manual `ponte/LEIA-ME.md`). O app só busca quando o dono toca no ⟳ da folha de Medidas e grava pelo `medidasProvider`; depois atualiza a tabela do `treinos.md` como numa medição feita à mão (o **formato** do contrato não muda). O servidor segura comando que a versão instalada não conhece; op nova precisa da versão em `MIN` (`ponte/calis.py`). Endereço e chave só em `/opt/calis-ponte/.env` e no aparelho, nunca no repo, porque ele é público.
 
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
 - **Data:** 2026-12-21.
-- **Versão publicada:** v0.124.1 (+187) — `pubspec` = `versao.dart`. Ponte com o chat para peso e medidas (§6). Antes: v0.123.0 (lembrete por dia), v0.122.0, arquivar com motivo e volta exata. Canal único = APK do
-  GitHub Releases (link fixo "latest"). Publicação conferida no fim do ciclo (CI + release).
-- **Testes:** 222 em `app/test/` (215 + 7 da ponte em `ponte_test.dart`), todos verdes (`flutter test -j 1`, 2026-12-21); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Versão publicada:** v0.124.2 (+188) — `pubspec` = `versao.dart`. Ponte: medida do chat atualiza o `treinos.md`, e o servidor respeita a versão do app. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
+- **Testes:** 225 em `app/test/`, todos verdes (`flutter test -j 1`, 2026-12-21); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Ponte no ar:** serviço `calis-ponte` ativo; `/opt/calis-ponte` igual a `ponte/`.
+- **Não conferido no aparelho:** o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
-- **Últimos blocos:** Drive automático `treinos.md` com plano semanal e medidas (v0.112–0.115), medidas em cartões (v0.116),
-  navegação flutuante em pílula (v0.118–0.120), Config em lista agrupada (v0.121), arquivados na conta (v0.121.3),
-  arquivar com motivo e volta exata (v0.122.0), lembrete por dia (v0.123.0), ponte do chat para peso e medidas (v0.124.0).
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 
 ## 8. O app — referência
@@ -167,43 +173,18 @@ moedas, cards), medidas do corpo, notas, lembretes e resumo para a Muse.
 opcional e liga sincronização (Firestore) + resumo no Drive; (2) tudo editável; (3) abrir e
 treinar em poucos toques.
 
-### 8.2 Mapa do repositório
-| Caminho | Para que serve |
-|---|---|
-| `AGENTS.md` | Porta de entrada: regras + estado atual (§7) + este mapa (ler 1º) |
-| `CLAUDE.md` / `PROTOCOLO_VPS.md` | Resumo carregado sozinho pelo Claude Code / como rodar na VPS fraca |
-| `README.md` | Cartão de visita do repositório público |
-| `.claude/skills/` | Skills do projeto: `publicar-calis`, `contrato-muse` |
-| `OPERACAO.md` | Testar, publicar, conferir, rollback, segredos |
-| `CONTRATO_MUSE.md` | Formato do `treinos.md` (Drive) e campos do Firestore que a Muse e o coach leem |
-| `PENDENCIAS.md` / `DECISOES.md` | O que falta / o que foi decidido (com data) |
-| `APRENDIZADOS.md` | Diário técnico (topo = mais recente), de 21/11/2026 em diante. Antes: `_arquivo/APRENDIZADOS_2026-07a09.md` (jul–set) e `_arquivo/APRENDIZADOS_2026-10a11.md` (out–nov) |
-| `ATUALIZACOES.md` | Changelog para o usuário (o que mudou / o que re-testar) |
-| `IDEIAS.md` | Ideias futuras e status de cada uma |
-| `LAYOUT_CRONOMETRO.md` | Valores canônicos da tela do cronômetro (consultar antes de mexer) |
-| `ANIMACOES.md` | Camada `fx/` (efeitos/recompensas) + Laboratório |
-| `FIREBASE.md` | Configuração Firebase, Firestore, Drive e Crashlytics |
-| `LANCAMENTO.md` + `store/` | Pacote da Play Store (PARADO) |
-| `.github/workflows/` | `build-apk.yml` (a cada push em `app/**`), `build-aab.yml` (manual, Play) |
-| `docs/` | **GitHub Pages** (`viniciostristao1.github.io/calistenia/`): página de ideias de layout. Não mover |
-| `firestore.rules` | Regras do Firestore (cada usuário só lê/grava `users/{uid}`) |
-| `tools/logo_para_icone.py` | Gera os PNGs do ícone/logo a partir da arte (venv `tools_venv/`, fora do git) |
-| `_arquivo/` | Arquivo morto (ver `_arquivo/README.md`). Nada aqui é usado pelo app |
-| `app/` | O app Flutter |
+### 8.2 O que o repositório não mostra sozinho
+- `docs/` é o **GitHub Pages** (`viniciostristao1.github.io/calistenia/`): não mover nem pôr `.md` interno lá.
+- `_arquivo/` não é usado pelo app, com uma exceção: `tools/logo_para_icone.py` lê a arte do logo em `_arquivo/arte_fontes/`.
+- `tools_venv/` (Python do gerador de ícone) fica fora do git.
+- `firestore.rules` é a cópia das regras; elas só valem depois de publicadas à mão no console do Firebase (`FIREBASE.md`).
+- `LANCAMENTO.md` e `store/` são da Play Store (parada). `build-aab.yml` é manual.
+- `ponte/` é a fonte do servidor e dos comandos da ponte; a cópia em uso está em `/opt/calis-ponte` (§6).
 
-### 8.3 `app/lib/`
-| Pasta | Conteúdo |
-|---|---|
-| `features/` | Telas: `home` (Treinos), `checkin`, `progressao` (Evolução/Rating/Cards/Resumo), `player` (cronômetro), `treino` (editores), `config`, `root` (navegação), `cards`, `lab` (Laboratório, só com `LAB=true`) |
-| `services/` | Repositórios (`*_repository.dart`, um por store do `shared_preferences`), `sync_service` (Firestore), `drive_resumo_service` (`treinos.md`), `resumo_claude_service` (texto da Muse), `backup_service` (.json), `lembretes_service`, `treino_foreground_service` |
-| `models/` | Treino, Exercício, Fase (linha do tempo), CheckIn, Conclusão, RegistroProgressao, Medida, Nota, Conquista, Insígnia, Escudo |
-| `util/` | Lógica pura: `gamificacao`, `insignias`, `extrato_rating`, `treinador`, formatação, `versao.dart` (**kVersao**), `flags.dart` (**LAB**) |
-| `fx/` | Animações e recompensas (ver `ANIMACOES.md`) |
-| `l10n/strings.dart` | Textos pt/en/es (muita UI recente ainda é só PT) |
-| `theme/` | Cores (`AppColors`, âmbar padrão) e tema escuro |
-| `widgets/` | Componentes compartilhados (barra de navegação, blocos de medidas/notas) |
-
-`app/test/` = testes (`flutter test`); `app/test/fixtures/treinos_md_contrato.md` = referência do contrato.
+### 8.3 Onde a lógica engana
+- Um repositório por store em `app/lib/services/`; a regra de negócio testável fica em `app/lib/util/`.
+- `app/test/fixtures/treinos_md_contrato.md` é a referência do contrato (§6), não um exemplo qualquer.
+- Quem muda uma medida também precisa avisar o Drive (`enviarAposMedida`): o repositório de medidas não faz isso sozinho.
 
 ### 8.4 Onde ficam os dados do usuário
 - **No celular** (`shared_preferences`, chaves `*_v1`): treinos, check-ins, progressão,

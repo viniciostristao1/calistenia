@@ -88,9 +88,12 @@ class _MedidasSheetState extends ConsumerState<_MedidasSheet> {
   int _vista = 0; // 0 = Gráfico, 1 = Histórico
 
   Future<void> _puxarPonte() async {
+    final antes = ref.read(medidasProvider).value;
     final msg = await sincronizarPonte(ref) ??
         'Ponte não conectada. Cole o código em Configurações → Dados → Ponte com o chat.';
     if (mounted) {
+      // Mudou pelo chat: refaz a tabela do treinos.md, como na edição à mão.
+      if (!identical(antes, ref.read(medidasProvider).value)) _syncMedidasDrive();
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(msg)));

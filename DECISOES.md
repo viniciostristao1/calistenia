@@ -5,6 +5,8 @@ Ao tomar decisão nova: adicionar aqui no mesmo commit.
 
 | Data | Decisão | Fonte |
 |---|---|---|
+| 2026-12-21 | **Ponte com o chat só para peso e medidas**, e só quando o dono toca no ⟳ (nada automático). Endereço e chave fora do repo, que é público | pedido do usuário; `ponte/LEIA-ME.md` |
+| 2026-12-20 | **Lembrete de treino desligável por dia**; o horário fica guardado para quando religar | pedido do usuário; `APRENDIZADOS.md` v0.123.0 |
 | 2026-12-09 | **"Não posso fazer agora" = arquivar reversível**, sem conceito novo de pausa: guarda todos os treinos de origem (posição + configuração), motivo opcional e data; desarquivar devolve tudo como estava. O motivo **fica no app** (não vai para a Muse) | pedido do usuário (aplicar o D6); desenho técnico do Claude — `APRENDIZADOS.md` v0.122.0 |
 | 2026-12-02 | **Manter "fechar o ciclo sem perguntar"** no Calis (commit + push + CI + link); diferente do Orçamento web, que exige "pode executar" | pedido do usuário; `AGENTS.md` §1 |
 | 2026-12-02 | Docs padronizados (AGENTS §0–§8, CLAUDE, PROTOCOLO_VPS, skills no repo); `INICIO.md` fundido no AGENTS | pedido do usuário; `APRENDIZADOS.md` |

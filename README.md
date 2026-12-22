@@ -2,8 +2,8 @@
 
 App **Flutter** (Android) de cronômetros de treino de calistenia: o usuário monta treinos por dia da semana e o app roda
 preparação → execução × repetições → descanso × séries, com som, vibração e tela ligada. Em volta: check-in de presença,
-progressão (recordes), gamificação, medidas do corpo, notas, lembretes e resumo para a Muse. Dados locais primeiro; login
-Google opcional liga a sincronização.
+progressão (recordes), gamificação, medidas do corpo, notas, lembretes, resumo para a Muse e uma ponte opcional para lançar peso e medidas pelo chat
+([`ponte/LEIA-ME.md`](ponte/LEIA-ME.md)). Dados locais primeiro; login Google opcional liga a sincronização.
 
 > **Comece por [`AGENTS.md`](AGENTS.md)** (único arquivo de entrada: regras, estado atual §7, mapa do app).
 > [`CLAUDE.md`](CLAUDE.md) — resumo carregado sozinho pelo Claude Code · [`OPERACAO.md`](OPERACAO.md) — testar, publicar, rollback ·

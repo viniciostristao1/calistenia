@@ -4,7 +4,7 @@
 /// (por isso o sync e o backup seguem normais) e confirma. Sobe também uma foto das
 /// medidas para o chat consultar.
 ///
-/// Escopo: SÓ medidas. Não muda modelo, sync nem treinos.md (contrato da Muse).
+/// Escopo: SÓ medidas. Não muda modelo, sync nem o formato do treinos.md (contrato da Muse).
 /// O endereço e a chave NÃO estão no código (repo público): o dono cola um "código de
 /// conexão" `https://…|chave` em Configurações; fica só no aparelho (`ponte_codigo_v1`,
 /// fora do backup e da nuvem). Manual: `ponte/LEIA-ME.md`.
@@ -17,6 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/medida.dart';
+import '../util/versao.dart';
+import 'drive_resumo_service.dart' show chaveDriveResumoMedidasPendente;
 import 'medidas_repository.dart';
 
 const _codigoKey = 'ponte_codigo_v1';
@@ -206,6 +208,7 @@ Future<Map<String, dynamic>> _http(String metodo, ({String url, String token}) c
     final uri = Uri.parse('${cx.url}$caminho');
     final req = await (metodo == 'GET' ? cli.getUrl(uri) : cli.postUrl(uri)).timeout(const Duration(seconds: 10));
     req.headers.set('Authorization', 'Bearer ${cx.token}');
+    req.headers.set('X-App-Versao', kVersao); // o servidor segura comando que esta versão não conhece
     if (corpo != null) {
       req.headers.contentType = ContentType.json;
       req.add(utf8.encode(jsonEncode(corpo)));
@@ -250,6 +253,13 @@ Future<void> _gravarDiff(List<Medida> antes, List<Medida> depois, MedidasNotifie
   }
 }
 
+/// Pedidos que o servidor segurou porque pedem um app mais novo; null = nenhum.
+String? avisoRetidos(Map<String, dynamic> r) {
+  final n = r['retidos'];
+  if (n is! int || n <= 0) return null;
+  return '$n ${n == 1 ? 'pedido do chat espera' : 'pedidos do chat esperam'} a versão ${r['precisa'] ?? 'nova'} do app: atualize e tente de novo.';
+}
+
 /// Busca e aplica os comandos pendentes. Devolve o texto para o usuário, ou null
 /// se não há código de conexão (aí o puxar-para-baixo não faz nada).
 Future<String?> sincronizarPonte(WidgetRef ref) async {
@@ -260,6 +270,7 @@ Future<String?> sincronizarPonte(WidgetRef ref) async {
     final medidas = List<Medida>.of(orig);
     final r = await _http('GET', cx, '/pendentes');
     final cmds = (r['cmds'] as List? ?? const []).cast<Map<String, dynamic>>();
+    final retidos = avisoRetidos(r);
     var feitos = 0, falhas = 0;
     if (cmds.isNotEmpty) {
       final p = await SharedPreferences.getInstance();
@@ -277,14 +288,18 @@ Future<String?> sincronizarPonte(WidgetRef ref) async {
         resultados.add({'id': id, 'ok': res.ok, 'msg': res.msg});
       }
       await _gravarDiff(orig, medidas, ref.read(medidasProvider.notifier));
+      // A tabela de medidas do treinos.md tem de ser refeita. Quem chama envia na
+      // hora; se não der (folha fechada, sem rede), a home reenvia ao abrir o app.
+      if (feitos > 0) await p.setBool(chaveDriveResumoMedidasPendente, true);
       await p.setStringList(_aplicadosKey, aplicados.length > 300 ? aplicados.sublist(aplicados.length - 300) : aplicados);
       await _http('POST', cx, '/feito', {'resultados': resultados});
     }
     await _http('POST', cx, '/extrato', fotoParaChat(medidas));
-    if (cmds.isEmpty) return 'Nada novo do chat.';
-    return falhas == 0
+    if (cmds.isEmpty) return retidos ?? 'Nada novo do chat.';
+    final msg = falhas == 0
         ? 'Chat: $feitos alteração(ões) aplicada(s).'
         : 'Chat: $feitos aplicada(s), $falhas não deu(ram) certo (o chat explica).';
+    return retidos == null ? msg : '$msg $retidos';
   } on SocketException {
     return 'Sem conexão com a ponte. Tente de novo com internet.';
   } on HttpException catch (e) {
