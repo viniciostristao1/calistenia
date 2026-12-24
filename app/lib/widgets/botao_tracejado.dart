@@ -16,7 +16,10 @@ class BotaoTracejado extends StatelessWidget {
   Widget build(BuildContext context) {
     final cor = context.accent;
     return CustomPaint(
-      painter: _Tracejado(cor.withValues(alpha: 0.45)),
+      painter: _Tracejado(
+        cor.withValues(alpha: 0.45),
+        AppColors.surface.withValues(alpha: .6),
+      ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -50,9 +53,9 @@ class BotaoTracejado extends StatelessWidget {
 }
 
 class _Tracejado extends CustomPainter {
-  const _Tracejado(this.cor);
+  const _Tracejado(this.cor, this.fundo);
 
-  final Color cor;
+  final Color cor, fundo;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -63,6 +66,8 @@ class _Tracejado extends CustomPainter {
           const Radius.circular(BotaoTracejado._raio),
         ),
       );
+    // Um véu do cartão: a letra continua legível sobre o desenho da tela.
+    canvas.drawPath(contorno, Paint()..color = fundo);
     final tinta = Paint()
       ..color = cor
       ..style = PaintingStyle.stroke
@@ -75,5 +80,5 @@ class _Tracejado extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Tracejado old) => old.cor != cor;
+  bool shouldRepaint(_Tracejado old) => old.cor != cor || old.fundo != fundo;
 }

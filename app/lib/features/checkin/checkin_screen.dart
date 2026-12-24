@@ -22,6 +22,7 @@ import '../../util/conquista_badge.dart';
 import '../../util/dias.dart';
 import '../../util/gamificacao.dart';
 import '../../widgets/medidas_bloco.dart';
+import '../../widgets/fundo_tela.dart';
 import '../../widgets/moedas_badge.dart';
 import '../../widgets/notas_bloco.dart';
 import '../../widgets/sub_abas.dart';
@@ -392,7 +393,7 @@ class _Celula extends StatelessWidget {
       child: Container(
         margin: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: temConteudo ? AppColors.surface : Colors.transparent,
+          color: temConteudo ? AppColors.cartao : Colors.transparent,
           borderRadius: BorderRadius.circular(10),
           border: hoje
               ? Border.all(color: context.accent, width: 1.5)
@@ -638,7 +639,7 @@ class _QuadroInsignias extends ConsumerWidget {
           decoration: BoxDecoration(
             color: perfeito
                 ? AppColors.estrela.withOpacity(0.12)
-                : AppColors.surface,
+                : AppColors.cartao,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: perfeito ? AppColors.estrela : AppColors.line,
@@ -652,7 +653,9 @@ class _QuadroInsignias extends ConsumerWidget {
               Text(
                 perfeito ? 'Mês perfeito! ✨' : 'Insígnias do mês',
                 style: TextStyle(
-                  color: perfeito ? AppColors.estrela : AppColors.dim,
+                  color: perfeito
+                      ? AppColors.legivel(AppColors.estrela)
+                      : AppColors.dim,
                   fontSize: 12.5,
                   fontWeight: perfeito ? FontWeight.w800 : FontWeight.w400,
                 ),
@@ -785,7 +788,7 @@ class _HistoricoConquistas extends ConsumerWidget {
       return Center(
         child: Padding(
           padding: EdgeInsets.all(32),
-          child: Column(
+          child: SobreDesenho(child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.history, size: 56, color: AppColors.dim2),
@@ -802,7 +805,7 @@ class _HistoricoConquistas extends ConsumerWidget {
                 textAlign: TextAlign.center,
               ),
             ],
-          ),
+          )),
         ),
       );
     }
@@ -875,7 +878,7 @@ class _MesInsignias extends StatelessWidget {
       decoration: BoxDecoration(
         color: perfeito
             ? AppColors.estrela.withOpacity(0.12)
-            : AppColors.surface,
+            : AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: perfeito ? AppColors.estrela : AppColors.line,
@@ -890,7 +893,9 @@ class _MesInsignias extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: 15,
-                color: perfeito ? AppColors.estrela : AppColors.text,
+                color: perfeito
+                    ? AppColors.legivel(AppColors.estrela)
+                    : AppColors.text,
               ),
             ),
           ),
@@ -910,7 +915,7 @@ class _MesInsignias extends StatelessWidget {
             '$quantas',
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: AppColors.estrela,
+              color: AppColors.legivel(AppColors.estrela),
             ),
           ),
         ],
@@ -942,7 +947,7 @@ class _MesHistorico extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),
@@ -997,7 +1002,7 @@ class _ConquistasAtuaisBox extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: tipos.isEmpty ? AppColors.line : context.accent,
@@ -1078,7 +1083,7 @@ class _SequenciaLinha extends ConsumerWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.surface,
+          color: AppColors.cartao,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: AppColors.line),
         ),
@@ -1157,11 +1162,11 @@ class _EscudoDisponivel extends ConsumerWidget {
                 color: AppColors.escudo,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Escudo guardado',
                   style: TextStyle(
-                    color: AppColors.escudo,
+                    color: AppColors.legivel(AppColors.escudo),
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1278,16 +1283,25 @@ class _TituloSecao extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          titulo,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+    Theme.of(context); // const: repinta a cor estática na troca de tema
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: SobreDesenho(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              titulo,
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitulo,
+              style: TextStyle(color: AppColors.dim, fontSize: 12),
+            ),
+          ],
         ),
-        const SizedBox(height: 2),
-        Text(subtitulo, style: TextStyle(color: AppColors.dim, fontSize: 12)),
-      ],
+      ),
     );
   }
 }
@@ -1322,7 +1336,7 @@ class _ConquistaCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: ativo ? cor : AppColors.line,

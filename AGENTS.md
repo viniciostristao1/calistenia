@@ -69,6 +69,7 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
   item do Lab dentro de `if (kMostrarLab)` e **não** remover o `--dart-define=LAB=true` (ver `ANIMACOES.md`).
 - **Lints:** `flutter_lints`; `flutter analyze` sai com 4 infos antigos (P4) — usar `--no-fatal-infos`; **aviso novo seu
   não entra**.
+- **Temas:** só Âmbar e Colheita (decisão do dono). Cor de fase/estrela/escudo usada como letra passa por `AppColors.legivel`; texto solto sobre o desenho das abas vai em `SobreDesenho` (`widgets/fundo_tela.dart`). Conferir mudança visual nos dois: `TEMA=colheita PREVIA=…`.
 - **Tamanho da letra:** `kEscalaTexto` (`app/lib/widgets/escala_texto.dart`) encolhe o app todo, menos o cronômetro; mexer ali, não em cada `fontSize`.
 - **Valores do cronômetro** (player): consultar `LAYOUT_CRONOMETRO.md` antes de mexer.
 - **Hora:** a VPS está em UTC e o dono em Brasília (3 h a menos). Data em documento, lançamento ou script = a de Brasília.
@@ -155,9 +156,9 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
-- **Data:** 2026-12-23.
-- **Versão publicada:** v0.125.2 (+191) — `pubspec` = `versao.dart`. Layout novo (início, cronômetro, editores, Evolução, Rating) e barra de baixo em pílula. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
-- **Testes:** 239 em `app/test/`, todos verdes, mais 4 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-23, ~1min40); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Data:** 2026-12-24.
+- **Versão publicada:** v0.126.0 (+192) — `pubspec` = `versao.dart`. Layout novo (início, cronômetro, editores, Evolução, Rating) e barra de baixo em pílula. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
+- **Testes:** 245 em `app/test/`, todos verdes, mais 2 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-24, ~1min40); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Ponte no ar:** serviço `calis-ponte` ativo; `/opt/calis-ponte` igual a `ponte/`.
 - **Não conferido no aparelho:** o layout da v0.125.x (visto só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**

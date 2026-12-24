@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 /// Título grande das abas de baixo (Check-in, Progressão).
-const estiloTituloAba = TextStyle(
+TextStyle get estiloTituloAba => TextStyle(
+  fontFamily: AppColors.fonteTitulo,
   fontSize: 27,
   fontWeight: FontWeight.w800,
   letterSpacing: -0.5,
@@ -26,7 +27,7 @@ class SubAbas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: AppColors.surface,
+      color: AppColors.cartao,
       borderRadius: BorderRadius.circular(15),
       child: Padding(
         padding: const EdgeInsets.all(4),

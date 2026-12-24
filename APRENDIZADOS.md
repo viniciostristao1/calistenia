@@ -9,6 +9,15 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-24 — v0.126.0: desenhos no fundo das abas; temas Âmbar e Colheita
+
+- **Pedido:** fundo motivacional nas telas do app (não no cronômetro), no traço das capas do Cread. Dos 7 desenhos, o dono escolheu estrada → Treinos, farol → Check-in, escadaria → Progressão. Temas: só Âmbar e Colheita.
+- `widgets/fundo_tela.dart`: `FundoTela` põe a cena atrás e, por um `Theme` local, deixa Scaffold/AppBar transparentes e os `Card` com `AppColors.cartao` (90%). Rotas, folhas e o cronômetro não mudam. Texto solto sobre o desenho = `SobreDesenho`.
+- Cenas: `tools/fundos_telas/` (SVG em JS) → `gerar.sh` → 6 WebP (~120 KB no total), noite e dia. Recortadas em y=776: a imagem termina na barra de baixo; com os 844 inteiros a cena subia 70dp e o farol caía em cima do calendário.
+- **Tema claro:** cor de fase, estrela e escudo são claras e somem no branco quando viram LETRA → `AppColors.legivel(cor)`. Preenchimento (barra, ponto, anel) segue com a cor original.
+- Colheita usa Fraunces nos títulos (`AppColors.fonteTitulo`, um peso só, declarado como 800); título em `AppBar` herda a serifa, por isso a data do início repõe o estilo comum.
+- `TEMA=colheita` no `layout_telas_test.dart` roda e fotografa todas as telas no claro. No teste, sombra vira contorno preto (só ali).
+
 ## 2026-12-23 — v0.125.2: letra do app 5% menor
 
 - **Pedido:** "diminua as fontes, o mínimo possível"; a v0.125.0 tinha subido quase tudo em 1 ponto. Um lugar só: `kEscalaTexto` em `widgets/escala_texto.dart`, aplicado no `builder` do `MaterialApp` (vale para telas, folhas e diálogos) por cima da letra do celular. Ajuste novo = mudar esse número.

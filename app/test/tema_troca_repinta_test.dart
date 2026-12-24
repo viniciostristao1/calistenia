@@ -61,13 +61,13 @@ void main() {
     final antes = _corDoQuad(t);
     expect(antes, AppColors.surface); // ambar (escuro)
 
-    c.read(_temaTest.notifier).set(TemaApp.madeira); // claro (bege)
+    c.read(_temaTest.notifier).set(TemaApp.colheita); // claro (bege)
     await t.pumpAndSettle();
 
     final depois = _corDoQuad(t);
     // Demonstra o bug: a cor NÃO acompanhou a troca de tema (ficou a antiga).
     expect(depois, antes);
-    expect(depois, isNot(AppColors.surface)); // surface agora é madeira
+    expect(depois, isNot(AppColors.surface)); // surface agora é colheita
   });
 
   testWidgets('FIX: widget que escuta o tema repinta mesmo sendo const', (
@@ -83,11 +83,11 @@ void main() {
     );
     final antes = _corDoQuad(t);
 
-    c.read(_temaTest.notifier).set(TemaApp.madeira);
+    c.read(_temaTest.notifier).set(TemaApp.colheita);
     await t.pumpAndSettle();
 
     final depois = _corDoQuad(t);
     expect(depois, isNot(antes)); // acompanhou a troca
-    expect(depois, AppColors.surface); // = madeira
+    expect(depois, AppColors.surface); // = colheita
   });
 }

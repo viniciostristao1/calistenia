@@ -1430,7 +1430,7 @@ class _MoedasGanhasPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // No tema claro (Madeira, fundo bege), o amarelo fixo da estrela some;
+    // No tema claro (Colheita, fundo creme), o amarelo fixo da estrela some;
     // usa um ouro escurecido para manter o contraste sem perder a identidade.
     final claro = AppColors.brilho == Brightness.light;
     final ouro = claro ? const Color(0xFF8A5A00) : AppColors.estrela;

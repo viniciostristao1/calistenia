@@ -3,7 +3,7 @@ description: "Cronômetros de treino de calistenia — preparação, execução,
 publish_to: 'none'
 
 # versionName+versionCode. Ex.: 0.1.0+1 → versionName "0.1.0", versionCode 1.
-version: 0.125.2+191
+version: 0.126.0+192
 
 environment:
   sdk: ^3.12.2
@@ -45,6 +45,14 @@ flutter:
     - assets/sounds/fim.wav
     - assets/fundos/
     - assets/cards/
+    - assets/telas/
+  # Títulos do tema Colheita. Só há um peso; o 800 aponta para ele para o Android
+  # não engrossar a letra por conta própria. Licença OFL (assets/fonts/OFL.txt).
+  fonts:
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-SemiBold.ttf
+          weight: 800
 
 # Ícone do app (v0.86.0: cronômetro NEON com atleta). A arte vem da imagem de marca
 # nova via tools/logo_para_icone.py (o antigo gerar_icone.py foi p/ _arquivo/):

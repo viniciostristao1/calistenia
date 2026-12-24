@@ -390,7 +390,7 @@ class _BlocoNotasSheetState extends ConsumerState<_BlocoNotasSheet> {
             onPressed: () => Navigator.pop(context, true),
             child: Text(
               s.apagar,
-              style: const TextStyle(color: AppColors.danger),
+              style: TextStyle(color: AppColors.legivel(AppColors.danger)),
             ),
           ),
         ],

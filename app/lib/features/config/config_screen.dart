@@ -425,38 +425,13 @@ class _SecaoTemaState extends ConsumerState<_SecaoTema> {
             children: [
               for (final o in const [
                 (TemaApp.ambar, 'Âmbar'),
-                (TemaApp.azul, 'Azul'),
+                (TemaApp.colheita, 'Colheita'),
               ])
                 Expanded(
                   child: Padding(
                     padding: EdgeInsets.only(
                       right: o.$1 == TemaApp.ambar ? 5 : 0,
-                      left: o.$1 == TemaApp.azul ? 5 : 0,
-                    ),
-                    child: _OpcaoTema(
-                      titulo: o.$2,
-                      cor: AppColors.accentDoTema(o.$1),
-                      fundo: AppColors.fundoDoTema(o.$1),
-                      selecionado: tema == o.$1,
-                      onTap: () =>
-                          ref.read(temaProvider.notifier).definir(o.$1),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              for (final o in const [
-                (TemaApp.espresso, 'Expresso'),
-                (TemaApp.madeira, 'Madeira'),
-              ])
-                Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      right: o.$1 == TemaApp.espresso ? 5 : 0,
-                      left: o.$1 == TemaApp.madeira ? 5 : 0,
+                      left: o.$1 == TemaApp.colheita ? 5 : 0,
                     ),
                     child: _OpcaoTema(
                       titulo: o.$2,

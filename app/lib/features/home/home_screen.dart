@@ -238,6 +238,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         leadingWidth: 78,
         leading: const _Logo(),
         centerTitle: true,
+        // A serifa do Colheita vale só para o dia; a data segue na letra comum.
+        titleTextStyle: Theme.of(context).textTheme.bodyMedium,
         titleSpacing: 8,
         title: _TituloDia(dia: diaTopo, s: s),
         actions: [
@@ -340,7 +342,8 @@ class _TituloDia extends StatelessWidget {
         children: [
           Text(
             s.diasLongos[dia],
-            style: const TextStyle(
+            style: TextStyle(
+              fontFamily: AppColors.fonteTitulo,
               fontSize: 27,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.5,
@@ -428,7 +431,7 @@ class _MenuInicio extends ConsumerWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: AppColors.surface,
+            color: AppColors.cartao,
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: AppColors.line),
           ),
@@ -629,6 +632,7 @@ class _TreinoCard extends ConsumerWidget {
                               ],
                             ),
                             style: TextStyle(
+                              fontFamily: AppColors.fonteTitulo,
                               fontSize: 20,
                               height: 1.2,
                               fontWeight: FontWeight.w800,
@@ -951,7 +955,7 @@ class _Stat extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
       ),

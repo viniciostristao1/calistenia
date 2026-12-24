@@ -252,7 +252,7 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
         _TempoLinha(
           rotulo: 'Descanso',
           detalhe: 'entre séries',
-          cor: AppColors.rest,
+          cor: AppColors.legivel(AppColors.rest),
           segundos: _desc,
           aoLigar: 60,
           onChanged: (v) => setState(() => _desc = v),
@@ -262,7 +262,7 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.rest,
+                foregroundColor: AppColors.legivel(AppColors.rest),
                 padding: const EdgeInsets.symmetric(horizontal: 4),
               ),
               onPressed: () =>
@@ -292,7 +292,7 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
       for (var s = 0; s < d.length; s++)
         _TempoLinha(
           rotulo: 'Após série ${s + 1}',
-          cor: AppColors.rest,
+          cor: AppColors.legivel(AppColors.rest),
           segundos: d[s],
           aoLigar: 5,
           onChanged: (v) => setState(() => d[s] = v),
@@ -466,7 +466,7 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
             children: [
               _TempoLinha(
                 rotulo: 'Preparação',
-                cor: AppColors.prep,
+                cor: AppColors.legivel(AppColors.prep),
                 segundos: _prep,
                 aoLigar: 10,
                 onChanged: (v) => setState(() => _prep = v),
@@ -475,7 +475,7 @@ class _ExercicioEditorState extends ConsumerState<_ExercicioEditor> {
                 // Longo (bicicleta): a duração é digitada/ajustada em MINUTOS.
                 rotulo: _longo ? 'Duração' : 'Execução',
                 detalhe: _longo ? 'em minutos' : 'por repetição',
-                cor: AppColors.exec,
+                cor: AppColors.legivel(AppColors.exec),
                 segundos: _exec,
                 aoLigar: _longo ? 60 : 3,
                 passo: 1, // ajuste fino: uma flexão pode durar 2, 3, 4s…

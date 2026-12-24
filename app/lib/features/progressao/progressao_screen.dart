@@ -25,6 +25,7 @@ import '../../util/format.dart';
 import '../../util/gamificacao.dart';
 import '../../util/treinador.dart';
 import '../../widgets/arquivar_dialog.dart';
+import '../../widgets/fundo_tela.dart';
 import '../../widgets/moedas_badge.dart';
 import '../../widgets/sub_abas.dart';
 
@@ -107,7 +108,7 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
       appBar: AppBar(
         toolbarHeight: 68,
         titleSpacing: 20,
-        title: const Text('Progressão', style: estiloTituloAba),
+        title: Text('Progressão', style: estiloTituloAba),
         actions: const [MoedasBadge(), SizedBox(width: 8)],
       ),
       body: Column(
@@ -316,25 +317,31 @@ class _ExtratoRating extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'Últimas pontuações',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'De onde vieram seus últimos pontos (calculado dos seus dados; nada é guardado).',
-          style: TextStyle(color: AppColors.dim, fontSize: 12),
+        SobreDesenho(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Últimas pontuações',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                itens.isEmpty
+                    ? 'Conclua treinos para ver suas pontuações aqui.'
+                    : 'De onde vieram seus últimos pontos (calculado dos seus dados; nada é guardado).',
+                style: TextStyle(color: AppColors.dim, fontSize: 12),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 10),
         if (itens.isEmpty)
-          Text(
-            'Conclua treinos para ver suas pontuações aqui.',
-            style: TextStyle(color: AppColors.dim, fontSize: 13),
-          )
+          const SizedBox.shrink()
         else
           Container(
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.cartao,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.line),
             ),
@@ -381,7 +388,7 @@ class _ExtratoRating extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w900,
-                            color: AppColors.prep,
+                            color: AppColors.legivel(AppColors.prep),
                           ),
                         ),
                       ],
@@ -801,7 +808,9 @@ class _DeltaChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sobe = delta > 0;
-    final cor = sobe ? context.accent : AppColors.danger;
+    final cor = sobe
+        ? context.accent
+        : AppColors.legivel(AppColors.danger);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
@@ -983,7 +992,9 @@ class _RatingCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final n = pontos.length;
     final delta = n < 2 ? 0 : pontos[n - 1].valor - pontos[n - 2].valor;
-    final corDelta = delta > 0 ? AppColors.prep : AppColors.danger;
+    final corDelta = AppColors.legivel(
+      delta > 0 ? AppColors.prep : AppColors.danger,
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -1110,7 +1121,7 @@ class _GraficoLinha extends StatelessWidget {
           : EdgeInsets.zero,
       decoration: moldura
           ? BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.cartao,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.line),
             )
@@ -1311,7 +1322,7 @@ class _Colecao extends ConsumerWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.surface,
+              color: AppColors.cartao,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: AppColors.line),
             ),
@@ -1337,10 +1348,10 @@ class _Colecao extends ConsumerWidget {
                 ),
                 const Spacer(),
                 if (completa)
-                  const Text(
+                  Text(
                     'Completa ✨',
                     style: TextStyle(
-                      color: AppColors.estrela,
+                      color: AppColors.legivel(AppColors.estrela),
                       fontWeight: FontWeight.w800,
                     ),
                   )
@@ -1631,14 +1642,21 @@ class _ResumoView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        const Text(
-          'Resumo da semana',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'Calculado no seu aparelho, a partir dos seus treinos.',
-          style: TextStyle(color: AppColors.dim, fontSize: 12.5),
+        SobreDesenho(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Resumo da semana',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Calculado no seu aparelho, a partir dos seus treinos.',
+                style: TextStyle(color: AppColors.dim, fontSize: 12.5),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 14),
         if (r.frase.isNotEmpty) ...[
@@ -1652,13 +1670,18 @@ class _ResumoView extends ConsumerWidget {
         // desempenho atual (janela rolante, evita "poucos dias" no começo do mês).
         if (r.temConsistencia || r.temAlta) ...[
           const SizedBox(height: 16),
-          Text(
-            'Seu momento (14 dias)',
-            style: TextStyle(
-              color: AppColors.dim,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: .3,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SobreDesenho(
+              child: Text(
+                'Seu momento (14 dias)',
+                style: TextStyle(
+                  color: AppColors.dim,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .3,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1669,8 +1692,10 @@ class _ResumoView extends ConsumerWidget {
               texto:
                   '${r.consistenciaPct}% · ${r.consistenciaFeitos} de ${r.consistenciaTotal} treinos',
               cor: r.consistenciaPct >= 80
-                  ? AppColors.prep
-                  : (r.consistenciaPct >= 50 ? AppColors.estrela : null),
+                  ? AppColors.legivel(AppColors.prep)
+                  : (r.consistenciaPct >= 50
+                        ? AppColors.legivel(AppColors.estrela)
+                        : null),
             ),
           if (r.temAlta)
             _MiniResumoCard(
@@ -1678,7 +1703,7 @@ class _ResumoView extends ConsumerWidget {
               titulo: 'Em alta (14 dias)',
               texto:
                   '${r.altaNome} · ${r.altaDe} → ${r.altaPara} reps (+${r.altaPct}%)',
-              cor: AppColors.prep,
+              cor: AppColors.legivel(AppColors.prep),
             ),
         ],
         if (r.temProjecao) ...[
@@ -1692,13 +1717,18 @@ class _ResumoView extends ConsumerWidget {
         ],
         if (r.recordesRecentes.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text(
-            'Recordes dos últimos 14 dias',
-            style: TextStyle(
-              color: AppColors.dim,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              letterSpacing: .3,
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SobreDesenho(
+              child: Text(
+                'Recordes dos últimos 14 dias',
+                style: TextStyle(
+                  color: AppColors.dim,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .3,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1713,7 +1743,7 @@ class _ResumoView extends ConsumerWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.surface,
+                    color: AppColors.cartao,
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(color: AppColors.estrela),
                   ),
@@ -1736,9 +1766,14 @@ class _ResumoView extends ConsumerWidget {
           ),
         ],
         const SizedBox(height: 22),
-        const Text(
-          'Dicas pra você',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+        const Align(
+          alignment: Alignment.centerLeft,
+          child: SobreDesenho(
+            child: Text(
+              'Dicas pra você',
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+            ),
+          ),
         ),
         const SizedBox(height: 10),
         for (final ins in r.insights)
@@ -1761,11 +1796,12 @@ class _PlacarCompacto extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     String? deltaTxt(int d) => d == 0 ? null : (d > 0 ? '+$d' : '−${-d}');
-    Color deltaCor(int d) => d >= 0 ? AppColors.prep : AppColors.danger;
+    Color deltaCor(int d) =>
+        AppColors.legivel(d >= 0 ? AppColors.prep : AppColors.danger);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),
@@ -1854,7 +1890,7 @@ class _FraseTreinador extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: context.accent.withValues(alpha: 0.45)),
       ),
@@ -1922,7 +1958,7 @@ class _Sparkline8 extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),
@@ -2006,7 +2042,7 @@ class _MiniResumoCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
       ),
@@ -2057,7 +2093,7 @@ class _InsightCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: AppColors.cartao,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),

@@ -6,6 +6,7 @@ import '../../services/navegacao.dart';
 import '../../services/tema_repository.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/barra_navegacao.dart';
+import '../../widgets/fundo_tela.dart';
 import '../checkin/checkin_screen.dart';
 import '../home/home_screen.dart';
 import '../progressao/progressao_screen.dart';
@@ -55,11 +56,14 @@ class _RootScreenState extends ConsumerState<RootScreen> {
       body: IndexedStack(
         index: _aba,
         children: [
-          const HomeScreen(),
-          const CheckinScreen(),
-          ProgressaoScreen(
-            key: _progressaoKey,
-            onIrParaAba: (i) => setState(() => _aba = i),
+          const FundoTela(cena: CenaTela.treinos, child: HomeScreen()),
+          const FundoTela(cena: CenaTela.checkin, child: CheckinScreen()),
+          FundoTela(
+            cena: CenaTela.progressao,
+            child: ProgressaoScreen(
+              key: _progressaoKey,
+              onIrParaAba: (i) => setState(() => _aba = i),
+            ),
           ),
         ],
       ),

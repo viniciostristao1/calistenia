@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Tema visual do app. Azul/âmbar = navy escuro (só muda o accent); espresso e
-/// madeira = sistemas neumórficos próprios (espresso escuro, madeira claro).
-/// O usuário escolhe nas configurações.
-enum TemaApp { azul, ambar, espresso, madeira }
+/// Tema visual do app, só dois (escolha do dono, 24/12/2026): Âmbar (escuro, azul-noite
+/// com dourado) e Colheita (claro, creme com laranja). Escolhido nas configurações.
+enum TemaApp { ambar, colheita }
 
 /// Uma paleta completa (tokens de cor de um tema). Fundo, superfícies e sombras
 /// mudam por tema — por isso `AppColors` os expõe como getters que leem a
@@ -42,6 +41,8 @@ abstract final class AppColors {
 
   static Color get bg => _pal.bg;
   static Color get surface => _pal.surface;
+  /// Cartão das telas com desenho no fundo (`FundoTela`): deixa passar um pouco dele.
+  static Color get cartao => surface.withValues(alpha: .9);
   static Color get surface2 => _pal.surface2;
   static Color get line => _pal.line;
   static Color get lineStrong => _pal.lineStrong;
@@ -52,14 +53,16 @@ abstract final class AppColors {
   static Color get neuLo => _pal.neuLo;
   static Brightness get brilho => _pal.brilho;
 
+  /// Letra dos títulos: serifa no Colheita; no Âmbar, a do sistema (nulo).
+  static String? get fonteTitulo =>
+      brilho == Brightness.light ? 'Fraunces' : null;
+
   // ---- accent (marca/ação) e fundo por tema (p/ preview no seletor) ----
   static Color accentDoTema(TemaApp t) => _palDe(t).accent;
   static Color onAccentDoTema(TemaApp t) => _palDe(t).onAccent;
   static Color fundoDoTema(TemaApp t) => _palDe(t).bg;
 
   // Constantes de accent (referência/compat).
-  static const accentAzul = Color(0xFF3B82F6);
-  static const onAccentAzul = Color(0xFFF2F7FF);
   static const accentAmbar = Color(0xFFF5A524);
   static const onAccentAmbar = Color(0xFF231402);
 
@@ -69,6 +72,17 @@ abstract final class AppColors {
   static const rest = Color(0xFF5B9CFF); // descanso (azul claro)
   static const onFase = Color(0xFF06111F); // texto sobre cor de fase clara
   static const danger = Color(0xFFFF6B6B);
+
+  /// A mesma cor, escura o bastante para ser LETRA no tema claro (as cores de fase,
+  /// de estrela e de escudo são claras e somem no branco). No escuro não muda.
+  static Color legivel(Color c) {
+    if (brilho == Brightness.dark) return c;
+    var h = HSLColor.fromColor(c);
+    while (h.lightness > .1 && h.toColor().computeLuminance() > .165) {
+      h = h.withLightness(h.lightness - .02);
+    }
+    return h.toColor();
+  }
 
   /// Amarelo fixo das INSÍGNIAS (estrela) — não muda com o tema (a estrela é
   /// sempre amarela, por definição do usuário).
@@ -95,60 +109,43 @@ abstract final class AppColors {
   static Color corExercicio(int i) =>
       paletaExercicio[i % paletaExercicio.length];
 
-  // ---- as 5 paletas ----
+  // ---- as 2 paletas ----
   static Paleta _palDe(TemaApp t) => switch (t) {
-    TemaApp.azul => _navy(const Color(0xFF3B82F6), const Color(0xFFF2F7FF)),
-    TemaApp.ambar => _navy(accentAmbar, onAccentAmbar),
-    TemaApp.espresso => _espresso,
-    TemaApp.madeira => _madeira,
+    TemaApp.ambar => _ambar,
+    TemaApp.colheita => _colheita,
   };
 
-  /// Navy escuro histórico (azul/âmbar): muda só o accent.
-  static Paleta _navy(Color accent, Color onAccent) => Paleta(
-    bg: const Color(0xFF0A0F1C),
-    surface: const Color(0xFF121A2E),
-    surface2: const Color(0xFF1B2540),
-    line: const Color(0x14FFFFFF),
-    lineStrong: const Color(0x26FFFFFF),
-    text: const Color(0xFFEAF0FB),
-    dim: const Color(0xFF8A96AE),
-    dim2: const Color(0xFF56607A),
-    accent: accent,
-    onAccent: onAccent,
-    neuHi: const Color(0xFF141D33),
-    neuLo: const Color(0xFF05080A),
+  static const Paleta _ambar = Paleta(
+    bg: Color(0xFF0A0F1C),
+    surface: Color(0xFF121A2E),
+    surface2: Color(0xFF1B2540),
+    line: Color(0x14FFFFFF),
+    lineStrong: Color(0x26FFFFFF),
+    text: Color(0xFFEAF0FB),
+    dim: Color(0xFF8A96AE),
+    dim2: Color(0xFF56607A),
+    accent: accentAmbar,
+    onAccent: onAccentAmbar,
+    neuHi: Color(0xFF141D33),
+    neuLo: Color(0xFF05080A),
     brilho: Brightness.dark,
   );
 
-  static const Paleta _espresso = Paleta(
-    bg: Color(0xFF2A2620),
-    surface: Color(0xFF322D26),
-    surface2: Color(0xFF3A342B),
-    line: Color(0x12FFFFFF),
-    lineStrong: Color(0x22FFFFFF),
-    text: Color(0xFFEFE8DC),
-    dim: Color(0xFF9C917E),
-    dim2: Color(0xFF6B6152),
-    accent: Color(0xFFEBA84C),
-    onAccent: Color(0xFF241700),
-    neuHi: Color(0xFF342F27),
-    neuLo: Color(0xFF1B1813),
-    brilho: Brightness.dark,
-  );
-
-  static const Paleta _madeira = Paleta(
-    bg: Color(0xFFD8C7AC),
-    surface: Color(0xFFE0D1B9),
-    surface2: Color(0xFFCBB897),
-    line: Color(0x14000000),
-    lineStrong: Color(0x28000000),
-    text: Color(0xFF382E20),
-    dim: Color(0xFF8A7A60),
-    dim2: Color(0xFFA2916F),
-    accent: Color(0xFFB5652E),
-    onAccent: Color(0xFFFFF3E7),
-    neuHi: Color(0xFFEADCC2),
-    neuLo: Color(0xFFB6A07E),
+  /// Mesmas cores do Colheita dos outros apps. O laranja é mais fechado que o da
+  /// marca (#FA5D00) porque aqui ele também é cor de TEXTO sobre branco.
+  static const Paleta _colheita = Paleta(
+    bg: Color(0xFFFFF8F1),
+    surface: Color(0xFFFFFFFF),
+    surface2: Color(0xFFF3E6D6),
+    line: Color(0xFFEFE3D4),
+    lineStrong: Color(0xFFDCCBB6),
+    text: Color(0xFF1D1E1C),
+    dim: Color(0xFF615F5C),
+    dim2: Color(0xFFA39A8F),
+    accent: Color(0xFFCC4A00),
+    onAccent: Color(0xFFFFFFFF),
+    neuHi: Color(0xFFFFFFFF),
+    neuLo: Color(0xFFE3D6C5),
     brilho: Brightness.light,
   );
 }

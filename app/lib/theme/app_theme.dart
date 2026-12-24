@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
 /// Tema do app (ponto único de verdade visual). Aplica a paleta do [tema]
-/// escolhido — inclusive o brilho (Madeira é claro; os demais, escuros).
+/// escolhido — inclusive o brilho (Colheita é claro; Âmbar, escuro).
 ThemeData buildAppTheme(TemaApp tema) {
   // Define a paleta atual ANTES de ler os tokens (fundo/superfície/sombra).
   AppColors.aplicarTema(tema);
@@ -27,6 +27,7 @@ ThemeData buildAppTheme(TemaApp tema) {
         .apply(bodyColor: AppColors.text, displayColor: AppColors.text)
         .copyWith(
           titleLarge: TextStyle(
+            fontFamily: AppColors.fonteTitulo,
             color: AppColors.text,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.2,
@@ -40,6 +41,7 @@ ThemeData buildAppTheme(TemaApp tema) {
       scrolledUnderElevation: 0,
       centerTitle: false,
       titleTextStyle: TextStyle(
+        fontFamily: AppColors.fonteTitulo,
         color: AppColors.text,
         fontSize: 22,
         fontWeight: FontWeight.w800,

@@ -5,6 +5,9 @@ Ao tomar decisão nova: adicionar aqui no mesmo commit.
 
 | Data | Decisão | Fonte |
 |---|---|---|
+| 2026-12-24 | **Desenho no fundo das abas:** a estrada em Treinos, o farol no Check-in, a escadaria na Progressão. **Nunca no cronômetro**, que já tem as fotos dele | pedido do usuário; `APRENDIZADOS.md` v0.126.0 |
+| 2026-12-24 | **Só dois temas: Âmbar e Colheita** ("são os meus preferidos"); Azul, Expresso e Madeira saíram | pedido do usuário; `APRENDIZADOS.md` v0.126.0 |
+| 2026-12-23 | **Letra do app 5% menor**, menos no cronômetro | pedido do usuário; `APRENDIZADOS.md` v0.125.2 |
 | 2026-12-22 | **Layout "Arrumado" (1 da galeria de 7) com a barra de baixo da "Capa" (2)**: só a aba aberta mostra o nome, em pílula cheia. Da Capa veio o estilo, não a cor | pedido do usuário; `APRENDIZADOS.md` v0.125.0 |
 | 2026-12-21 | **Ponte com o chat só para peso e medidas**, e só quando o dono toca no ⟳ (nada automático). Endereço e chave fora do repo, que é público | pedido do usuário; `ponte/LEIA-ME.md` |
 | 2026-12-20 | **Lembrete de treino desligável por dia**; o horário fica guardado para quando religar | pedido do usuário; `APRENDIZADOS.md` v0.123.0 |

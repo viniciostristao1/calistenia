@@ -3,6 +3,11 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-24 — v0.126.0 (desenhos no fundo e tema Colheita):**
+  - **Desenho motivacional no fundo das três telas:** a estrada em **Treinos**, o farol no **Check-in** e a escadaria na **Progressão**. O cronômetro continua com as fotos dele.
+  - **Só dois temas:** **Âmbar** (como era) e **Colheita** (novo, claro, creme com laranja). Azul e Expresso viram Âmbar; Madeira vira Colheita.
+  - No tema claro, os textos verdes, laranja e azuis ficaram mais escuros, para dar para ler.
+  - Re-testar: as três telas nos dois temas (Configurações → Tema) e a leitura em cima dos desenhos.
 - **2026-12-23 — v0.125.2 (letra menor):** os textos do app ficaram cerca de **5% menores**, e a barra de baixo, o ▶ e as abas encolheram um pouco junto. O **cronômetro** continua do mesmo tamanho. Re-testar: ver se a leitura está boa; dá para ajustar mais um pouco.
 - **2026-12-22 — v0.125.1 (ajustes do layout):** no início, o dia e a data ficam **no centro**; em **Medidas**, há um espaço entre as abas Gráfico/Histórico e o que vem embaixo.
 - **2026-12-22 — v0.125.0 (layout novo):** o layout "Arrumado", com a barra de baixo no estilo da "Capa".

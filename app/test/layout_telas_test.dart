@@ -39,6 +39,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 final _previa = Platform.environment['PREVIA'];
 final _raiz = GlobalKey();
 
+/// `TEMA=colheita` roda (e fotografa) tudo no tema claro.
+final _temaPadrao = Platform.environment['TEMA'] == 'colheita'
+    ? TemaApp.colheita
+    : TemaApp.ambar;
+
 List<Exercicio> _exercicios() => [
   Exercicio(
     id: 'e1',
@@ -88,6 +93,10 @@ Future<void> _fontes() async {
     roboto.addFont(ler('Roboto-$p.ttf'));
   }
   await roboto.load();
+  final serifa = await File('assets/fonts/Fraunces-SemiBold.ttf').readAsBytes();
+  await (FontLoader('Fraunces')
+        ..addFont(Future.value(ByteData.sublistView(serifa))))
+      .load();
   await (FontLoader('MaterialIcons')
         ..addFont(ler('MaterialIcons-Regular.otf')))
       .load();
@@ -98,7 +107,7 @@ Future<void> _fontes() async {
 ThemeData _comRoboto(ThemeData b) => b.copyWith(
   appBarTheme: b.appBarTheme.copyWith(
     titleTextStyle: b.appBarTheme.titleTextStyle?.copyWith(
-      fontFamily: 'Roboto',
+      fontFamily: AppColors.fonteTitulo ?? 'Roboto',
     ),
   ),
 );
@@ -108,7 +117,7 @@ Future<void> _montar(
   Widget tela, {
   Size tamanho = const Size(390, 844),
   double letra = 1,
-  TemaApp tema = TemaApp.ambar,
+  TemaApp? tema,
   Map<String, Object> extra = const {},
 }) async {
   t.view.physicalSize = tamanho * 2;
@@ -161,7 +170,7 @@ Future<void> _montar(
             key: _raiz,
             child: MaterialApp(
               debugShowCheckedModeBanner: false,
-              theme: _comRoboto(buildAppTheme(tema)),
+              theme: _comRoboto(buildAppTheme(tema ?? _temaPadrao)),
               builder: (c, filho) => MediaQuery(
                 data: MediaQuery.of(
                   c,
@@ -283,6 +292,12 @@ void main() {
     await _assentar(t);
     expect(find.textContaining('28 dias'), findsOneWidget);
     await _foto(t, '6b_rating_aberto');
+    for (final (aba, nome) in [('Cards', '6c_cards'), ('Coach', '6d_coach')]) {
+      await t.tap(find.text(aba));
+      await _assentar(t);
+      expect(t.takeException(), isNull, reason: aba);
+      await _foto(t, nome);
+    }
 
     await t.tap(find.byIcon(Icons.calendar_month_outlined));
     await _assentar(t);

@@ -508,9 +508,9 @@ class _DeltaChip extends StatelessWidget {
     final sobe = delta > 0.0001;
     final desce = delta < -0.0001;
     final cor = sobe
-        ? AppColors.prep
+        ? AppColors.legivel(AppColors.prep)
         : desce
-        ? AppColors.danger
+        ? AppColors.legivel(AppColors.danger)
         : AppColors.dim;
     final icone = sobe
         ? Icons.arrow_upward_rounded
@@ -700,9 +700,9 @@ class _MiniMetrica extends StatelessWidget {
     final sobe = delta != null && delta! > 0.0001;
     final desce = delta != null && delta! < -0.0001;
     final cor = sobe
-        ? AppColors.prep
+        ? AppColors.legivel(AppColors.prep)
         : desce
-        ? AppColors.danger
+        ? AppColors.legivel(AppColors.danger)
         : AppColors.dim;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
@@ -877,7 +877,7 @@ class _EditorMedicaoSheetState extends ConsumerState<_EditorMedicaoSheet> {
             onPressed: () => Navigator.pop(context, true),
             child: Text(
               s.apagar,
-              style: const TextStyle(color: AppColors.danger),
+              style: TextStyle(color: AppColors.legivel(AppColors.danger)),
             ),
           ),
         ],
@@ -1137,9 +1137,9 @@ class _GraficoMedidaPainter extends CustomPainter {
       final sobe = valores[i + 1] > valores[i];
       final desce = valores[i + 1] < valores[i];
       final cor = sobe
-          ? AppColors.prep
+          ? AppColors.legivel(AppColors.prep)
           : desce
-          ? AppColors.danger
+          ? AppColors.legivel(AppColors.danger)
           : AppColors.dim;
       final p = Paint()
         ..color = cor
