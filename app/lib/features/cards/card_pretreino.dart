@@ -9,6 +9,7 @@ import '../../services/cards_repository.dart';
 import '../../services/relogio.dart';
 import '../../theme/app_colors.dart';
 import '../../util/cards_catalog.dart';
+import '../../widgets/escala_texto.dart';
 import '../player/player_screen.dart';
 
 String? _ultimoCard; // evita repetir o mesmo card 2× seguidas na sessão
@@ -62,8 +63,14 @@ Future<void> iniciarTreinoComCard(
   if (!context.mounted) return;
   await Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) =>
-          PlayerScreen(titulo: titulo, exercicios: exercicios, treino: treino),
+      // O cronômetro é lido de longe: letra no tamanho cheio.
+      builder: (_) => TamanhoCheio(
+        child: PlayerScreen(
+          titulo: titulo,
+          exercicios: exercicios,
+          treino: treino,
+        ),
+      ),
     ),
   );
   if (context.mounted) ref.invalidate(relogioProvider);

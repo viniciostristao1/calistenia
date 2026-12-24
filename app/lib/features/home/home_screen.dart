@@ -761,7 +761,7 @@ class _BotaoIniciar extends StatelessWidget {
             padding: const EdgeInsets.all(12),
             child: Icon(
               Icons.play_arrow_rounded,
-              size: 34,
+              size: 31,
               color: habilitado ? context.onAccent : AppColors.dim2,
             ),
           ),

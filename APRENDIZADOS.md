@@ -9,6 +9,12 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-23 — v0.125.2: letra do app 5% menor
+
+- **Pedido:** "diminua as fontes, o mínimo possível"; a v0.125.0 tinha subido quase tudo em 1 ponto. Um lugar só: `kEscalaTexto` em `widgets/escala_texto.dart`, aplicado no `builder` do `MaterialApp` (vale para telas, folhas e diálogos) por cima da letra do celular. Ajuste novo = mudar esse número.
+- **Cronômetro fora:** é lido de longe; `TamanhoCheio` em volta do `PlayerScreen` (`card_pretreino.dart`).
+- Barra de baixo 50 → 47, ícones 24 → 22,5, ▶ 34 → 31, barras da Evolução 62 → 58.
+
 ## 2026-12-22 — v0.125.1: dia e data no meio; respiro nas abas de Medidas
 
 - Início: logo virou `leading` e o título usa `centerTitle`, então dia e data ficam no centro da TELA (não do espaço entre logo e menu). `layout_telas_test.dart` confere.

@@ -20,6 +20,7 @@ import 'package:calistenia/theme/app_theme.dart';
 import 'package:calistenia/util/dias.dart';
 import 'package:calistenia/util/exercicio_texto.dart';
 import 'package:calistenia/util/format.dart';
+import 'package:calistenia/widgets/escala_texto.dart';
 import 'package:calistenia/widgets/medidas_bloco.dart';
 import 'package:calistenia/widgets/sub_abas.dart';
 import 'package:flutter/material.dart';
@@ -165,9 +166,9 @@ Future<void> _montar(
                 data: MediaQuery.of(
                   c,
                 ).copyWith(textScaler: TextScaler.linear(letra)),
-                child: filho!,
+                child: TextoReduzido(child: filho!), // como no main.dart
               ),
-              home: tela,
+              home: tela is PlayerScreen ? TamanhoCheio(child: tela) : tela,
             ),
           );
         },

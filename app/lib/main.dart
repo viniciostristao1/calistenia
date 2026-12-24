@@ -15,6 +15,7 @@ import 'services/tema_repository.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 import 'util/messenger.dart';
+import 'widgets/escala_texto.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,6 +63,7 @@ class CalisteniaApp extends ConsumerWidget {
       theme: buildAppTheme(tema),
       // Troca de tema instantânea (sem a animação padrão que dava "delay").
       themeAnimationDuration: Duration.zero,
+      builder: (_, filho) => TextoReduzido(child: filho!),
       home: const RootScreen(),
     );
   }

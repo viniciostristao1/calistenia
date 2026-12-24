@@ -91,8 +91,8 @@ class _ItemNavegacao extends StatelessWidget {
           borderRadius: BorderRadius.circular(99),
           onTap: onTap,
           child: Container(
-            constraints: const BoxConstraints(minHeight: 50),
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            constraints: const BoxConstraints(minHeight: 47),
+            padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(
               color: selecionado ? context.accent : Colors.transparent,
               borderRadius: BorderRadius.circular(99),
@@ -103,11 +103,11 @@ class _ItemNavegacao extends StatelessWidget {
               children: [
                 Icon(
                   selecionado ? destino.iconeSelecionado : destino.icone,
-                  size: 24,
+                  size: 22.5,
                   color: selecionado ? context.onAccent : AppColors.dim,
                 ),
                 if (selecionado) ...[
-                  const SizedBox(width: 9),
+                  const SizedBox(width: 8),
                   Text(
                     destino.rotulo,
                     maxLines: 1,

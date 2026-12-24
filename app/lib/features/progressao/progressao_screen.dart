@@ -882,7 +882,7 @@ class _Barra extends StatelessWidget {
       ? const Color(0xFF8A5A00)
       : const Color(0xFFF4C542);
 
-  static const _alturaMax = 62.0;
+  static const _alturaMax = 58.0;
 
   final int idx;
   final RegistroProgressao registro;
