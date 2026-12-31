@@ -27,8 +27,10 @@ import '../../widgets/fundo_tela.dart';
 import '../../widgets/moedas_badge.dart';
 import '../../widgets/sub_abas.dart';
 import '../cards/revelar_card.dart';
+import '../movimento/coach_passo.dart';
 import '../movimento/corpo_view.dart';
 import '../movimento/efeitos.dart';
+import '../movimento/parede_cards.dart';
 import '../subida/cena_subida.dart';
 import '../subida/subida_view.dart';
 import 'exercicio_progresso_card.dart';
@@ -168,7 +170,9 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
                   VistaProgressao.evolucao =>
                     movimento ? const CorpoView() : _desenvolvimento(),
                   VistaProgressao.rating => _rating(),
-                  VistaProgressao.cards => const _Colecao(),
+                  VistaProgressao.cards =>
+                    movimento ? const ParedeCards() : const _Colecao(),
+                  VistaProgressao.coach when movimento => const CoachPasso(),
                   VistaProgressao.coach => _ResumoView(
                     onVerEvolucao: () => _abrir(VistaProgressao.evolucao),
                     onIrAba: widget.onIrParaAba,

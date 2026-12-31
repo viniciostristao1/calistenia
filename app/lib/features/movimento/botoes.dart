@@ -19,15 +19,20 @@ class BotaoVivo extends StatefulWidget {
     this.rotulo,
     this.altura = 58,
     this.cor,
+    this.letra,
+    this.apagado = false,
   });
 
   final VoidCallback? onTap;
   final Widget child;
 
+  /// Sem cor, mas ainda responde: [onTap] explica o que falta.
+  final bool apagado;
+
   /// Nome para o leitor de tela quando [child] é só um ícone.
   final String? rotulo;
   final double altura;
-  final Color? cor;
+  final Color? cor, letra;
 
   @override
   State<BotaoVivo> createState() => _BotaoVivoState();
@@ -44,7 +49,8 @@ class _BotaoVivoState extends State<BotaoVivo> {
 
   @override
   Widget build(BuildContext context) {
-    final ativo = widget.onTap != null;
+    final ativo = widget.onTap != null && !widget.apagado;
+    final letra = ativo ? (widget.letra ?? context.onAccent) : AppColors.dim2;
     final cor = ativo ? (widget.cor ?? context.accent) : AppColors.surface2;
     final raio = BorderRadius.circular(widget.altura / 2);
     return Semantics(
@@ -88,14 +94,12 @@ class _BotaoVivoState extends State<BotaoVivo> {
                         Center(
                           child: IconTheme(
                             data: IconThemeData(
-                              color: ativo ? context.onAccent : AppColors.dim2,
+                              color: letra,
                               size: widget.altura * .56,
                             ),
                             child: DefaultTextStyle.merge(
                               style: TextStyle(
-                                color: ativo
-                                    ? context.onAccent
-                                    : AppColors.dim2,
+                                color: letra,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -109,6 +113,56 @@ class _BotaoVivoState extends State<BotaoVivo> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Um aviso curto que salta perto do botão ("Segure", "Faltam \$30"). Null = recolhido.
+class Dica extends StatefulWidget {
+  const Dica(this.texto, {super.key});
+
+  final String? texto;
+
+  @override
+  State<Dica> createState() => _DicaState();
+}
+
+class _DicaState extends State<Dica> {
+  /// O último texto: continua escrito enquanto a dica se recolhe.
+  late String _texto = widget.texto ?? '';
+
+  @override
+  void didUpdateWidget(Dica old) {
+    super.didUpdateWidget(old);
+    _texto = widget.texto ?? _texto;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final aberta = widget.texto != null;
+    return IgnorePointer(
+      child: AnimatedScale(
+        scale: aberta ? 1 : 0,
+        duration: const Duration(milliseconds: 220),
+        curve: aberta ? Curves.easeOutBack : Curves.easeIn,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: AppColors.text,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            child: Text(
+              _texto,
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+                color: AppColors.bg,
+              ),
+            ),
           ),
         ),
       ),

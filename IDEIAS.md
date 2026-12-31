@@ -7,11 +7,9 @@ Foram 21 desenhos (1A a 7C). Escolhidos: 1A, 3A, 5A, 6A, 7A, 7B e 7C, num segund
 1B, 1C, 2A a 2C (o cronômetro fica como está "por enquanto"), 3B, 3C, 5B, 5C, 6B e 6C. Os desenhos estão em
 `/root/backups/mockups_calis_2026-12-31/`.
 
-## 🃏 Cards e Coach animados (modo Movimento) — `[À ESPERA DA ESCOLHA]` (2026-12-31)
-Seis desenhos enviados ao dono. Cards: 8A (o baralho gira), 8B (o pacote, que eu indiquei) e 8C (a parede acende). Coach: 9A
-(histórias), 9B (o treinador em cena) e 9C (um degrau por vez, que eu indiquei: já traz as missões do platô, mas pagando
-moedas em vez de card). Os cards aparecem recortados na moldura, sem o canto preto. Material em
-`/root/backups/mockups_calis_2026-12-31/cards_coach/`.
+## 🃏 Cards e Coach animados (modo Movimento) — `[FEITO v0.129.0]` (2026-12-31)
+O dono escolheu 8C (a parede acende) e 9C (um degrau por vez), só no Movimento. Ficaram de fora 8A (o baralho gira), 8B (o
+pacote), 9A (histórias) e 9B (o treinador em cena). Desenhos em `/root/backups/mockups_calis_2026-12-31/cards_coach/`.
 
 ## 🚪 Portas abrem lugares — `[REJEITADA PELO DONO]` (2026-12-31)
 "Portas de lugares não." No modo Movimento não há portas. No Carrossel elas seguem dando um card, embora ele ache que
@@ -19,7 +17,7 @@ moedas em vez de card). Os cards aparecem recortados na moldura, sem o canto pre
 
 ## 🪜 A Subida, 2ª parte — `[APROVADA, A FAZER]` (2026-12-31)
 Segunda metade da proposta aprovada (a 1ª saiu na v0.127.0):
-- **Missões do platô:** quem está firme há semanas num exercício escolhe um jeito de avançar (uma série a mais, descer mais devagar, trocar a variação); missão de 2 semanas; cumpriu, ganha um card; não cumpriu, não perde nada.
+- **Missões do platô:** no Movimento, já feitas pelo Coach (v0.129.0): +1 rep, mais lento ou +1 kg; conseguiu, $5; não conseguiu, não perde nada. Falta decidir se o Carrossel ganha algo parecido.
 - **Força mantida:** reconhecer as semanas no melhor nível ("6 semanas com 12 reps").
 - **"Fez mais reps?"** no fim do treino: Fiz o plano / +1 / +2.
 - **Rating:** pesos novos e etiqueta discreta ("Forma: firme"), sem o número vermelho em destaque.

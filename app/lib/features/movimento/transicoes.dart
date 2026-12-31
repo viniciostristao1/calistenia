@@ -10,6 +10,7 @@ import '../../util/exercicio_texto.dart';
 import '../../util/format.dart';
 import '../../util/musculos.dart';
 import 'boneco.dart';
+import 'card_arte.dart';
 
 /// Onde um widget está na tela (de onde a transição nasce).
 Rect retanguloDe(BuildContext context) {
@@ -318,14 +319,7 @@ class CapaPreparacao extends StatelessWidget {
                             figura: letra,
                             periodo: const Duration(milliseconds: 1500),
                           )
-                        : ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Image.asset(
-                              c.asset,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.medium,
-                            ),
-                          ),
+                        : CardArte(card: c),
                   ),
                 ],
               ),

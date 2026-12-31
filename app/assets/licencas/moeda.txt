@@ -1,0 +1,3 @@
+Desenho da moeda (assets/icon/moeda.png): Noto Emoji, Copyright Google LLC.
+Fonte Noto Color Emoji sob a SIL Open Font License 1.1 (https://openfontlicense.org);
+imagens do projeto Noto Emoji sob a Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0).

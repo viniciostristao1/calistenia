@@ -9,8 +9,8 @@ import '../services/navegacao.dart';
 import '../services/tema_repository.dart';
 import '../theme/app_colors.dart';
 
-/// O desenho da moeda, o mesmo em todas as telas do modo: a moeda do app, que gira, no
-/// Movimento; o emoji no Carrossel. [tamanho] é o da letra ao lado.
+/// A moeda do banco, o mesmo desenho em todas as telas dos dois modos (no Movimento ela
+/// gira). [tamanho] é o da letra ao lado.
 class IconeMoeda extends ConsumerWidget {
   const IconeMoeda({super.key, required this.tamanho});
 
@@ -19,8 +19,15 @@ class IconeMoeda extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) =>
       ref.watch(movimentoProvider)
-      ? Moeda(tamanho: tamanho * 1.3)
-      : Text('🪙', style: TextStyle(fontSize: tamanho));
+      ? Moeda(tamanho: tamanho * 1.25)
+      : ExcludeSemantics(
+          child: Image.asset(
+            Moeda.imagem,
+            width: tamanho * 1.25,
+            height: tamanho * 1.25,
+            filterQuality: FilterQuality.medium,
+          ),
+        );
 }
 
 /// Pílula "🪙 \$N" com o saldo de moedas — mostrada no topo (Home, Check-in,

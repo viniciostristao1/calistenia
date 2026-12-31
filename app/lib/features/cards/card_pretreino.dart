@@ -8,6 +8,7 @@ import '../../models/treino.dart';
 import '../../services/cards_repository.dart';
 import '../../services/home_layout_pref.dart';
 import '../../services/musculos_repository.dart';
+import '../../services/passo_repository.dart';
 import '../../services/relogio.dart';
 import '../../theme/app_colors.dart';
 import '../../util/cards_catalog.dart';
@@ -76,7 +77,16 @@ Future<void> iniciarTreinoComCard(
     }
   }
   if (!context.mounted) return;
-  final rodar = leve && treino != null ? treinoLeve(treino) : treino;
+  // O passo combinado no Coach entra aqui, e só no treino inteiro (no leve, não).
+  final combinado = ref.read(passoCombinadoProvider);
+  final passo = !leve && treino != null && (combinado?.cabeEm(treino) ?? false)
+      ? combinado
+      : null;
+  final rodar = treino == null
+      ? null
+      : leve
+      ? treinoLeve(treino)
+      : passo?.aplicar(treino) ?? treino;
   final exs = rodar?.exercicios ?? exercicios;
   final primeiro = movimento ? exs.firstOrNull : null;
   final cor = leve ? AppColors.prep : context.accent;
@@ -96,6 +106,7 @@ Future<void> iniciarTreinoComCard(
       exercicios: exs,
       treino: rodar,
       leve: leve,
+      passo: passo,
       capa: primeiro == null
           ? null
           : (segundos, comecar) => CapaPreparacao(

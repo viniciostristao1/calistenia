@@ -7,10 +7,13 @@ import 'package:calistenia/services/checkin_repository.dart';
 import 'package:calistenia/services/subida_repository.dart';
 import 'package:calistenia/util/treino_leve.dart';
 import 'package:calistenia/features/movimento/botoes.dart';
+import 'package:calistenia/features/movimento/card_arte.dart';
+import 'package:calistenia/features/movimento/coach_passo.dart';
 import 'package:calistenia/features/movimento/corpo_view.dart';
 import 'package:calistenia/features/movimento/exercicio_tela.dart';
 import 'package:calistenia/features/movimento/fim.dart';
 import 'package:calistenia/features/movimento/inicio.dart';
+import 'package:calistenia/features/movimento/parede_cards.dart';
 import 'package:calistenia/features/movimento/quadro_mes.dart';
 import 'package:calistenia/features/movimento/transicoes.dart';
 import 'package:calistenia/features/player/player_screen.dart';
@@ -23,6 +26,7 @@ import 'package:calistenia/models/registro_progressao.dart';
 import 'package:calistenia/models/treino.dart';
 import 'package:calistenia/services/conclusao_repository.dart';
 import 'package:calistenia/services/medidas_repository.dart';
+import 'package:calistenia/services/passo_repository.dart';
 import 'package:calistenia/services/progressao_repository.dart';
 import 'package:calistenia/services/tema_repository.dart';
 import 'package:calistenia/services/treinos_repository.dart';
@@ -31,6 +35,7 @@ import 'package:calistenia/theme/app_theme.dart';
 import 'package:calistenia/util/dias.dart';
 import 'package:calistenia/util/exercicio_texto.dart';
 import 'package:calistenia/util/format.dart';
+import 'package:calistenia/util/passo.dart';
 import 'package:calistenia/widgets/escala_texto.dart';
 import 'package:calistenia/widgets/medidas_bloco.dart';
 import 'package:calistenia/widgets/sub_abas.dart';
@@ -938,6 +943,235 @@ void main() {
     await t.pump();
     expect(capa, findsNothing);
     expect(t.widget<PlayerScreen>(find.byType(PlayerScreen)).leve, isTrue);
+    expect(t.takeException(), isNull);
+    await _fechar(t);
+  });
+
+  // Cards e Coach do modo Movimento, nos três tamanhos.
+  Future<void> aba(WidgetTester t, String nome) async {
+    await t.tap(find.byIcon(Icons.trending_up_outlined));
+    await _assentar(t);
+    await t.tap(find.text(nome));
+    await _assentar(t);
+  }
+
+  for (final (nome, tam, letra, tema) in [
+    ('385×857', const Size(385, 857), 1.0, TemaApp.ambar),
+    ('385×857 claro', const Size(385, 857), 1.0, TemaApp.colheita),
+    ('360×640 letra 1,3', const Size(360, 640), 1.3, TemaApp.ambar),
+  ]) {
+    final f = 'n_${tam.width.toInt()}_${tema.name}';
+
+    testWidgets('Movimento: a parede de cards ($nome)', (t) async {
+      final meus = ['meta', 'saude', 'constancia', 'forca'];
+      await _montar(
+        t,
+        const RootScreen(),
+        tamanho: tam,
+        letra: letra,
+        tema: tema,
+        extra: {
+          ...movimento(exsMovimento),
+          'moedas_v1': 60,
+          'cards_v1': jsonEncode(meus),
+        },
+      );
+      await aba(t, 'Cards');
+      expect(find.byType(ParedeCards), findsOneWidget);
+      expect(find.byType(CardArte), findsNWidgets(16));
+      expect(t.takeException(), isNull);
+      await _foto(t, '${f}_cards');
+
+      // Um que já é seu vem para perto e volta.
+      await t.tapAt(t.getCenter(find.byType(CardArte).first));
+      await _assentar(t);
+      final perto = find.bySemanticsLabel(RegExp('^Meta. Foco'));
+      expect(perto, findsOneWidget);
+      await _foto(t, '${f}_cards_perto');
+      await t.tap(perto);
+      await _assentar(t);
+      expect(perto, findsNothing);
+
+      // A compra: a luz corre, para, e o card vira.
+      await t.tap(find.text('Novo card'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 60));
+      await t.pump(const Duration(milliseconds: 700));
+      await _foto(t, '${f}_cards_luz');
+      expect(find.byType(CardArte), findsNWidgets(16));
+      final prefs = await SharedPreferences.getInstance();
+      final depois = jsonDecode(prefs.getString('cards_v1')!) as List;
+      expect(depois, hasLength(5), reason: 'já é seu antes da festa');
+      expect(prefs.getInt('moedas_v1'), 10);
+      for (var i = 0; i < 9; i++) {
+        await t.pump(const Duration(milliseconds: 250));
+      }
+      await t.pump(const Duration(milliseconds: 300));
+      await _foto(t, '${f}_cards_vira');
+      await _assentar(t);
+      final aberto = find.bySemanticsLabel(RegExp('Toque para fechar'));
+      expect(aberto, findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'card novo');
+      await _foto(t, '${f}_cards_novo');
+      await t.tap(aberto);
+      await _assentar(t);
+      expect(aberto, findsNothing);
+      // Sem saldo, o botão apagado diz quanto falta.
+      await t.tap(find.text('Novo card'));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text(r'Faltam $40'), findsOneWidget);
+      expect(prefs.getInt('moedas_v1'), 10);
+      await _foto(t, '${f}_cards_falta');
+      await _fechar(t);
+    });
+
+    testWidgets('Movimento: um degrau por vez ($nome)', (t) async {
+      _semPlugins(t);
+      await _montar(
+        t,
+        const RootScreen(),
+        tamanho: tam,
+        letra: letra,
+        tema: tema,
+        extra: movimento(exsMovimento),
+      );
+      await aba(t, 'Coach');
+      expect(find.byType(CoachPasso), findsOneWidget);
+      expect(find.text('1 repetição a mais'), findsOneWidget);
+      expect(find.text('13'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _foto(t, '${f}_coach');
+      // Outra saída e outro exercício.
+      await t.ensureVisible(find.text('mais lento'));
+      await t.tap(find.text('mais lento'));
+      await _assentar(t);
+      expect(find.text('4s'), findsOneWidget);
+      await _foto(t, '${f}_coach_lento');
+      await t.ensureVisible(find.byIcon(Icons.chevron_right_rounded));
+      await t.tap(find.byIcon(Icons.chevron_right_rounded));
+      await _assentar(t);
+      expect(find.text('Elevação lateral'), findsOneWidget);
+      await t.tap(find.byIcon(Icons.chevron_left_rounded));
+      await _assentar(t);
+      // Combina, e o treino de hoje já mostra o passo.
+      await t.ensureVisible(find.text('Tentar hoje'));
+      await t.tap(find.text('Tentar hoje'));
+      await _assentar(t);
+      expect(find.text('Combinado'), findsOneWidget);
+      expect(find.text('Já está no treino de hoje'), findsOneWidget);
+      await _foto(t, '${f}_coach_combinado');
+      await t.tap(find.byIcon(Icons.fitness_center_outlined));
+      await _assentar(t);
+      expect(find.text('3×13  10kg', findRichText: true), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'início com o passo');
+      await _foto(t, '${f}_inicio_passo');
+      // Treina até o fim; o passo começa marcado.
+      await t.ensureVisible(find.byType(BotaoSegurar));
+      final dedo = await t.startGesture(
+        t.getCenter(find.byType(BotaoSegurar)),
+      );
+      await t.pump(const Duration(milliseconds: 16));
+      await t.pump(const Duration(milliseconds: 700));
+      await dedo.up();
+      await _assentar(t);
+      await t.tap(find.byType(CapaPreparacao));
+      await _assentar(t);
+      await terminar(t);
+      expect(find.text('Rosca direta: 13'), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'pergunta');
+      await _foto(t, '${f}_pergunta');
+      await t.ensureVisible(find.text('Sim, completei'));
+      await t.tap(find.text('Sim, completei'));
+      await _assentar(t);
+      final prefs = await SharedPreferences.getInstance();
+      int reps() => Treino.fromJson(
+        (jsonDecode(prefs.getString(chaveTreinos)!) as List).first
+            as Map<String, dynamic>,
+      ).exercicios.first.repeticoes;
+      expect(reps(), 13, reason: 'virou o plano');
+      expect(prefs.getInt('moedas_v1'), greaterThanOrEqualTo(kMoedasPasso));
+      await _assentar(t);
+      await t.ensureVisible(find.byIcon(Icons.check_rounded));
+      await t.tap(find.byIcon(Icons.check_rounded));
+      // Os prêmios do dia (baú) esperam um toque.
+      for (var i = 0; i < 8; i++) {
+        await _assentar(t);
+        if (find.byType(PlayerScreen).evaluate().isEmpty) break;
+        await t.tapAt(tam.center(Offset.zero));
+      }
+      expect(find.byType(PlayerScreen), findsNothing);
+      // De volta ao Coach, o boneco sobe, e o degrau seguinte aparece.
+      await t.tap(find.byIcon(Icons.trending_up_outlined));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 100));
+      expect(find.text('Rosca direta'), findsOneWidget);
+      expect(find.text('13'), findsOneWidget, reason: 'já abre na certa');
+      await t.pump(const Duration(milliseconds: 16));
+      expect(find.text('Você subiu!'), findsOneWidget);
+      await t.pump(const Duration(milliseconds: 500));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pump(const Duration(milliseconds: 620));
+      await _foto(t, '${f}_coach_pulo');
+      await t.pump(const Duration(milliseconds: 500));
+      await _foto(t, '${f}_coach_subiu');
+      await _assentar(t);
+      expect(find.text('Você subiu!'), findsNothing);
+      expect(find.text('14'), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'subiu');
+      await _fechar(t);
+    });
+  }
+
+  testWidgets('Movimento: não deu, o plano fica como era', (t) async {
+    _semPlugins(t);
+    final passo = Passo.de(exsMovimento.first, Saida.rep);
+    await _montar(
+      t,
+      const RootScreen(),
+      tamanho: const Size(385, 857),
+      extra: {
+        ...movimento(exsMovimento, atras: const [1]),
+        chavePasso: jsonEncode({'combinado': passo.toJson()}),
+      },
+    );
+    // No leve o passo não entra.
+    await t.tap(find.byIcon(Icons.eco_rounded));
+    await _assentar(t);
+    expect(t.widget<PlayerScreen>(find.byType(PlayerScreen)).passo, isNull);
+    await t.binding.handlePopRoute();
+    await _assentar(t);
+    expect(find.byType(PlayerScreen), findsNothing);
+
+    final dedo = await t.startGesture(t.getCenter(find.byType(BotaoSegurar)));
+    await t.pump(const Duration(milliseconds: 16));
+    await t.pump(const Duration(milliseconds: 700));
+    await dedo.up();
+    await _assentar(t);
+    expect(
+      t.widget<PlayerScreen>(find.byType(PlayerScreen)).exercicios.first
+          .repeticoes,
+      13,
+    );
+    await t.tap(find.byType(CapaPreparacao));
+    await _assentar(t);
+    await terminar(t);
+    await t.tap(find.text('Rosca direta: 13'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('Rosca direta: 12'), findsOneWidget);
+    await t.tap(find.text('Sim, completei'));
+    await _assentar(t);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('moedas_v1') ?? 0, 0);
+    expect(prefs.getString(chaveTreinos), contains('"repeticoes":12'));
+    expect(prefs.getString(chaveTreinos), isNot(contains('"repeticoes":13')));
+    final rosca = [
+      for (final r in jsonDecode(prefs.getString(chaveProgressao)!) as List)
+        if ((r as Map)['exercicio'] == 'Rosca direta') r['valor'],
+    ];
+    expect(rosca, [8, 10, 12], reason: 'sem recorde do que não foi feito');
+    // Continua combinado: dá para tentar de novo.
+    expect(prefs.getString(chavePasso), contains('"nome":"Rosca direta"'));
     expect(t.takeException(), isNull);
     await _fechar(t);
   });

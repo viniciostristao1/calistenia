@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/subida_repository.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/moedas_badge.dart';
 import '../../util/cards_catalog.dart';
 import '../../util/subida.dart';
 import '../../widgets/fundo_tela.dart';
@@ -327,7 +328,7 @@ class _Aberta extends StatelessWidget {
                   ? ColoredBox(
                       color: AppColors.surface2,
                       child: const Center(
-                        child: Text('🪙', style: TextStyle(fontSize: 24)),
+                        child: IconeMoeda(tamanho: 24),
                       ),
                     )
                   : Image.asset(card.asset, fit: BoxFit.cover, cacheWidth: 220),

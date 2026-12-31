@@ -24,6 +24,7 @@ import '../../services/home_layout_pref.dart';
 import '../../services/insignias_repository.dart';
 import '../../services/lembretes_service.dart';
 import '../../services/moedas_repository.dart';
+import '../../services/passo_repository.dart';
 import '../../services/progressao_repository.dart';
 import '../../services/som_repository.dart';
 import '../../services/subida_repository.dart';
@@ -37,10 +38,12 @@ import '../../util/frases.dart';
 import '../../util/fundos.dart';
 import '../../util/gamificacao.dart';
 import '../../util/insignias.dart';
+import '../../util/passo.dart';
 import '../../util/subida.dart';
 import '../../fx/effects/pop_in.dart';
 import '../../fx/rewards/chest_open2.dart';
 import '../../widgets/moedas_badge.dart';
+import '../movimento/coach_passo.dart';
 import '../movimento/fim.dart';
 import '../movimento/transicoes.dart';
 import '../subida/cartao_bau.dart';
@@ -59,6 +62,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
     required this.exercicios,
     this.treino,
     this.leve = false,
+    this.passo,
     this.capa,
   });
 
@@ -71,6 +75,9 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
   /// Versão leve do treino (`treinoLeve`): vale o dia inteiro, mas não vira recorde.
   final bool leve;
+
+  /// O passo do Coach que já está dentro de [exercicios] e de [treino].
+  final Passo? passo;
 
   /// Modo Movimento: a tela que cobre a primeira preparação. Recebe os segundos que
   /// faltam e a ação de começar já. Null = a preparação aparece no cronômetro.
@@ -96,6 +103,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Future<void> _checkins = Future.value(); // gravações em andamento
 
   // Gamificação (só quando é um treino inteiro e a opção está ligada).
+  bool _passoFeito = true; // conseguiu o passo do Coach? (a pessoa pode desmarcar)
   bool? _respostaCompleto; // null = ainda não respondeu; true/false = respondeu
   List<TipoConquista> _novasConquistas = const []; // conquistas recém-obtidas
   String? _fraseIncompleto; // frase sorteada quando não completou
@@ -482,15 +490,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// "Sim, completei": registra a conclusão, grava recordes automáticos e avalia
   /// novas conquistas.
   Future<void> _marcarCompleto() async {
-    final treino = widget.treino;
+    var treino = widget.treino;
     if (treino == null) return;
+    // O passo do Coach: conseguiu, vira o plano e paga; não deu, vale o plano de antes.
+    var moedasPasso = 0;
+    if (widget.passo case final p?) {
+      if (_passoFeito) {
+        moedasPasso = await ref.read(passoProvider.notifier).vencer(p);
+      } else {
+        treino = p.voltar(treino);
+      }
+    }
     final conc =
         await ref.read(conclusaoProvider.notifier).registrar(treino);
     // Progressão automática: completar = fez o planejado; se as reps do plano
     // superam o recorde, vira recorde novo (sem folha manual).
     final novosRecordes = widget.leve
         ? const <String>[]
-        : await _registrarRecordes();
+        : await _registrarRecordes(treino.exercicios);
     final concs = ref.read(conclusaoProvider).value ?? const [];
     final treinos = ref.read(treinosProvider).value ?? const [];
     final prog = ref.read(progressaoProvider).value ?? const [];
@@ -592,7 +609,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _novosRecordes = novosRecordes;
       _fraseCompleto = fraseCompletoAleatoria();
       _enfileirar(premios);
-      _moedasGanhas = moedasGanhas;
+      _moedasGanhas = moedasGanhas + moedasPasso;
     });
   }
 
@@ -601,7 +618,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   /// Retorna "Nome · N reps" / "Nome · Xkg" dos recordes batidos — só quando já
   /// havia recorde anterior naquela dimensão (o primeiro é linha de base, não
   /// comemoração; um peso saindo de 0 = estabelece a base, sem alarde).
-  Future<List<String>> _registrarRecordes() async {
+  Future<List<String>> _registrarRecordes(List<Exercicio> feitos) async {
     final notifier = ref.read(progressaoProvider.notifier);
     final grupos = agruparPorExercicio(
       ref.read(progressaoProvider).value ?? const [],
@@ -613,7 +630,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     };
     final batidos = <String>[];
     final vistos = <String>{};
-    for (final e in widget.exercicios) {
+    for (final e in feitos) {
       final nome = e.nome.trim();
       final key = nome.toLowerCase();
       if (nome.isEmpty || e.repeticoes < 1 || vistos.contains(key)) continue;
@@ -1204,12 +1221,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   Widget _telaCorpo((Subida, Subida)? subida) => Stack(
     children: [
       FimCorpo(
-        exercicios: _marcados.isEmpty
-            ? widget.exercicios
-            : [
-                for (final (i, e) in widget.exercicios.indexed)
-                  if (_marcados.contains(i)) e,
-              ],
+        exercicios: [
+          for (final (i, e)
+              in (_passoFeito || widget.passo == null || widget.treino == null
+                      ? widget.exercicios
+                      : widget.passo!.voltar(widget.treino!).exercicios)
+                  .indexed)
+            if (_marcados.isEmpty || _marcados.contains(i)) e,
+        ],
         subida: subida,
         degrauVisto: _degrauVisto,
         moedas: _moedasGanhas,
@@ -1416,6 +1435,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         style: TextStyle(color: AppColors.dim),
         textAlign: TextAlign.center,
       ),
+      if (widget.passo case final p?
+          when ref.watch(passoProvider).value?.combinado == p) ...[
+        const SizedBox(height: 22),
+        MarcaPasso(
+          passo: p,
+          feito: _passoFeito,
+          onTap: () => setState(() => _passoFeito = !_passoFeito),
+        ),
+      ],
       const SizedBox(height: 28),
       FilledButton.icon(
         style: FilledButton.styleFrom(
@@ -1613,7 +1641,7 @@ class _MoedasGanhasPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('🪙', style: TextStyle(fontSize: 16)),
+          const IconeMoeda(tamanho: 16),
           const SizedBox(width: 6),
           Text(
             '+\$$valor',

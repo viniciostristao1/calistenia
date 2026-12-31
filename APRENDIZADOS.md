@@ -9,6 +9,17 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-31 — v0.129.0: a parede de cards, um degrau por vez e a moeda de banco
+
+- **Pedido:** 8C e 9C da galeria de Cards e Coach, "apenas para o modo Movimento"; e a moeda "de banco" nos dois modos, sem seta.
+- **Moeda:** `assets/icon/moeda.png` (Noto, licença em `assets/licencas/`), sempre por `IconeMoeda`. Em imagem ela é igual em todo aparelho; o emoji mudava com a fonte.
+- **Parede** (`parede_cards.dart`): a compra grava **antes** da animação; fechar o app no meio não perde nada. `CardArte` recorta cada arte na própria moldura (medidas por programa, sem o canto preto); as sombras são imagens prontas de 56×96, porque desfocar 16 fotos ao vivo pesa.
+- **Passo** (`util/passo.dart` + `passo_repository.dart`, chave local `passo_v1`): um combinado por vez, uma mudança só. Entra no treino em `iniciarTreinoComCard` (nunca no leve) e só muda o plano salvo quando a pessoa diz que conseguiu. Desmarcado no fim, recorde e conclusão usam o plano de antes. Para a Muse é uma edição comum do treino: o contrato não mudou.
+- **Escada:** só valores registrados de verdade, com a mesma carga. Sem registro, o degrau fica apagado e sem número.
+- **Coach do Carrossel:** o resumo da semana e as dicas continuam só lá.
+- **Gotcha:** `late final x = AnimationController(vsync: this)` só nasce no 1º uso. Se a tela fecha sem usar, ele nasce dentro do `dispose` e dá erro. Quem não aparece já no `build` é criado no `initState`.
+- **Gotcha:** depois do treino a ordem dos exercícios muda (o que bateu recorde vai para o fim). A tela abre no passo vencido já no 1º quadro; antes, a escada de outro exercício piscava.
+
 ## 2026-12-31 — v0.128.1: a preparação é a tela de cor
 
 - **Pedido (prints do aparelho):** faltava a hora em que o treino termina; as moedas tinham dois desenhos na mesma tela; a contagem 3-2-1 vinha antes da preparação, ou seja, duas esperas seguidas.

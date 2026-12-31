@@ -128,61 +128,39 @@ class _Fogo extends CustomPainter {
   bool shouldRepaint(_Fogo old) => old.acesa != acesa || old.t != t;
 }
 
-/// A moeda: de vez em quando dá uma volta.
+/// A moeda do app (a do banco), que dá uma volta de vez em quando.
 class Moeda extends StatelessWidget {
   const Moeda({super.key, this.tamanho = 18});
 
   final double tamanho;
 
+  static const imagem = 'assets/icon/moeda.png';
+
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox.square(
-      dimension: tamanho,
-      child: Laco(
-        periodo: const Duration(milliseconds: 4200),
-        parado: 0,
-        builder: (_, t) => CustomPaint(painter: _Ouro(t)),
+    child: Laco(
+      periodo: const Duration(milliseconds: 4200),
+      parado: 0,
+      builder: (_, t) => AnimatedBuilder(
+        animation: t,
+        builder: (_, moeda) => Transform.scale(
+          scaleX: max(
+            .12,
+            cos(
+              Curves.easeInOut.transform(trecho(t.value, 0, .3)) * 2 * pi,
+            ).abs(),
+          ),
+          child: moeda,
+        ),
+        child: Image.asset(
+          imagem,
+          width: tamanho,
+          height: tamanho,
+          filterQuality: FilterQuality.medium,
+        ),
       ),
     ),
   );
-}
-
-class _Ouro extends CustomPainter {
-  _Ouro(this.t) : super(repaint: t);
-
-  final Animation<double> t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width / 2;
-    final volta = Curves.easeInOut.transform(trecho(t.value, 0, .3)) * 2 * pi;
-    canvas
-      ..translate(r, r)
-      ..scale(max(.12, cos(volta).abs()), 1);
-    void disco(double k, Color c) => canvas.drawCircle(
-      Offset(0, k < 1 ? -r * .06 : 0),
-      r * k,
-      Paint()..color = c,
-    );
-    disco(1, const Color(0xFFC97A12));
-    disco(.9, const Color(0xFFF7B733));
-    disco(.66, const Color(0xFFFFD97F));
-    canvas.drawPath(
-      Path()..addPolygon([
-        Offset(0, -r * .5),
-        Offset(r * .36, r * .06),
-        Offset(r * .12, r * .06),
-        Offset(r * .12, r * .36),
-        Offset(-r * .12, r * .36),
-        Offset(-r * .12, r * .06),
-        Offset(-r * .36, r * .06),
-      ], true),
-      Paint()..color = const Color(0xFFC97A12),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Ouro old) => old.t != t;
 }
 
 /// Faíscas que saem de [centro] até [raio] enquanto [t] vai de 0 a 1.

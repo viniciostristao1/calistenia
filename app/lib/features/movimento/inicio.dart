@@ -11,6 +11,7 @@ import '../../services/checkin_repository.dart';
 import '../../services/gamificacao_pref.dart';
 import '../../services/musculos_repository.dart';
 import '../../services/navegacao.dart';
+import '../../services/passo_repository.dart';
 import '../../services/relogio.dart';
 import '../../services/subida_repository.dart';
 import '../../services/tema_repository.dart';
@@ -152,9 +153,15 @@ class _InicioMovimentoState extends ConsumerState<InicioMovimento> {
     ),
   );
 
-  Widget _corpo(Treino? t, List<Treino> doDia) {
-    final exs = t?.exercicios ?? const <Exercicio>[];
+  Widget _corpo(Treino? original, List<Treino> doDia) {
     final hoje = widget.dia == diaDeHoje;
+    // O passo combinado no Coach já aparece aqui; quem o põe no treino é
+    // `iniciarTreinoComCard` (por isso o ▶ e a folha recebem o original).
+    final passo = ref.watch(passoCombinadoProvider);
+    final t = original == null || passo == null
+        ? original
+        : passo.aplicar(original);
+    final exs = t?.exercicios ?? const <Exercicio>[];
     final feitos = {
       if (hoje)
         for (final c in ref.watch(checkinProvider).value ?? const <CheckIn>[])
@@ -217,10 +224,15 @@ class _InicioMovimentoState extends ConsumerState<InicioMovimento> {
                       exercicios: exs,
                       trabalhos: trabalhos,
                       feitos: feitos,
+                      noPasso: {
+                        if (passo != null)
+                          for (final (i, e) in original!.exercicios.indexed)
+                            if (passo.serve(e)) i,
+                      },
                       tempo: tempo,
                     ),
                   ),
-                  _acoes(t!, hoje),
+                  _acoes(original!, t!.duracaoTotalSeg, hoje),
                 ],
               ],
             ),
@@ -230,7 +242,7 @@ class _InicioMovimentoState extends ConsumerState<InicioMovimento> {
     );
   }
 
-  Widget _acoes(Treino t, bool hoje) => SizedBox(
+  Widget _acoes(Treino t, int duracaoSeg, bool hoje) => SizedBox(
     height: 126,
     child: Row(
       children: [
@@ -252,36 +264,7 @@ class _InicioMovimentoState extends ConsumerState<InicioMovimento> {
               onPronto: (de) => _comecar(t, de),
               onCurto: _mostrarDica,
             ),
-            Positioned(
-              top: -14,
-              child: IgnorePointer(
-                child: AnimatedScale(
-                  scale: _dica ? 1 : 0,
-                  duration: const Duration(milliseconds: 220),
-                  curve: _dica ? Curves.easeOutBack : Curves.easeIn,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.text,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 7,
-                      ),
-                      child: Text(
-                        'Segure',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.bg,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            Positioned(top: -14, child: Dica(_dica ? 'Segure' : null)),
           ],
         ),
         Expanded(
@@ -289,7 +272,7 @@ class _InicioMovimentoState extends ConsumerState<InicioMovimento> {
             padding: const EdgeInsets.only(right: 12),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: _Tempo(duracaoSeg: t.duracaoTotalSeg, hoje: hoje),
+              child: _Tempo(duracaoSeg: duracaoSeg, hoje: hoje),
             ),
           ),
         ),
@@ -390,12 +373,16 @@ class _Cartoes extends StatelessWidget {
     required this.exercicios,
     required this.trabalhos,
     required this.feitos,
+    required this.noPasso,
     required this.tempo,
   });
 
   final List<Exercicio> exercicios;
   final List<Trabalho> trabalhos;
   final Set<String> feitos;
+
+  /// Os que estão com um passo combinado no Coach.
+  final Set<int> noPasso;
   final Animation<double> tempo;
 
   @override
@@ -405,6 +392,7 @@ class _Cartoes extends StatelessWidget {
       exercicio: exercicios[i],
       trabalho: trabalhos[i],
       feito: feitos.contains(chaveNome(exercicios[i].nome)),
+      passo: noPasso.contains(i),
       indice: i,
       total: n,
       tempo: tempo,
@@ -445,6 +433,7 @@ class _Cartao extends StatelessWidget {
     required this.exercicio,
     required this.trabalho,
     required this.feito,
+    required this.passo,
     required this.indice,
     required this.total,
     required this.tempo,
@@ -452,7 +441,7 @@ class _Cartao extends StatelessWidget {
 
   final Exercicio exercicio;
   final Trabalho trabalho;
-  final bool feito;
+  final bool feito, passo;
   final int indice, total;
   final Animation<double> tempo;
 
@@ -462,7 +451,9 @@ class _Cartao extends StatelessWidget {
     final cor = AppColors.corExercicio(e.corIndex);
     return Semantics(
       button: true,
-      label: '${e.nome}, ${placarExercicio(e)}${feito ? ', feito hoje' : ''}',
+      label:
+          '${e.nome}, ${placarExercicio(e)}${feito ? ', feito hoje' : ''}'
+          '${passo ? ', um degrau a mais' : ''}',
       excludeSemantics: true,
       child: GestureDetector(
         onTap: () => abrirExercicio(context, e.nome),
@@ -526,6 +517,8 @@ class _Cartao extends StatelessWidget {
                   ],
                 ),
               ),
+              if (passo)
+                const Positioned(left: 8, top: 8, child: Moeda(tamanho: 20)),
               if (feito)
                 Positioned(
                   right: 7,
