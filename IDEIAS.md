@@ -2,11 +2,17 @@
 
 Fila pós-MVP. Melhorar aos poucos, guiado pelo uso real. Cada item com status.
 
-## 🚪 Repensar as portas — `[À ESPERA DO DONO]` (2026-12-31)
-Ele: "As portas facilitam demais. Já há as moedas para a pessoa comprar". Proposta: a porta deixa de dar card e passa a
-abrir um **lugar novo** (outra paisagem na Subida, que fica guardada e pode ser escolhida como fundo). Dias abrem lugares;
-moedas compram cards. O card que já saiu de uma porta continua dele. Reservas: porta a cada 100 degraus, ou porta que dá
-metade de um card em moedas. Mesma regra para as missões do platô (abaixo): pagar em moedas, não em card.
+## 🎨 Telas novas com movimento — `[À ESPERA DA ESCOLHA DO DONO]` (2026-12-31)
+Pedido: poucas palavras, mais ícone e imagem, mostrar o que o treino movimenta e o que evolui, e animação em botões e
+transições. Foram 7 partes com 3 ideias animadas cada (1A a 7C): início, exercício, fim, portas, evolução, hábito e botões.
+**Nada entra no app antes de ele escolher.** Os desenhos são código (função do tempo, fácil de levar para `CustomPainter`) em
+`/root/backups/mockups_calis_2026-12-31/`; os músculos vêm do `react-native-body-highlighter` (MIT: levar a licença junto).
+Base: recompensa na hora e ligada à conquista, prazer durante o exercício, curiosidade; nunca medo de perder.
+
+## 🚪 Portas abrem lugares — `[APROVADA, FALTA ESCOLHER O DESENHO]` (2026-12-31)
+Ele: "As portas facilitam demais. Já há as moedas para a pessoa comprar". A porta deixa de dar card e passa a abrir um
+**lugar novo** (outra paisagem, que fica guardada e pode virar fundo). Dias abrem lugares; moedas compram cards. O card que já
+saiu de uma porta continua dele. As missões do platô (abaixo) também pagam em moedas. Desenho: 4A, 4B ou 4C.
 
 ## 🪜 A Subida, 2ª parte — `[APROVADA, A FAZER]` (2026-12-31)
 Segunda metade da proposta aprovada (a 1ª saiu na v0.127.0):
