@@ -9,6 +9,11 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-31 — v0.127.1: menos texto na Subida, no treino leve e no Coach
+
+- **Pedido (prints do aparelho):** "111 desde agosto de 2026" no lugar das duas linhas; tirar a frase embaixo do "Hoje vou de leve" e o "Calculado no seu aparelho…" do Coach. **Regra:** botão e número que já se explicam não levam legenda.
+- **Portas:** o dono achou que facilitam demais (as moedas já compram cards). Conta de quem pratica todo dia, em 25 dias: $80 da chama + $50 dos baús = 2,6 cards, e a porta dava mais 1 de graça. Proposta à espera da resposta dele em `IDEIAS.md`; até lá a regra não mudou.
+
 ## 2026-12-31 — v0.127.0: a Subida (degraus, baús, portas), treino leve, folgas e volta
 
 - **Pedido:** o app precisa dar prazer ao longo do tempo, com prêmio e sem cobrança. No platô a nota só cai, e quem treina 5× por semana sem recorde novo tira no máximo 600 de 1000. O dono aprovou a proposta "A subida" (5 telas) em duas versões; a 2ª está em `IDEIAS.md`.

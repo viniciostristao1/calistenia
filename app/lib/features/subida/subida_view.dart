@@ -96,23 +96,13 @@ class SubidaView extends ConsumerWidget {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        s.degraus == 0
+                        d == null
                             ? 'O primeiro degrau é hoje'
-                            : '${s.degraus == 1 ? 'degrau' : 'degraus'}, '
-                                  'um por dia praticado',
+                            : 'desde ${_meses[d.month - 1]} de ${d.year}',
                         style: const TextStyle(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
                         ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        d == null
-                            ? 'Treino completo ou leve, tanto faz.'
-                            : 'Desde ${d.day} de ${_meses[d.month - 1]}'
-                                  '${d.year == DateTime.now().year ? '' : ' de ${d.year}'}. '
-                                  'Só sobe.',
-                        style: TextStyle(fontSize: 14.5, color: AppColors.dim),
                       ),
                     ],
                   ),

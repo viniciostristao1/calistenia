@@ -3,6 +3,7 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-31 — v0.127.1 (menos texto):** na **Subida**, embaixo do número fica só "desde agosto de 2026". Saíram a frase debaixo do botão **"Hoje vou de leve"** e a que vinha embaixo de "Resumo da semana", no **Coach**. Re-testar: as três telas.
 - **2026-12-31 — v0.127.0 (a Subida):**
   - **Cada dia praticado é um degrau, e nenhum se perde.** Os treinos antigos já contam. Está em **Progressão → Subida**, com você na escada.
   - **Baú a cada 5 degraus** (moedas) e **porta a cada 25** (um card novo). As portas que você já passou estão lá, esperando para abrir.

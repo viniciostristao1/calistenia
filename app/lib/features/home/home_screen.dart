@@ -996,10 +996,6 @@ class _BotaoLeve extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gamiOn = ref.watch(gamificacaoProvider).value ?? true;
-    final serie = treino.exercicios.any((e) => e.series > 1)
-        ? '1 série de cada.'
-        : 'Metade das repetições.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1027,12 +1023,6 @@ class _BotaoLeve extends ConsumerWidget {
             '${fmtMinutos(treinoLeve(treino).duracaoTotalSeg)}',
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          gamiOn ? '$serie Vale o degrau do mesmo jeito.' : serie,
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 12.5, color: AppColors.dim),
         ),
         const SizedBox(height: 10),
       ],

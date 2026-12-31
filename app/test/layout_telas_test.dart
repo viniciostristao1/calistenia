@@ -488,6 +488,7 @@ void main() {
         extra: feitos([for (var k = 1; k <= 68; k++) k]),
       );
       expect(find.textContaining('Hoje vou de leve'), findsOneWidget);
+      expect(find.textContaining('série de cada'), findsNothing);
       if (letra == 1) {
         await t.drag(find.text('Paralelas'), const Offset(0, -300));
         await t.pump(const Duration(seconds: 1));
@@ -500,6 +501,10 @@ void main() {
       await t.tap(find.byIcon(Icons.trending_up_outlined));
       await _assentar(t);
       expect(find.text('68'), findsOneWidget);
+      expect(
+        find.textContaining(RegExp(r'^desde [^ ]+ de 20\d\d$')),
+        findsOneWidget,
+      );
       // Em tela baixa a etiqueta sai da frente das abas.
       expect(
         find.text('Porta 3 · faltam 7'),

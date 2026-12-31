@@ -2,6 +2,12 @@
 
 Fila pós-MVP. Melhorar aos poucos, guiado pelo uso real. Cada item com status.
 
+## 🚪 Repensar as portas — `[À ESPERA DO DONO]` (2026-12-31)
+Ele: "As portas facilitam demais. Já há as moedas para a pessoa comprar". Proposta: a porta deixa de dar card e passa a
+abrir um **lugar novo** (outra paisagem na Subida, que fica guardada e pode ser escolhida como fundo). Dias abrem lugares;
+moedas compram cards. O card que já saiu de uma porta continua dele. Reservas: porta a cada 100 degraus, ou porta que dá
+metade de um card em moedas. Mesma regra para as missões do platô (abaixo): pagar em moedas, não em card.
+
 ## 🪜 A Subida, 2ª parte — `[APROVADA, A FAZER]` (2026-12-31)
 Segunda metade da proposta aprovada (a 1ª saiu na v0.127.0):
 - **Missões do platô:** quem está firme há semanas num exercício escolhe um jeito de avançar (uma série a mais, descer mais devagar, trocar a variação); missão de 2 semanas; cumpriu, ganha um card; não cumpriu, não perde nada.

@@ -1505,20 +1505,10 @@ class _ResumoView extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        SobreDesenho(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Resumo da semana',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Calculado no seu aparelho, a partir dos seus treinos.',
-                style: TextStyle(color: AppColors.dim, fontSize: 12.5),
-              ),
-            ],
+        const SobreDesenho(
+          child: Text(
+            'Resumo da semana',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
         ),
         const SizedBox(height: 14),
