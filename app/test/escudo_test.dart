@@ -68,20 +68,29 @@ void main() {
       expect(sequenciaIninterrupta(c, [_t7()], hoje: hoje), 15);
     });
 
-    test('uma falha quebra a corrente; o escudo a restaura', () {
-      // Falta no dia -5 (k=5): a corrente para em 5.
-      final c = _completos(hoje, 15, pular: {5});
+    // Na semana de 8 a 14/06 (k=7 a k=1) faltam 3 dias: 2 são folga, o -5 apaga.
+    test('a 3ª falta da semana quebra a corrente; o escudo a restaura', () {
+      final c = _completos(hoje, 15, pular: {5, 6, 7});
       expect(sequenciaIninterrupta(c, [_t7()], hoje: hoje), 5);
-      // Cobrindo o dia -5 com um escudo, a corrente volta a 15.
+      // Cobrindo o dia -5 com um escudo, a corrente volta: 12 treinos + o coberto.
       final coberto = {hoje.subtract(const Duration(days: 5))};
       expect(
         sequenciaIninterrupta(c, [_t7()], hoje: hoje, diasEscudo: coberto),
-        15,
+        13,
       );
     });
 
     test('ultimaFaltaCobrivel aponta a quebra; some ao cobrir', () {
-      final c = _completos(hoje, 15, pular: {5});
+      // Só folga: nada a cobrir.
+      expect(
+        ultimaFaltaCobrivel(
+          _completos(hoje, 15, pular: {5, 6}),
+          [_t7()],
+          hoje: hoje,
+        ),
+        isNull,
+      );
+      final c = _completos(hoje, 15, pular: {5, 6, 7});
       // Hoje (k=0) está completo aqui, então a cobrível é a falta passada.
       final falta = ultimaFaltaCobrivel(c, [_t7()], hoje: hoje);
       expect(falta, hoje.subtract(const Duration(days: 5)));
@@ -95,7 +104,7 @@ void main() {
 
     test('hoje pendente tem prioridade sobre falta passada', () {
       // Hoje pendente + falta no dia -5: cobre hoje primeiro.
-      final c = _completos(hoje, 15, pular: {0, 5});
+      final c = _completos(hoje, 15, pular: {0, 5, 6, 7});
       expect(ultimaFaltaCobrivel(c, [_t7()], hoje: hoje), hoje);
       // Cobrindo hoje, a falta passada volta a ser a cobrível.
       final cobertoHoje = {hoje};

@@ -100,7 +100,7 @@ void main() {
     expect(res.completos, 3);
   });
 
-  test('risco de hoje: dia agendado, não concluído, com chama → dica', () {
+  test('treino de hoje pendente, com chama → convite, com as folgas', () {
     final cc = [c(d(1)), c(d(2))]; // ontem e anteontem completos; HOJE não
     final ck = [d(1), d(2)];
     final res = montarResumo(
@@ -113,12 +113,14 @@ void main() {
       hoje: hoje,
     );
     expect(res.sequencia, 2);
-    final risco = res.insights.first;
-    expect(risco.titulo.toLowerCase().contains('risco'), isTrue);
-    expect(risco.acao, InsightAcao.treinos);
+    final convite = res.insights.first;
+    expect(convite.titulo, 'Hoje tem treino');
+    expect(convite.texto, contains('2 folgas'));
+    expect(convite.texto, contains('leve'));
+    expect(convite.acao, InsightAcao.treinos);
   });
 
-  test('sem risco quando o treino de hoje já foi concluído', () {
+  test('sem convite quando o treino de hoje já foi concluído', () {
     final res = montarResumo(
       concs,
       [
@@ -129,14 +131,16 @@ void main() {
       hoje: hoje,
     );
     expect(
-      res.insights.any((i) => i.titulo.toLowerCase().contains('risco')),
+      res.insights.any((i) => i.titulo == 'Hoje tem treino'),
       isFalse,
     );
   });
 
-  test('risco com escudo guardado menciona a reserva', () {
-    final cc = [c(d(1)), c(d(2))]; // hoje não concluído, chama de 2
-    final ck = [d(1), d(2)];
+  test('folgas usadas e escudo guardado: menciona a reserva', () {
+    // Sábado: seg, ter e sex feitos; qua e qui foram as folgas da semana.
+    final sabado = DateTime(2026, 6, 20);
+    final ck = [for (final dia in [15, 16, 19]) DateTime(2026, 6, dia)];
+    final cc = [for (final x in ck) c(x)];
     final res = montarResumo(
       cc,
       [
@@ -144,7 +148,7 @@ void main() {
       ],
       const [],
       ck,
-      hoje: hoje,
+      hoje: sabado,
       temEscudoReserva: true,
     );
     expect(res.insights.first.texto.contains('escudo de reserva'), isTrue);
@@ -267,5 +271,29 @@ void main() {
       _t(['flexao']),
     ], prog, checkins, hoje: hoje);
     expect(res.recordesRecentes.any((s) => s.contains('flexao')), isTrue);
+  });
+
+  test('dia da semana no gênero certo: os domingos, as segundas', () {
+    String frase(int fraco) {
+      // 5 semanas treinando todo dia, menos o dia [fraco] da semana.
+      final cs = [
+        for (var k = 1; k <= 35; k++)
+          if (d(k).weekday - 1 != fraco) c(d(k)),
+      ];
+      final r = montarResumo(
+        cs,
+        [
+          _t(['flexao']),
+        ],
+        const [],
+        cs.map((e) => e.data).toList(),
+        hoje: hoje,
+      );
+      return r.frase;
+    }
+
+    expect(frase(6), contains('Ponto a cuidar: os domingos.'));
+    expect(frase(5), contains('os sábados'));
+    expect(frase(0), contains('as segundas'));
   });
 }

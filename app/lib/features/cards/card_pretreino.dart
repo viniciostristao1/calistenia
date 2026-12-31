@@ -9,6 +9,7 @@ import '../../services/cards_repository.dart';
 import '../../services/relogio.dart';
 import '../../theme/app_colors.dart';
 import '../../util/cards_catalog.dart';
+import '../../util/treino_leve.dart';
 import '../../widgets/escala_texto.dart';
 import '../player/player_screen.dart';
 
@@ -29,13 +30,14 @@ String? _sortearCard(List<String> possuidos) {
 
 /// Inicia um treino, mostrando ANTES um card motivacional (se for treino inteiro,
 /// o toggle estiver ligado e o usuário possuir cards). Depois abre o player e,
-/// ao voltar, reemite o relógio da home.
+/// ao voltar, reemite o relógio da home. Com [leve], roda [treinoLeve] do [treino].
 Future<void> iniciarTreinoComCard(
   BuildContext context,
   WidgetRef ref, {
   required String titulo,
   required List<Exercicio> exercicios,
   Treino? treino,
+  bool leve = false,
 }) async {
   if (treino != null) {
     // IMPORTANTE: await no `.future` (não `.value`). O `cardsProvider` é um
@@ -61,14 +63,16 @@ Future<void> iniciarTreinoComCard(
     }
   }
   if (!context.mounted) return;
+  final rodar = leve && treino != null ? treinoLeve(treino) : treino;
   await Navigator.of(context).push(
     MaterialPageRoute(
       // O cronômetro é lido de longe: letra no tamanho cheio.
       builder: (_) => TamanhoCheio(
         child: PlayerScreen(
-          titulo: titulo,
-          exercicios: exercicios,
-          treino: treino,
+          titulo: leve ? '$titulo · leve' : titulo,
+          exercicios: rodar?.exercicios ?? exercicios,
+          treino: rodar,
+          leve: leve,
         ),
       ),
     ),

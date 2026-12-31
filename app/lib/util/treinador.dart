@@ -112,6 +112,9 @@ const _diasSingular = [
   'domingo',
 ];
 
+/// Artigo do dia no plural: "as segundas", "os domingos".
+String _os(int wd) => wd >= 5 ? 'os' : 'as';
+
 /// Nome da conquista por nível-alvo (os tiers de [tiersPremios]).
 String _nomeTier(int tier) => switch (tier) {
   4 => 'Medalha de Prata',
@@ -165,20 +168,15 @@ ResumoSemana montarResumo(
       if (naSemana(d, inicioSemana)) _d(d),
   }.length;
 
-  final sequencia = sequenciaIninterrupta(
+  final corrente = calcularCorrente(
     concs,
     treinos,
     hoje: hj,
     diasValidos: diasValidos,
     diasEscudo: diasEscudo,
   );
-  final recorde = sequenciaRecorde(
-    concs,
-    treinos,
-    hoje: hj,
-    diasValidos: diasValidos,
-    diasEscudo: diasEscudo,
-  );
+  final sequencia = corrente.atual;
+  final recorde = corrente.recorde;
 
   final agendados = diasAgendados(treinos);
 
@@ -238,26 +236,29 @@ ResumoSemana montarResumo(
     }
   }
 
-  // ─── insights (prioridade: risco de hoje → platô → meta → falha → reforço) ───
+  // ─── insights (prioridade: treino de hoje → platô → meta → falha → reforço) ───
   final candidatos = <Insight>[];
 
-  // RISCO DE HOJE (a mais urgente/"agêntica"): hoje é dia agendado, ainda não
-  // concluído, e há uma chama a perder.
+  // TREINO DE HOJE (a mais urgente): hoje é dia agendado, ainda não concluído, e há
+  // uma chama acesa. Convite, não cobrança; as folgas da semana entram na conta.
   final hojeWd = hj.weekday - 1;
   final hojeCompleto =
       diasEscudo.map(_d).contains(hj) ||
       concs.any((c) => _d(c.data) == hj && c.completo);
   if (agendados.contains(hojeWd) && !hojeCompleto && sequencia > 0) {
     final seqTxt = sequencia == 1 ? '1 dia' : '$sequencia dias';
+    final livres = folgasLivres(corrente, hoje: hj);
     candidatos.add(
       Insight(
-        '⚠️',
-        'Sua chama está em risco',
-        temEscudoReserva
-            ? 'Você tem treino hoje e a sequência de $seqTxt zera se faltar. '
-                  'Bora treinar — e você ainda tem um 🛡️ escudo de reserva se faltar.'
-            : 'Você tem treino hoje e a sequência de $seqTxt zera se faltar. '
-                  'Bora manter a chama acesa!',
+        '🔥',
+        'Hoje tem treino',
+        livres > 0
+            ? 'Sua chama está em $seqTxt. Se a energia estiver baixa, o treino leve '
+                  'também soma; e você ainda tem '
+                  '${livres == 1 ? '1 folga' : '$livres folgas'} nesta semana.'
+            : 'Sua chama está em $seqTxt e as folgas da semana já foram. Um treino '
+                  'leve já segura'
+                  '${temEscudoReserva ? ', e você ainda tem um 🛡️ escudo de reserva.' : '.'}',
         acao: InsightAcao.treinos,
         acaoLabel: 'Treinar agora',
       ),
@@ -382,9 +383,9 @@ ResumoSemana montarResumo(
     candidatos.add(
       Insight(
         '🗓️',
-        'Seu ponto fraco são as ${_diasPlural[piorWd]}',
-        'Você falhou ${falhasWd[piorWd]}x nas ${_diasPlural[piorWd]} no último '
-            'mês. Até um treino curto nesse dia mantém a sua sequência.',
+        'Um plano para ${_os(piorWd)} ${_diasPlural[piorWd]}',
+        '${falhasWd[piorWd]} ficaram sem treino no último mês. Nesse dia, o treino '
+            'leve resolve: 1 série de cada, e o degrau é seu.',
         acao: InsightAcao.treinos,
         acaoLabel: 'Ver treinos',
       ),
@@ -408,7 +409,7 @@ ResumoSemana montarResumo(
       Insight(
         '💪',
         'Seu dia mais forte é ${_diasSingular[melhorWd]}',
-        'Você concluiu 100% das ${_diasPlural[melhorWd]} no último mês. Mandou bem!',
+        'Você concluiu 100% d${_os(melhorWd)} ${_diasPlural[melhorWd]} no último mês. Mandou bem!',
       ),
     );
   }
@@ -595,7 +596,7 @@ String _montarFrase({
     b.write('Novo recorde recente em $nome. ');
   }
   if (piorWd >= 0) {
-    b.write('Ponto a cuidar: as ${_diasPlural[piorWd]}.');
+    b.write('Ponto a cuidar: ${_os(piorWd)} ${_diasPlural[piorWd]}.');
   } else if (melhorWd >= 0) {
     b.write('Seu dia mais forte é ${_diasSingular[melhorWd]} — mandou bem.');
   }

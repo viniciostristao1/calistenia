@@ -1,15 +1,24 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../services/gamificacao_pref.dart';
 import '../../services/idioma_repository.dart';
 import '../../services/navegacao.dart';
+import '../../services/subida_repository.dart';
 import '../../services/tema_repository.dart';
+import '../../services/treinos_repository.dart';
 import '../../l10n/strings.dart';
+import '../../util/dias.dart';
+import '../../util/subida.dart';
 import '../../widgets/barra_navegacao.dart';
 import '../../widgets/fundo_tela.dart';
+import '../cards/card_pretreino.dart';
 import '../checkin/checkin_screen.dart';
 import '../home/home_screen.dart';
 import '../progressao/progressao_screen.dart';
+import '../subida/volta_screen.dart';
 
 /// Casca do app com a barra de abas embaixo: Treinos e Progressão.
 class RootScreen extends ConsumerStatefulWidget {
@@ -27,6 +36,37 @@ class _RootScreenState extends ConsumerState<RootScreen> {
   void initState() {
     super.initState();
     abaSolicitada.addListener(_irParaAbaSolicitada);
+    ref.listenManual(subidaProvider, fireImmediately: true, (_, s) {
+      if (s != null && s.volta) unawaited(_boasVindas(s));
+    });
+  }
+
+  /// Quem ficou 2 dias ou mais parado é recebido com a tela de volta, uma vez no dia
+  /// (nunca por cima do cronômetro ou de outra tela).
+  Future<void> _boasVindas(Subida s) async {
+    final gamiOn = await ref.read(gamificacaoProvider.future);
+    final treinos = await ref.read(treinosProvider.future);
+    if (!gamiOn || !mounted) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    if (!await primeiraVezNoDia(chaveVoltaVista) || !mounted) return;
+    final treino = treinos
+        .where((t) => t.dias.contains(diaDeHoje) && t.exercicios.isNotEmpty)
+        .firstOrNull;
+    final escolha = await Navigator.of(context).push<EscolhaVolta>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => VoltaScreen(subida: s, treino: treino),
+      ),
+    );
+    if (escolha == null || treino == null || !mounted) return;
+    await iniciarTreinoComCard(
+      context,
+      ref,
+      titulo: treino.nome,
+      exercicios: treino.exercicios,
+      treino: treino,
+      leve: escolha == EscolhaVolta.leve,
+    );
   }
 
   @override
@@ -58,12 +98,9 @@ class _RootScreenState extends ConsumerState<RootScreen> {
         children: [
           const FundoTela(cena: CenaTela.treinos, child: HomeScreen()),
           const FundoTela(cena: CenaTela.checkin, child: CheckinScreen()),
-          FundoTela(
-            cena: CenaTela.progressao,
-            child: ProgressaoScreen(
-              key: _progressaoKey,
-              onIrParaAba: (i) => setState(() => _aba = i),
-            ),
+          ProgressaoScreen(
+            key: _progressaoKey,
+            onIrParaAba: (i) => setState(() => _aba = i),
           ),
         ],
       ),

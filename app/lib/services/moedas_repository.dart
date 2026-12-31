@@ -7,7 +7,8 @@ const _chaveMoedas = 'moedas_v1';
 const _chaveCred = 'moedas_cred_streak_v1'; // até qual streak já pagou
 
 /// **Economia de moedas** ($): acumulam (diferente do Rating, que estabiliza).
-/// Ganha +[kMoedasPorMarco] a cada [kMarcoDias] dias de SEQUÊNCIA consecutiva.
+/// Ganha +[kMoedasPorMarco] a cada [kMarcoDias] dias de SEQUÊNCIA consecutiva, e nos
+/// baús da Subida (`subida_repository.dart`).
 /// Gasta [kCustoCard] por card (compra surpresa). Local (não sincroniza — como
 /// som/tema; a conquista some se trocar de aparelho, mas é só a carteira).
 final moedasProvider = AsyncNotifierProvider<MoedasNotifier, int>(
@@ -43,6 +44,14 @@ class MoedasNotifier extends AsyncNotifier<int> {
       state = AsyncData(novo);
     }
     return ganho;
+  }
+
+  /// Soma [valor] à carteira (baús e portas da Subida).
+  Future<void> ganhar(int valor) async {
+    final novo = await future + valor;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_chaveMoedas, novo);
+    state = AsyncData(novo);
   }
 
   /// Gasta [valor] se houver saldo. Retorna `true` se gastou.

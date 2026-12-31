@@ -5,6 +5,7 @@ Ao tomar decisão nova: adicionar aqui no mesmo commit.
 
 | Data | Decisão | Fonte |
 |---|---|---|
+| 2026-12-31 | **A Subida:** 1 degrau por dia praticado (completo ou leve), no máximo 1 por dia, e nenhum se perde; volta de 2+ dias parado vale 2; baú a cada 5, porta a cada 25, sem último prêmio; **2 folgas por semana** não apagam a chama; leve = 1 série de cada. Incentivo, nunca cobrança. Medalhas, estrelas, escudo, moedas e cards continuam | proposta em 5 telas aprovada pelo usuário; `APRENDIZADOS.md` v0.127.0 |
 | 2026-12-24 | **Desenho no fundo das abas:** a estrada em Treinos, o farol no Check-in, a escadaria na Progressão. **Nunca no cronômetro**, que já tem as fotos dele | pedido do usuário; `APRENDIZADOS.md` v0.126.0 |
 | 2026-12-24 | **Só dois temas: Âmbar e Colheita** ("são os meus preferidos"); Azul, Expresso e Madeira saíram | pedido do usuário; `APRENDIZADOS.md` v0.126.0 |
 | 2026-12-23 | **Letra do app 5% menor**, menos no cronômetro | pedido do usuário; `APRENDIZADOS.md` v0.125.2 |
@@ -25,7 +26,7 @@ Ao tomar decisão nova: adicionar aqui no mesmo commit.
 | 2026-09-17 | Monetização: grátis sem anúncios; **Premium = desbloqueio único ~R$ 19,90** (temas, stats avançadas, ilimitado, backup auto) | `IDEIAS.md`, `LANCAMENTO.md` |
 | 2026-09-17 | Lab de Animações só no APK de teste (`LAB=true`), nunca na loja | `AGENTS.md` §2 |
 | 2026-09-15 | Cerimônia de fim de treino: estrela → Baú 2; conquistas e marcos de 10 → baú rápido; dia comum → 3 setas + Rating | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.80.0 |
-| 2026-08-24 | Sequência conta **qualquer** dia concluído, inclusive não agendado. Não mexer em `gamificacao.dart` sem novo aval | `IDEIAS.md` |
+| 2026-08-24 | Sequência conta **qualquer** dia concluído, inclusive não agendado. Não mexer em `gamificacao.dart` sem novo aval (dado em 2026-12-31 para as folgas) | `IDEIAS.md` |
 | 2026-08-17 | Repo **PÚBLICO** (CI grátis + link latest sem login). Voltar a privado = flipar o mesmo repo, nunca migrar | `_arquivo/INICIO_ate_2026-11-30.md` |
 | 2026-08-15 | Neumorphism (relevo) **reprovado** e revertido | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.46.0 |
 | 2026-08-06 | Progressão automática: todo exercício entra na Progressão ao salvar; sem botão manual | `_arquivo/APRENDIZADOS_2026-07a09.md` v0.29.0 |

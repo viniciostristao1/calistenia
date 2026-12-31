@@ -324,7 +324,7 @@ void main() {
   });
 
   test(
-    'chama: dia agendado SEM treino completo quebra; hoje pendente não quebra',
+    'chama: a corrente começa no 1º treino completo; hoje pendente não quebra',
     () {
       final d = DateTime(2026, 8, 10);
       final treinos = [
@@ -334,7 +334,7 @@ void main() {
           exercicios: [Exercicio(nome: 'F')],
         ),
       ];
-      // Concluiu hoje e ontem, faltou anteontem (agendado) -> quebra em D-2.
+      // Concluiu hoje e ontem; antes disso não havia corrente.
       final concs = [
         Conclusao(data: d, treinoId: 't', treino: 't'),
         Conclusao(
@@ -356,7 +356,7 @@ void main() {
     },
   );
 
-  test('chama: "não consegui" num dia agendado passado zera a corrente', () {
+  test('chama: "não consegui" num dia agendado passado é neutro', () {
     final d = DateTime(2026, 8, 20);
     final treinos = [
       Treino(
@@ -380,9 +380,8 @@ void main() {
         completo: false,
       ),
     ];
-    expect(sequenciaIninterrupta(concs, treinos, hoje: d), 0);
-    // No dia da tentativa ela ainda é "hoje pendente" -> neutra (a corrente
-    // de 5 continua até o dia acabar).
+    // Tentar não soma, mas também não apaga (v0.127.0).
+    expect(sequenciaIninterrupta(concs, treinos, hoje: d), 5);
     expect(
       sequenciaIninterrupta(
         concs,
@@ -500,9 +499,9 @@ void main() {
   });
 
   test(
-    'perda escalonada: faltar DOIS dias agendados seguidos cai um degrau (8->4)',
+    'perda escalonada: 2 folgas e mais DUAS faltas na semana: cai um degrau (8->4)',
     () {
-      final d = DateTime(2026, 8, 20);
+      final d = DateTime(2026, 8, 21); // sexta
       final treinos = [
         Treino(
           nome: 't',
@@ -510,9 +509,9 @@ void main() {
           exercicios: [Exercicio(nome: 'A')],
         ),
       ];
-      // 8 concluídos (d-10..d-3), depois d-2 e d-1 FALTADOS (agendados, passados).
+      // 8 concluídos (d-12..d-5), depois segunda a quinta FALTADAS.
       final concs = [
-        for (var i = 3; i <= 10; i++)
+        for (var i = 5; i <= 12; i++)
           Conclusao(
             data: d.subtract(Duration(days: i)),
             treinoId: 't',
@@ -524,7 +523,7 @@ void main() {
       expect(
         info.atual,
         4,
-      ); // faltou 2 seguidos -> caiu um degrau, para 4 (prata)
+      ); // passou das folgas -> caiu um degrau, para 4 (prata)
       final atuais = conquistasAtuais(concs, treinos, const [], hoje: d);
       expect(atuais.contains(TipoConquista.medalhaPrata), isTrue);
       expect(atuais.contains(TipoConquista.medalhaOuro), isFalse);
@@ -746,8 +745,7 @@ void main() {
       final r = ratingForma(tentativas, treinos, const [], hoje: d);
       expect(r.consistencia, 200); // metade de 400 (0,5 por dia tentado)
       expect(r.frequencia, 200); // tentativa conta como treino
-      // A chama (sequência ininterrupta) exige treino COMPLETO: tentativas
-      // contam no Rating, mas zeram a corrente.
+      // A chama só soma com treino COMPLETO: só tentativas não a acendem.
       expect(sequenciaIninterrupta(tentativas, treinos, hoje: d), 0);
 
       // Completo vale o dobro da tentativa na consistência.

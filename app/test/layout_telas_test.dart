@@ -2,6 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:calistenia/models/checkin.dart';
+import 'package:calistenia/services/checkin_repository.dart';
+import 'package:calistenia/services/subida_repository.dart';
+import 'package:calistenia/util/treino_leve.dart';
 import 'package:calistenia/features/player/player_screen.dart';
 import 'package:calistenia/features/root/root_screen.dart';
 import 'package:calistenia/features/treino/treino_editor_screen.dart';
@@ -105,6 +109,14 @@ Future<void> _fontes() async {
 /// O estilo do título não cita fonte (no aparelho vale a do sistema); o teste
 /// precisa dela para medir e desenhar de verdade.
 ThemeData _comRoboto(ThemeData b) => b.copyWith(
+  filledButtonTheme: FilledButtonThemeData(
+    style: b.filledButtonTheme.style?.copyWith(
+      textStyle: WidgetStatePropertyAll(
+        (b.filledButtonTheme.style?.textStyle?.resolve({}) ?? const TextStyle())
+            .copyWith(fontFamily: 'Roboto'),
+      ),
+    ),
+  ),
   appBarTheme: b.appBarTheme.copyWith(
     titleTextStyle: b.appBarTheme.titleTextStyle?.copyWith(
       fontFamily: AppColors.fonteTitulo ?? 'Roboto',
@@ -283,6 +295,10 @@ void main() {
     expect(find.text('Treinos'), findsNothing);
     // Título da tela + pílula.
     expect(find.text('Progressão'), findsNWidgets(2));
+    await _foto(t, '5_subida');
+    await t.tap(find.text('Evolução'));
+    await _assentar(t);
+    expect(find.text('Flexão arqueiro'), findsWidgets);
     await _foto(t, '5_evolucao');
 
     await t.tap(find.text('Rating'));
@@ -406,6 +422,184 @@ void main() {
     await _fechar(t);
   });
 
+  /// Conclusões nos dias [atras] (0 = hoje), para montar a subida e a chama.
+  Map<String, Object> feitos(Iterable<int> atras) => {
+    chaveConclusao: jsonEncode([
+      for (final k in atras)
+        Conclusao(
+          treinoId: 't1',
+          treino: 'Peito e tríceps',
+          data: DateTime.now().subtract(Duration(days: k)),
+        ).toJson(),
+    ]),
+    chaveCheckin: jsonEncode([
+      for (final k in atras)
+        CheckIn(
+          data: DateTime.now().subtract(Duration(days: k)),
+          exercicio: 'Paralelas',
+          corIndex: 1,
+        ).toJson(),
+    ]),
+  };
+
+  Future<void> terminar(WidgetTester t) async {
+    while (find.byIcon(Icons.skip_next_rounded).evaluate().isNotEmpty) {
+      await t.tap(find.byIcon(Icons.skip_next_rounded));
+      await t.pump(const Duration(milliseconds: 20));
+    }
+    await t.pump(const Duration(seconds: 2));
+  }
+
+  testWidgets('exercício avulso também sobe; o 2º do dia não repete', (t) async {
+    _semPlugins(t);
+    Future<void> avulso(Key k, Map<String, Object> extra) => _montar(
+      t,
+      PlayerScreen(key: k, titulo: 'Prancha', exercicios: [_exercicios().last]),
+      extra: extra,
+    );
+    await avulso(const Key('a'), feitos([1, 2, 3]));
+    await terminar(t);
+    expect(find.text('+1'), findsOneWidget);
+    expect(find.textContaining('Já são 4', findRichText: true), findsOne);
+    await t.tap(find.text('Repetir treino'));
+    await t.pump(const Duration(seconds: 1));
+    await terminar(t);
+    expect(find.text('+1'), findsNothing);
+    expect(find.text('Mais um na conta!'), findsOneWidget);
+    expect(find.textContaining('São 4', findRichText: true), findsOne);
+    expect(t.takeException(), isNull);
+    await _fechar(t);
+  });
+
+  for (final (nome, tam, letra, tema) in [
+    ('390×844', const Size(390, 844), 1.0, TemaApp.ambar),
+    ('390×844 claro', const Size(390, 844), 1.0, TemaApp.colheita),
+    ('360×640 letra 1,3', const Size(360, 640), 1.3, TemaApp.ambar),
+  ]) {
+    final f = 's_${tam.width.toInt()}_${tema.name}';
+
+    testWidgets('Subida: degraus, portas e abertura ($nome)', (t) async {
+      await _montar(
+        t,
+        const RootScreen(),
+        tamanho: tam,
+        letra: letra,
+        tema: tema,
+        extra: feitos([for (var k = 1; k <= 68; k++) k]),
+      );
+      expect(find.textContaining('Hoje vou de leve'), findsOneWidget);
+      if (letra == 1) {
+        await t.drag(find.text('Paralelas'), const Offset(0, -300));
+        await t.pump(const Duration(seconds: 1));
+        expect(find.textContaining('2 portas para abrir'), findsOneWidget);
+        await t.drag(find.text('Paralelas'), const Offset(0, 400));
+        await t.pump(const Duration(seconds: 1));
+      }
+      expect(t.takeException(), isNull);
+      await _foto(t, '${f}_inicio');
+      await t.tap(find.byIcon(Icons.trending_up_outlined));
+      await _assentar(t);
+      expect(find.text('68'), findsOneWidget);
+      // Em tela baixa a etiqueta sai da frente das abas.
+      expect(
+        find.text('Porta 3 · faltam 7'),
+        tam.height < 720 ? findsNothing : findsOneWidget,
+      );
+      expect(find.text('2 para abrir'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _foto(t, '${f}_subida');
+      await t.ensureVisible(find.text('Abrir').first);
+      await t.tap(find.text('Abrir').first);
+      await _assentar(t);
+      expect(find.text('Porta 1 aberta!'), findsOneWidget);
+      await _foto(t, '${f}_porta');
+      await t.tapAt(const Offset(5, 5));
+      await _assentar(t);
+      expect(find.text('1 para abrir'), findsOneWidget);
+      await _foto(t, '${f}_subida2');
+      await _fechar(t);
+    });
+
+    testWidgets('fim de treino leve: +1, baú e sem recorde ($nome)', (t) async {
+      _semPlugins(t);
+      final treino = Treino(
+        id: 't1',
+        nome: 'Peito e tríceps',
+        dias: [diaDeHoje],
+        exercicios: _exercicios(),
+      );
+      await _montar(
+        t,
+        PlayerScreen(
+          titulo: 'Peito e tríceps · leve',
+          exercicios: treinoLeve(treino).exercicios,
+          treino: treinoLeve(treino),
+          leve: true,
+        ),
+        tamanho: tam,
+        letra: letra,
+        tema: tema,
+        extra: feitos([for (var k = 1; k <= 14; k++) k]),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      final recordes = prefs.getString(chaveProgressao);
+      await terminar(t);
+      // Dois toques rápidos contam uma vez só.
+      await t.tap(find.text('Sim, completei'));
+      await t.tap(find.text('Sim, completei'), warnIfMissed: false);
+      await _assentar(t);
+      expect(find.text('+1'), findsOneWidget);
+      expect(find.text('Você subiu um degrau'), findsOneWidget);
+      expect(find.textContaining('Já são 15', findRichText: true), findsOne);
+      expect(find.textContaining('Baú aberto'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      expect(prefs.getString(chaveProgressao), recordes);
+      await _foto(t, '${f}_fim');
+      await t.ensureVisible(find.text('Continuar'));
+      await t.tap(find.text('Continuar'));
+      await _assentar(t);
+      expect(t.takeException(), isNull);
+      await _foto(t, '${f}_bau');
+      await _fechar(t);
+    });
+
+    testWidgets('volta: recebe uma vez e começa de leve ($nome)', (t) async {
+      _semPlugins(t);
+      await _montar(
+        t,
+        const RootScreen(),
+        tamanho: tam,
+        letra: letra,
+        tema: tema,
+        extra: {
+          ...feitos([for (var k = 4; k <= 16; k++) k]),
+          'cards_pretreino_v1': false,
+        },
+      );
+      expect(find.text('Que bom te ver de volta'), findsOneWidget);
+      expect(find.textContaining('13 degraus', findRichText: true), findsOne);
+      expect(find.text('Hoje vale dois degraus'), findsOneWidget);
+      expect(find.text('E com eles o seu próximo baú abre.'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _foto(t, '${f}_volta');
+      await t.ensureVisible(find.textContaining('Voltar de leve'));
+      await t.tap(find.textContaining('Voltar de leve'));
+      await _assentar(t);
+      expect(find.byType(PlayerScreen), findsOneWidget);
+      expect(t.widget<PlayerScreen>(find.byType(PlayerScreen)).leve, isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString(chaveVoltaVista), isNotNull);
+      await terminar(t);
+      await t.tap(find.text('Não consegui hoje'));
+      await _assentar(t);
+      expect(find.text('+2'), findsOneWidget);
+      expect(find.text('Você subiu dois degraus'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _foto(t, '${f}_fim_volta');
+      await _fechar(t);
+    });
+  }
+
   for (final (nome, tam, letra) in [
     ('360×640', const Size(360, 640), 1.0),
     ('360×640 letra 1,3', const Size(360, 640), 1.3),
@@ -429,6 +623,9 @@ void main() {
       await t.pageBack();
       await _assentar(t);
       await t.tap(find.byIcon(Icons.trending_up_outlined));
+      await _assentar(t);
+      expect(t.takeException(), isNull, reason: 'subida');
+      await t.tap(find.text('Evolução'));
       await _assentar(t);
       expect(t.takeException(), isNull, reason: 'evolução');
       await _foto(t, 'x_${tam.width.toInt()}_${letra}_evolucao');
@@ -490,6 +687,8 @@ void main() {
       await _montar(t, const RootScreen(), tema: tema);
       await _foto(t, 't_${tema.name}_inicio');
       await t.tap(find.byIcon(Icons.trending_up_outlined));
+      await _assentar(t);
+      await t.tap(find.text('Evolução'));
       await _assentar(t);
       await _foto(t, 't_${tema.name}_evolucao');
       await _montar(

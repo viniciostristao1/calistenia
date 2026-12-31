@@ -43,95 +43,143 @@ Map<DateTime, bool> _completoPorDia(
   return mapa;
 }
 
-/// **Sequência ININTERRUPTA (a "chama")** — a corrente difícil, de quem treinou
-/// e **completou**.
-///
-/// Regra (v0.83.0): só dia com **conclusão completa** conta +1; um dia agendado
-/// no passado que não tenha treino completo — **faltou ou só tentou** ("não
-/// consegui") — **quebra a corrente**; dia de descanso (sem treino agendado) e
-/// hoje ainda pendente são NEUTROS. Ao contrário das conquistas (que têm o
-/// "nível" com orçamento de falhas — ver [nivelInfo]), aqui uma falha zera.
+/// Folgas por semana (segunda a domingo) que NÃO apagam a chama (v0.127.0): quem
+/// treina para hipertrofia precisa descansar, e um dia ruim não pode apagar tudo.
+const int kFolgasPorSemana = 2;
+
+/// A corrente de treinos ("chama") e o que aconteceu com ela.
+class Corrente {
+  const Corrente({
+    required this.atual,
+    required this.recorde,
+    required this.inicio,
+    required this.folgas,
+    required this.quebra,
+  });
+
+  final int atual;
+  final int recorde;
+
+  /// Primeiro dia completo da corrente atual (null = sem corrente).
+  final DateTime? inicio;
+
+  /// Dias agendados sem treino que uma folga da semana cobriu.
+  final Set<DateTime> folgas;
+
+  /// O dia que apagou a chama por último (null = nunca apagou).
+  final DateTime? quebra;
+}
+
+/// **A chama.** Regra (v0.127.0), do dia mais antigo para hoje:
+/// - treino **completo** (ou dia coberto por escudo) soma 1;
+/// - dia praticado sem completar ("não consegui", ou só check-in de um exercício) é
+///   NEUTRO: não soma e não apaga;
+/// - dia agendado sem praticar gasta uma das [kFolgasPorSemana] folgas da semana; sem
+///   folga sobrando, a chama apaga;
+/// - dia sem treino agendado e hoje ainda pendente são neutros.
+Corrente calcularCorrente(
+  List<Conclusao> concs,
+  List<Treino> treinos, {
+  DateTime? hoje,
+  Set<DateTime>? diasValidos,
+  Set<DateTime> diasEscudo = const {},
+}) {
+  final hj = _dia(hoje ?? DateTime.now());
+  final agendados = diasAgendados(treinos);
+  final praticados = {...?diasValidos?.map(_dia)};
+  final completo = _completoPorDia(concs, diasValidos, diasEscudo: diasEscudo);
+  final completos = [
+    for (final e in completo.entries)
+      if (e.value) e.key,
+  ];
+  var seq = 0, recorde = 0, gastas = 0;
+  DateTime? inicio, quebra;
+  final folgas = <DateTime>{};
+  if (completos.isNotEmpty) {
+    var d = completos.reduce((a, b) => a.isBefore(b) ? a : b);
+    while (!d.isAfter(hj)) {
+      if (d.weekday == DateTime.monday) gastas = 0;
+      if (completo[d] == true) {
+        seq++;
+        inicio ??= d;
+        if (seq > recorde) recorde = seq;
+      } else if (d.isBefore(hj) &&
+          agendados.contains(d.weekday - 1) &&
+          !completo.containsKey(d) &&
+          !praticados.contains(d)) {
+        if (gastas < kFolgasPorSemana) {
+          gastas++;
+          folgas.add(d);
+        } else {
+          seq = 0;
+          inicio = null;
+          quebra = d;
+        }
+      }
+      d = DateTime(d.year, d.month, d.day + 1);
+    }
+  }
+  return Corrente(
+    atual: seq,
+    recorde: recorde,
+    inicio: inicio,
+    folgas: folgas,
+    quebra: quebra,
+  );
+}
+
+/// Folgas que ainda sobram na semana de [hoje].
+int folgasLivres(Corrente c, {DateTime? hoje}) {
+  final hj = _dia(hoje ?? DateTime.now());
+  final segunda = DateTime(hj.year, hj.month, hj.day - (hj.weekday - 1));
+  return kFolgasPorSemana - c.folgas.where((d) => !d.isBefore(segunda)).length;
+}
+
+/// Tamanho atual da chama ([calcularCorrente]).
 int sequenciaIninterrupta(
   List<Conclusao> concs,
   List<Treino> treinos, {
   DateTime? hoje,
   Set<DateTime>? diasValidos,
   Set<DateTime> diasEscudo = const {},
-}) {
-  final hj = _dia(hoje ?? DateTime.now());
-  final agendados = diasAgendados(treinos);
-  final completo = _completoPorDia(concs, diasValidos, diasEscudo: diasEscudo);
-  var seq = 0;
-  var d = hj;
-  for (var i = 0; i < 4000; i++) {
-    final wd = d.weekday - 1; // 0=seg..6=dom
-    if (completo[d] == true) {
-      seq++;
-    } else if (agendados.contains(wd) && d.isBefore(hj)) {
-      break; // dia agendado no passado sem treino completo -> quebra
-    }
-    // descanso (não agendado) OU hoje ainda pendente -> neutro
-    d = d.subtract(const Duration(days: 1));
-  }
-  return seq;
-}
+}) => calcularCorrente(
+  concs,
+  treinos,
+  hoje: hoje,
+  diasValidos: diasValidos,
+  diasEscudo: diasEscudo,
+).atual;
 
-/// Maior **sequência ininterrupta** já atingida (o recorde da chama). Mesmas
-/// regras da [sequenciaIninterrupta], olhando todo o histórico.
+/// Maior chama já atingida, com as mesmas regras.
 int sequenciaRecorde(
   List<Conclusao> concs,
   List<Treino> treinos, {
   DateTime? hoje,
   Set<DateTime>? diasValidos,
   Set<DateTime> diasEscudo = const {},
-}) {
-  final hj = _dia(hoje ?? DateTime.now());
-  final agendados = diasAgendados(treinos);
-  final completo = _completoPorDia(concs, diasValidos, diasEscudo: diasEscudo);
-  if (completo.isEmpty) return 0;
-  final inicio = completo.keys.reduce((a, b) => a.isBefore(b) ? a : b);
-  var seq = 0, recorde = 0, i = 0;
-  var d = inicio;
-  while (!d.isAfter(hj) && i < 4000) {
-    if (completo[d] == true) {
-      seq++;
-      if (seq > recorde) recorde = seq;
-    } else if (agendados.contains(d.weekday - 1)) {
-      seq = 0; // falhou num dia agendado -> a corrente recomeça
-    }
-    d = d.add(const Duration(days: 1));
-    i++;
-  }
-  return recorde;
-}
+}) => calcularCorrente(
+  concs,
+  treinos,
+  hoje: hoje,
+  diasValidos: diasValidos,
+  diasEscudo: diasEscudo,
+).recorde;
 
-/// **Dia de INÍCIO da sequência atual** (o primeiro dia COMPLETO da corrente que
-/// chega até hoje), ou `null` se não há corrente. Serve de âncora determinística
-/// p/ o sorteio do escudo ([alvoEscudo]). Mesmas regras de quebra da
-/// [sequenciaIninterrupta].
+/// **Dia de INÍCIO da sequência atual**, ou `null` se não há corrente. Âncora
+/// determinística do sorteio do escudo ([alvoEscudo]).
 DateTime? inicioSequenciaAtual(
   List<Conclusao> concs,
   List<Treino> treinos, {
   DateTime? hoje,
   Set<DateTime>? diasValidos,
   Set<DateTime> diasEscudo = const {},
-}) {
-  final hj = _dia(hoje ?? DateTime.now());
-  final agendados = diasAgendados(treinos);
-  final completo = _completoPorDia(concs, diasValidos, diasEscudo: diasEscudo);
-  DateTime? inicio;
-  var d = hj;
-  for (var i = 0; i < 4000; i++) {
-    final wd = d.weekday - 1;
-    if (completo[d] == true) {
-      inicio = d; // o mais antigo visto antes de quebrar
-    } else if (agendados.contains(wd) && d.isBefore(hj)) {
-      break; // dia agendado no passado sem completo -> quebra
-    }
-    d = d.subtract(const Duration(days: 1));
-  }
-  return inicio;
-}
+}) => calcularCorrente(
+  concs,
+  treinos,
+  hoje: hoje,
+  diasValidos: diasValidos,
+  diasEscudo: diasEscudo,
+).inicio;
 
 /// **A falta que o escudo cobriria** — o dia que o escudo cobriria p/
 /// restaurar (ou manter) a corrente. Ordem de prioridade, andando p/ trás a
@@ -139,7 +187,7 @@ DateTime? inicioSequenciaAtual(
 /// 1. **HOJE agendado e ainda não completo** (pendente ou tentativa "não
 ///    consegui") — cobertura PROATIVA (v0.109.0): o usuário pode gastar o
 ///    escudo hoje mesmo, e hoje vira completo na hora;
-/// 2. senão, o 1º dia AGENDADO sem conclusão completa no passado.
+/// 2. senão, o dia que apagou a chama por último (falta coberta por folga não conta).
 /// `null` = não há falta a cobrir (a corrente está intacta e hoje não precisa).
 DateTime? ultimaFaltaCobrivel(
   List<Conclusao> concs,
@@ -149,33 +197,19 @@ DateTime? ultimaFaltaCobrivel(
   Set<DateTime> diasEscudo = const {},
 }) {
   final hj = _dia(hoje ?? DateTime.now());
-  final agendados = diasAgendados(treinos);
   final completo = _completoPorDia(concs, diasValidos, diasEscudo: diasEscudo);
-  // 1º dia completo da história: não faz sentido "cobrir" dias de PRÉ-história
-  // (antes de começar a treinar) — se a corrente está intacta, não há o que cobrir.
-  DateTime? primeiro;
-  for (final e in completo.entries) {
-    if (e.value && (primeiro == null || e.key.isBefore(primeiro))) {
-      primeiro = e.key;
-    }
+  // Sem nenhum treino completo ainda, não há corrente a proteger.
+  if (!completo.containsValue(true)) return null;
+  if (diasAgendados(treinos).contains(hj.weekday - 1) && completo[hj] != true) {
+    return hj;
   }
-  if (primeiro == null) return null;
-  var d = hj;
-  for (var i = 0; i < 4000; i++) {
-    if (d.isBefore(primeiro)) return null; // antes do 1º treino -> sem quebra
-    final wd = d.weekday - 1;
-    if (completo[d] == true) {
-      // completo ou já coberto -> não é falta, segue p/ trás
-    } else if (agendados.contains(wd)) {
-      // HOJE agendado e ainda não completo (pendente OU tentativa "não
-      // consegui", que tem entrada em `completo` como false): pode cobrir
-      // hoje de forma proativa — tem prioridade sobre faltas passadas.
-      if (d == hj) return d;
-      if (d.isBefore(hj)) return d; // faltou/tentou num dia agendado passado
-    }
-    d = d.subtract(const Duration(days: 1));
-  }
-  return null;
+  return calcularCorrente(
+    concs,
+    treinos,
+    hoje: hj,
+    diasValidos: diasValidos,
+    diasEscudo: diasEscudo,
+  ).quebra;
 }
 
 /// Limiares dos prêmios (dias de sequência): 🥈4 · 🥇8 · 🏆Prata15 · 🏆Ouro21.
@@ -205,7 +239,8 @@ class NivelInfo {
 /// orçamento; uma TENTATIVA ("não consegui") gasta 1; FALTAR (dia agendado sem
 /// registro) gasta 2. Ao gasto PASSAR de [_orcamentoFalhas], cai um degrau e o
 /// orçamento zera. Assim: "não consegui" 2 dias ok / 3º quebra; faltar 1 dia ok
-/// / 2º quebra (falta pesa o dobro).
+/// / 2º quebra (falta pesa o dobro). As [kFolgasPorSemana] primeiras faltas da semana
+/// são folga (v0.127.0) e não gastam nada, como na chama.
 const int _orcamentoFalhas = 2;
 
 NivelInfo nivelInfo(
@@ -227,10 +262,11 @@ NivelInfo nivelInfo(
   }
   if (completoPorDia.isEmpty) return const NivelInfo(0, 0);
   final inicio = completoPorDia.keys.reduce((a, b) => a.isBefore(b) ? a : b);
-  var nivel = 0, recorde = 0, gasto = 0, i = 0;
+  var nivel = 0, recorde = 0, gasto = 0, folgas = 0, i = 0;
   var d = inicio;
   while (!d.isAfter(hj) && i < 4000) {
     final wd = d.weekday - 1;
+    if (wd == 0) folgas = 0;
     final registro = completoPorDia[d];
     if (registro == true) {
       // Concluiu de verdade: avança e zera o orçamento de falhas.
@@ -245,8 +281,12 @@ NivelInfo nivelInfo(
         gasto = 0;
       }
     } else if (registro == null && agendados.contains(wd) && d.isBefore(hj)) {
-      // Faltou num dia agendado já passado: falha pesada (custa 2).
-      gasto += 2;
+      // Faltou num dia agendado já passado: folga da semana ou falha (custa 2).
+      if (folgas < kFolgasPorSemana) {
+        folgas++;
+      } else {
+        gasto += 2;
+      }
       if (gasto > _orcamentoFalhas) {
         nivel = _dropTier(nivel);
         gasto = 0;
@@ -554,7 +594,7 @@ int ratingDoDia(
 }
 
 /// **Tipo de prêmio do dia** (o que a cerimônia de fim de treino apresenta).
-enum PremioTipo { conquista, sequencia, escudo, estrela, rating }
+enum PremioTipo { conquista, sequencia, escudo, estrela, bau, porta, rating }
 
 /// **Um prêmio do dia.** Conquista e marco de sequência saem do **baú rápido**
 /// (intro); a estrela sai do **baú 2** (completo); o rating é o "subiu de nível"
@@ -562,27 +602,33 @@ enum PremioTipo { conquista, sequencia, escudo, estrela, rating }
 class PremioDia {
   final PremioTipo tipo;
   final TipoConquista? conquista;
-  final int valor; // dias (sequência) ou pontos de Rating
+  final int valor; // dias (sequência), pontos, moedas (baú) ou nº da porta
+  final String? saiu; // o que saiu da porta (ver `PremiosSubida.portas`)
 
-  const PremioDia._(this.tipo, {this.conquista, this.valor = 0});
+  const PremioDia._(this.tipo, {this.conquista, this.valor = 0, this.saiu});
   const PremioDia.conquista(TipoConquista t)
     : this._(PremioTipo.conquista, conquista: t);
   const PremioDia.sequencia(int dias)
     : this._(PremioTipo.sequencia, valor: dias);
   const PremioDia.escudo() : this._(PremioTipo.escudo);
   const PremioDia.estrela() : this._(PremioTipo.estrela);
+  const PremioDia.bau(int moedas) : this._(PremioTipo.bau, valor: moedas);
+  const PremioDia.porta(int numero, String saiu)
+    : this._(PremioTipo.porta, valor: numero, saiu: saiu);
   const PremioDia.rating(int pontos) : this._(PremioTipo.rating, valor: pontos);
 }
 
 /// **Fila de prêmios do dia**, já na ordem da cerimônia: conquista/marco
-/// primeiro e a **estrela por último** (é a mais importante). Sem baú nenhum,
-/// sobra o ganho de Rating (as setas do "subiu de nível") — e nada se o ganho
+/// primeiro, depois a **estrela** e, fechando, o baú e a porta da Subida. Sem prêmio
+/// nenhum, sobra o ganho de Rating (as setas do "subiu de nível") — e nada se o ganho
 /// for 0.
 List<PremioDia> recompensasDoDia({
   List<TipoConquista> novasConquistas = const [],
   int streak = 0,
   bool ganhouEscudo = false,
   bool ganhouEstrela = false,
+  int moedasBau = 0,
+  List<(int, String)> portas = const [],
   int ratingGanho = 0,
 }) {
   final premios = <PremioDia>[];
@@ -595,6 +641,10 @@ List<PremioDia> recompensasDoDia({
   // mesmo dia: quando ambos cairiam, a insígnia é adiada p/ o dia seguinte.
   if (ganhouEscudo) premios.add(const PremioDia.escudo());
   if (ganhouEstrela) premios.add(const PremioDia.estrela());
+  if (moedasBau > 0) premios.add(PremioDia.bau(moedasBau));
+  for (final (n, saiu) in portas) {
+    premios.add(PremioDia.porta(n, saiu));
+  }
   if (premios.isEmpty && ratingGanho > 0) {
     premios.add(PremioDia.rating(ratingGanho));
   }

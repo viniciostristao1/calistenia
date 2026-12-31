@@ -3,6 +3,14 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-31 — v0.127.0 (a Subida):**
+  - **Cada dia praticado é um degrau, e nenhum se perde.** Os treinos antigos já contam. Está em **Progressão → Subida**, com você na escada.
+  - **Baú a cada 5 degraus** (moedas) e **porta a cada 25** (um card novo). As portas que você já passou estão lá, esperando para abrir.
+  - **"Hoje vou de leve":** o mesmo treino com 1 série de cada exercício. Vale o degrau do mesmo jeito.
+  - **2 folgas por semana** não apagam a chama. Na semana do início, ✓ é dia praticado e a lua é folga. "Não consegui hoje" também não apaga mais.
+  - **Volta:** depois de 2 dias ou mais parado, o app recebe você e o dia vale 2 degraus.
+  - Correção: o Coach dizia "as domingos".
+  - Re-testar: abrir as portas em Progressão → Subida; fazer um treino leve até o fim; ver se a chama e as folgas batem com a sua semana.
 - **2026-12-24 — v0.126.0 (desenhos no fundo e tema Colheita):**
   - **Desenho motivacional no fundo das três telas:** a estrada em **Treinos**, o farol no **Check-in** e a escadaria na **Progressão**. O cronômetro continua com as fotos dele.
   - **Só dois temas:** **Âmbar** (como era) e **Colheita** (novo, claro, creme com laranja). Azul e Expresso viram Âmbar; Madeira vira Colheita.

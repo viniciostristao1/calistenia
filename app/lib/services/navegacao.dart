@@ -7,6 +7,18 @@ import 'package:flutter/foundation.dart';
 /// O `RootScreen` escuta e troca a aba; depois volta a null.
 final abaSolicitada = ValueNotifier<int?>(null);
 
-/// Qual sub-aba da Progressão abrir (0=Evolução, 1=Rating, 2=Cards, 3=Resumo).
-/// A `ProgressaoScreen` escuta e troca o segmento; depois volta a null.
-final progressaoVistaInicial = ValueNotifier<int?>(null);
+/// Sub-abas da Progressão, na ordem da tela.
+enum VistaProgressao {
+  subida('Subida'),
+  evolucao('Evolução'),
+  rating('Rating'),
+  cards('Cards'),
+  coach('Coach');
+
+  const VistaProgressao(this.rotulo);
+  final String rotulo;
+}
+
+/// Qual sub-aba da Progressão abrir. A `ProgressaoScreen` escuta e troca; depois
+/// volta a null.
+final progressaoVistaInicial = ValueNotifier<VistaProgressao?>(null);

@@ -25,6 +25,7 @@ import '../../services/lembretes_service.dart';
 import '../../services/moedas_repository.dart';
 import '../../services/progressao_repository.dart';
 import '../../services/som_repository.dart';
+import '../../services/subida_repository.dart';
 import '../../services/tema_repository.dart';
 import '../../services/treino_foreground_service.dart';
 import '../../services/treinos_repository.dart';
@@ -35,7 +36,12 @@ import '../../util/frases.dart';
 import '../../util/fundos.dart';
 import '../../util/gamificacao.dart';
 import '../../util/insignias.dart';
+import '../../util/subida.dart';
+import '../../fx/effects/pop_in.dart';
 import '../../fx/rewards/chest_open2.dart';
+import '../subida/cartao_bau.dart';
+import '../subida/subida_view.dart';
+import '../subida/tela_subida.dart';
 import 'anel.dart';
 
 /// Roda o cronômetro: percorre a linha do tempo (preparação → execução × reps
@@ -48,6 +54,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
     required this.titulo,
     required this.exercicios,
     this.treino,
+    this.leve = false,
   });
 
   final String titulo;
@@ -56,6 +63,9 @@ class PlayerScreen extends ConsumerStatefulWidget {
   /// Quando presente, esta sessão é um TREINO inteiro (não um exercício avulso)
   /// e, com a gamificação ligada, o fim pergunta se o treino foi concluído.
   final Treino? treino;
+
+  /// Versão leve do treino (`treinoLeve`): vale o dia inteiro, mas não vira recorde.
+  final bool leve;
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
@@ -74,6 +84,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
   final Stopwatch _sw = Stopwatch();
   int _ultimoBip = -1;
   final Set<int> _marcados = {}; // exercícios já registrados no check-in
+  Future<void> _checkins = Future.value(); // gravações em andamento
 
   // Gamificação (só quando é um treino inteiro e a opção está ligada).
   bool? _respostaCompleto; // null = ainda não respondeu; true/false = respondeu
@@ -83,7 +94,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       const []; // "Nome · N reps" batidos ao completar
   String? _fraseCompleto; // frase sorteada quando completou
 
-  /// Fila de prêmios do dia (baús/rating), tocada ao tocar "Voltar".
+  /// A subida antes e depois de hoje (null = ainda não fechou o dia).
+  (Subida, Subida)? _subida;
+
+  /// O degrau de hoje já foi festejado (2º treino do dia): sem "+1" de novo.
+  bool _degrauVisto = false;
+
+  /// Fila de prêmios do dia (baús/rating), tocada ao tocar "Continuar".
   /// Fica pendente se o usuário tocar "Repetir treino".
   List<PremioDia> _premios = const [];
 
@@ -154,7 +171,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (_marcados.contains(ei)) return;
     _marcados.add(ei);
     if (ei >= 0 && ei < widget.exercicios.length) {
-      ref.read(checkinProvider.notifier).registrar(widget.exercicios[ei]);
+      _checkins = Future.wait([
+        _checkins,
+        ref.read(checkinProvider.notifier).registrar(widget.exercicios[ei]),
+      ]);
     }
   }
 
@@ -414,6 +434,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _concluido = true;
       _running = false;
     });
+    if (widget.treino == null &&
+        (ref.read(gamificacaoProvider).value ?? true)) {
+      unawaited(_fecharAvulso());
+    }
   }
 
   void _reiniciar() {
@@ -427,6 +451,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _novosRecordes = const [];
       _fraseCompleto = null;
       _moedasGanhas = 0;
+      _subida = null;
       _emCerimonia = false;
       _restanteMs = _fases.isEmpty ? 0 : _fases[0].segundos * 1000;
     });
@@ -454,7 +479,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         await ref.read(conclusaoProvider.notifier).registrar(treino);
     // Progressão automática: completar = fez o planejado; se as reps do plano
     // superam o recorde, vira recorde novo (sem folha manual).
-    final novosRecordes = await _registrarRecordes();
+    final novosRecordes = widget.leve
+        ? const <String>[]
+        : await _registrarRecordes();
     final concs = ref.read(conclusaoProvider).value ?? const [];
     final treinos = ref.read(treinosProvider).value ?? const [];
     final prog = ref.read(progressaoProvider).value ?? const [];
@@ -537,13 +564,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final moedasGanhas = await ref
         .read(moedasProvider.notifier)
         .creditarPorStreak(streakHoje);
-    // Fila da cerimônia: conquista/marco → escudo → estrela (baús) — e, sem baú
-    // nenhum, o ganho de Rating do dia (setas do "subiu de nível").
+    final subida = await _fecharDia();
+    // Fila da cerimônia: conquista/marco → escudo → estrela → baú e porta da Subida;
+    // sem prêmio nenhum, o ganho de Rating do dia (setas do "subiu de nível").
     final premios = recompensasDoDia(
       novasConquistas: novas,
       streak: streakHoje,
       ganhouEscudo: ganhouEscudo,
       ganhouEstrela: ganhouInsignia,
+      moedasBau: subida.moedas,
+      portas: subida.portas,
       ratingGanho: ratingDoDia(concs, treinos, prog, hoje: hoje),
     );
     if (!mounted) return;
@@ -552,7 +582,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       _novasConquistas = novas;
       _novosRecordes = novosRecordes;
       _fraseCompleto = fraseCompletoAleatoria();
-      _premios = premios;
+      _enfileirar(premios);
       _moedasGanhas = moedasGanhas;
     });
   }
@@ -601,9 +631,69 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return batidos;
   }
 
-  /// "Não consegui hoje": registra uma TENTATIVA (não completou, mas manteve o
-  /// hábito → meia consistência no rating; a chama da sequência, porém, zera) e
-  /// sorteia uma frase de incentivo.
+  bool _fechando = false;
+
+  /// Um toque só: fechar o dia leva um instante, e o 2º toque contaria de novo.
+  Future<void> _umaVez(Future<void> Function() acao) async {
+    if (_fechando) return;
+    _fechando = true;
+    try {
+      await acao();
+    } finally {
+      _fechando = false;
+    }
+  }
+
+  /// Junta os prêmios [novos] aos que ficaram por mostrar (quem tocou "Repetir treino"
+  /// antes de "Continuar"). Marco e rating são recalculados, não acumulam.
+  void _enfileirar(List<PremioDia> novos) => _premios = [
+    for (final p in _premios)
+      if (p.tipo != PremioTipo.sequencia && p.tipo != PremioTipo.rating) p,
+    ...novos,
+  ];
+
+  /// Conta o degrau de hoje e recebe os prêmios da subida (baú, porta).
+  Future<GanhoSubida> _fecharDia() async {
+    await _checkins; // o do último exercício ainda pode estar gravando
+    final concs = await ref.read(conclusaoProvider.future);
+    final checkins = await ref.read(checkinProvider.future);
+    final hoje = DateTime.now();
+    bool passado(DateTime d) =>
+        d.year != hoje.year || d.month != hoje.month || d.day != hoje.day;
+    final dias = checkins.map((c) => c.data);
+    final antes = calcularSubida(
+      concs.where((c) => passado(c.data)),
+      dias.where(passado),
+      hoje: hoje,
+    );
+    final agora = calcularSubida(concs, dias, hoje: hoje);
+    if (!agora.praticouHoje) return const GanhoSubida();
+    final ganho = await ref
+        .read(premiosSubidaProvider.notifier)
+        .receber(antes, agora);
+    final primeira = await primeiraVezNoDia(chaveDegrauVisto);
+    if (mounted) {
+      setState(() {
+        _subida = (antes, agora);
+        _degrauVisto = !primeira;
+      });
+    }
+    return ganho;
+  }
+
+  /// Exercício avulso, sem a pergunta de fim de treino: o dia também conta.
+  Future<void> _fecharAvulso() async {
+    final g = await _fecharDia();
+    if (!mounted) return;
+    setState(
+      () => _enfileirar(
+        recompensasDoDia(moedasBau: g.moedas, portas: g.portas),
+      ),
+    );
+  }
+
+  /// "Não consegui hoje": registra uma TENTATIVA (não completou, mas praticou: vale o
+  /// degrau, meia consistência no rating e não apaga a chama) e sorteia uma frase.
   Future<void> _marcarIncompleto() async {
     final treino = widget.treino;
     if (treino == null) return;
@@ -624,9 +714,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             treinos: treinos,
           ));
     }
+    final g = await _fecharDia();
     if (!mounted) return;
     setState(() {
       _respostaCompleto = false;
+      _enfileirar(recompensasDoDia(moedasBau: g.moedas, portas: g.portas));
       _fraseIncompleto = fraseIncompletoAleatoria();
     });
   }
@@ -1081,8 +1173,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     }
     // Treino inteiro + gamificação ligada e ainda sem resposta -> pergunta.
     if (_gamificaTreino && _respostaCompleto == null) return _telaPergunta();
-    if (_gamificaTreino && _respostaCompleto == false) return _telaIncompleto();
-    return _telaSucesso();
+    final s = _subida;
+    return s == null ? _telaSimples() : _telaDegrau(s.$1, s.$2);
   }
 
   /// Moldura comum das telas de fim (fundo + centralização vertical, rolando
@@ -1113,7 +1205,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
 
   /// Toca a fila de prêmios do dia (baús e/ou o Rating) e volta pra home.
   ///
-  /// A cerimônia vem DEPOIS da mensagem: ao tocar "Voltar" a tela de fim sai de
+  /// A cerimônia vem DEPOIS da mensagem: ao tocar "Continuar" a tela de fim sai de
   /// cena (fica só o fundo) e só então a animação começa — nada de baú/estrela
   /// por cima do "Treino completo!".
   Future<void> _sairComCerimonia() async {
@@ -1164,6 +1256,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         await _bauEscudo();
       case PremioTipo.estrela:
         await _bauEstrela(p.valor);
+      case PremioTipo.bau:
+        await _cena(
+          (ctx, fim) => ChestOpen2(
+            params: const FxParams(duration: Duration(milliseconds: 1000)),
+            item: ChestItem.medalha,
+            itemCor: AppColors.estrela,
+            label: '+\$${p.valor} em moedas',
+            conteudo: const Text('🪙', style: TextStyle(fontSize: 46)),
+            onFim: () =>
+                Future<void>.delayed(const Duration(milliseconds: 1000), fim),
+          ),
+        );
+      case PremioTipo.porta:
+        await mostrarPorta(context, (p.valor, p.saiu!));
       case PremioTipo.rating:
         // Dias comuns: só as setas do "subiu de nível" com o ganho do dia.
         await _mostrarReveal(
@@ -1247,25 +1353,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     return pronto.future;
   }
 
-  Widget _botoesFim({required String labelRepetir}) {
-    return Column(
-      children: [
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: context.accent,
-            foregroundColor: context.onAccent,
-            minimumSize: const Size(220, 52),
-          ),
-          onPressed: _reiniciar,
-          icon: const Icon(Icons.replay),
-          label: Text(labelRepetir),
-        ),
-        const SizedBox(height: 12),
-        TextButton(onPressed: _sairComCerimonia, child: const Text('Voltar')),
-      ],
-    );
-  }
-
   /// Pergunta de conclusão: "Você completou o treino?".
   Widget _telaPergunta() {
     return _molduraFim([
@@ -1278,7 +1365,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       ),
       const SizedBox(height: 8),
       Text(
-        'Todas as repetições, do jeito que você planejou.',
+        widget.leve
+            ? 'Leve ou completo, o dia de hoje já é seu.'
+            : 'Todas as repetições, do jeito que você planejou.',
         style: TextStyle(color: AppColors.dim),
         textAlign: TextAlign.center,
       ),
@@ -1289,7 +1378,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           foregroundColor: context.onAccent,
           minimumSize: const Size(240, 54),
         ),
-        onPressed: _marcarCompleto,
+        onPressed: () => _umaVez(_marcarCompleto),
         icon: const Icon(Icons.check_rounded),
         label: const Text('Sim, completei'),
       ),
@@ -1300,124 +1389,159 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           side: BorderSide(color: AppColors.lineStrong),
           minimumSize: const Size(240, 52),
         ),
-        onPressed: _marcarIncompleto,
+        onPressed: () => _umaVez(_marcarIncompleto),
         child: const Text('Não consegui hoje'),
       ),
     ]);
   }
 
-  /// Treino concluído (respondeu "sim", ou sessão sem gamificação).
-  Widget _telaSucesso() {
-    final completou = _respostaCompleto == true;
-    // Confete para RECORDE (a celebração de conquista/estrela vem nos baús,
-    // depois do "Voltar").
-    final temCelebracao = _novosRecordes.isNotEmpty;
+  /// Fim com a gamificação desligada (e o instante até a subida ficar pronta).
+  Widget _telaSimples() => _molduraFim([
+    _IconeComemora(Icons.check_circle, size: 88, color: context.accent),
+    const SizedBox(height: 20),
+    const Text(
+      'Check-in concluído',
+      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+      textAlign: TextAlign.center,
+    ),
+    const SizedBox(height: 8),
+    Text(
+      '${widget.titulo} · ${fmtSeg(_duracaoTotal)}',
+      style: TextStyle(color: AppColors.dim, fontSize: 13),
+      textAlign: TextAlign.center,
+    ),
+    const SizedBox(height: 32),
+    ..._botoesFim(),
+  ]);
+
+  List<Widget> _botoesFim() => [
+    FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: context.accent,
+        foregroundColor: context.onAccent,
+        minimumSize: const Size(220, 56),
+      ),
+      onPressed: _sairComCerimonia,
+      child: const Text('Continuar'),
+    ),
+    const SizedBox(height: 4),
+    TextButton(
+      onPressed: _reiniciar,
+      child: Text(
+        _respostaCompleto == false ? 'Tentar de novo' : 'Repetir treino',
+        style: TextStyle(color: AppColors.dim),
+      ),
+    ),
+  ];
+
+  /// Fim de treino: o degrau de hoje, a escada e o que mais se ganhou.
+  Widget _telaDegrau(Subida antes, Subida agora) {
+    final ganho = agora.degraus - antes.degraus;
+    final tentou = _respostaCompleto == false;
+    final frase = tentou ? _fraseIncompleto : _fraseCompleto;
+    // Passou da porta: o trecho novo começa do pé da escada.
+    final de = _degrauVisto || antes.noTrecho > agora.noTrecho
+        ? (_degrauVisto ? agora.noTrecho : 0)
+        : antes.noTrecho;
+    final titulo = _degrauVisto
+        ? (_respostaCompleto == true ? 'Treino completo!' : 'Mais um na conta!')
+        : ganho > 1
+        ? 'Você subiu dois degraus'
+        : 'Você subiu um degrau';
+    final n = agora.degraus;
     return Stack(
       children: [
-        if (temCelebracao) const _ConfettiLayer(),
-        _molduraFim([
-          _FadeSlide(
-            idx: 0,
-            child: _IconeComemora(
-              Icons.check_circle,
-              size: 88,
-              color: context.accent,
-            ),
-          ),
-          _FadeSlide(
-            idx: 1,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 20),
-              child: Text(
-                completou ? 'Treino completo!' : 'Check-in concluído',
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ),
-          if (_fraseCompleto != null)
-            _FadeSlide(
-              idx: 2,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
+        TelaSubida(
+          degrau: agora.noTrecho,
+          de: de,
+          topo: [
+            if (!_degrauVisto)
+              PopIn(
+                params: const FxParams(duration: Duration(milliseconds: 900)),
                 child: Text(
-                  _fraseCompleto!,
-                  style: TextStyle(color: AppColors.text),
-                  textAlign: TextAlign.center,
+                  '+$ganho',
+                  style: TextStyle(
+                    fontSize: 78,
+                    height: 1,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -2,
+                    color: context.accent,
+                  ),
                 ),
               ),
+            const SizedBox(height: 10),
+            Text(
+              titulo,
+              style: TextStyle(
+                fontFamily: AppColors.fonteTitulo,
+                fontSize: 27,
+                height: 1.15,
+                fontWeight: FontWeight.w800,
+              ),
+              textAlign: TextAlign.center,
             ),
-          _FadeSlide(
-            idx: 3,
-            child: Padding(
-              padding: EdgeInsets.only(top: _fraseCompleto != null ? 6 : 8),
-              child: Text(
-                '${widget.titulo} · ${fmtSeg(_duracaoTotal)}',
-                style: TextStyle(color: AppColors.dim, fontSize: 13),
+            const SizedBox(height: 8),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: _degrauVisto
+                        ? 'O degrau de hoje já era seu. São '
+                        : n == 1
+                        ? 'É o seu '
+                        : 'Já são ',
+                  ),
+                  TextSpan(
+                    text: n == 1 && !_degrauVisto ? 'primeiro' : '$n',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  TextSpan(
+                    text: _degrauVisto
+                        ? '.'
+                        : tentou
+                        ? '. Tentar também conta.'
+                        : '. E nenhum se perde.',
+                  ),
+                ],
+              ),
+              style: TextStyle(fontSize: 16.5, color: AppColors.dim),
+              textAlign: TextAlign.center,
+            ),
+            if (frase != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                frase,
+                style: TextStyle(fontSize: 14, color: AppColors.dim),
                 textAlign: TextAlign.center,
               ),
-            ),
-          ),
-          if (_moedasGanhas > 0)
-            _FadeSlide(
-              idx: 4,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: _MoedasGanhasPill(valor: _moedasGanhas),
-              ),
-            ),
-          if (_novosRecordes.isNotEmpty)
-            _FadeSlide(
-              idx: 4,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: _NovosRecordes(recordes: _novosRecordes),
-              ),
-            ),
-          if (_novasConquistas.isNotEmpty)
-            _FadeSlide(
-              idx: 5,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: _NovasConquistas(tipos: _novasConquistas),
-              ),
-            ),
-          // A INSÍGNIA (estrela) NÃO aparece mais aqui em 2D: ela é revelada só
-          // ao abrir o baú da estrela (cerimônia no "Voltar", _bauEstrela).
-          _FadeSlide(
-            idx: 6,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 32),
-              child: _botoesFim(labelRepetir: 'Repetir treino'),
-            ),
-          ),
-        ]),
+            ],
+          ],
+          painel: [
+            CartaoBau(subida: agora),
+            if (_moedasGanhas > 0) ...[
+              const SizedBox(height: 12),
+              Center(child: _MoedasGanhasPill(valor: _moedasGanhas)),
+            ],
+            if (_novosRecordes.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _NovosRecordes(recordes: _novosRecordes),
+            ],
+            if (_novasConquistas.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _NovasConquistas(tipos: _novasConquistas),
+            ],
+            // A estrela só aparece ao abrir o baú dela (cerimônia do "Continuar").
+            const SizedBox(height: 14),
+            ..._botoesFim(),
+          ],
+        ),
+        // Confete só para recorde (conquista e estrela têm o próprio baú).
+        if (_novosRecordes.isNotEmpty) const _ConfettiLayer(),
       ],
     );
-  }
-
-  /// Treino não concluído: frase de incentivo (o dia já entrou no check-in).
-  Widget _telaIncompleto() {
-    return _molduraFim([
-      const Icon(Icons.self_improvement, size: 80, color: AppColors.prep),
-      const SizedBox(height: 20),
-      Text(
-        _fraseIncompleto ?? 'Faz parte do processo. O importante é não parar!',
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 12),
-      Text(
-        'Seu esforço conta: metade da consistência no Rating.',
-        style: TextStyle(color: AppColors.dim),
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 32),
-      _botoesFim(labelRepetir: 'Tentar de novo'),
-    ]);
   }
 }
 
@@ -1546,25 +1670,6 @@ class _IconeComemora extends StatelessWidget {
           Icon(icon, size: size, color: color),
         ],
       ),
-    );
-  }
-}
-
-class _FadeSlide extends StatelessWidget {
-  const _FadeSlide({required this.idx, required this.child});
-  final int idx;
-  final Widget child;
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0.0, end: 1.0),
-      duration: Duration(milliseconds: 560 + idx * 110),
-      curve: Curves.easeOutCubic,
-      builder: (context, t, ch) => Opacity(
-        opacity: t.clamp(0.0, 1.0),
-        child: Transform.translate(offset: Offset(0, 14 * (1 - t)), child: ch),
-      ),
-      child: child,
     );
   }
 }

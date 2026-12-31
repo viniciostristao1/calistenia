@@ -11,10 +11,18 @@ enum CenaTela { treinos, checkin, progressao }
 /// presa embaixo (o céu de cima é liso, atrás do título) e, só daqui para dentro,
 /// o fundo da tela e do topo some e os cartões deixam passar um pouco do desenho.
 class FundoTela extends StatelessWidget {
-  const FundoTela({super.key, required this.cena, required this.child});
+  const FundoTela({
+    super.key,
+    required this.cena,
+    required this.child,
+    this.fundo,
+  });
 
   final CenaTela cena;
   final Widget child;
+
+  /// Desenho vivo no lugar da imagem da [cena] (a escadaria da Subida).
+  final Widget? fundo;
 
   static String asset(CenaTela cena, Brightness brilho) =>
       'assets/telas/${cena.name}_${brilho == Brightness.light ? 'dia' : 'noite'}.webp';
@@ -25,14 +33,16 @@ class FundoTela extends StatelessWidget {
     return Stack(
       children: [
         Positioned.fill(
-          child: ExcludeSemantics(
-            child: Image.asset(
-              asset(cena, tema.brightness),
-              fit: BoxFit.cover,
-              alignment: Alignment.bottomCenter,
-              gaplessPlayback: true, // troca de tema sem piscar
-            ),
-          ),
+          child:
+              fundo ??
+              ExcludeSemantics(
+                child: Image.asset(
+                  asset(cena, tema.brightness),
+                  fit: BoxFit.cover,
+                  alignment: Alignment.bottomCenter,
+                  gaplessPlayback: true, // troca de tema sem piscar
+                ),
+              ),
         ),
         Theme(
           data: tema.copyWith(

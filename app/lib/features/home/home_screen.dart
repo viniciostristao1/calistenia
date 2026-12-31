@@ -5,13 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/conclusao.dart';
-import '../../models/escudo.dart';
 import '../../models/exercicio.dart';
 import '../../models/treino.dart';
 import '../../services/checkin_repository.dart';
 import '../../services/conclusao_repository.dart';
 import '../../services/drive_resumo_service.dart';
-import '../../services/escudo_repository.dart';
 import '../../services/gamificacao_pref.dart';
 import '../../services/home_layout_pref.dart';
 import '../../services/idioma_repository.dart';
@@ -20,6 +18,7 @@ import '../../services/moedas_repository.dart';
 import '../../services/navegacao.dart';
 import '../../services/progressao_repository.dart';
 import '../../services/relogio.dart';
+import '../../services/subida_repository.dart';
 import '../../services/tema_repository.dart';
 import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
@@ -28,11 +27,14 @@ import '../../util/exercicio_texto.dart';
 import '../../util/exportar_treino.dart';
 import '../../util/format.dart';
 import '../../util/gamificacao.dart';
+import '../../util/subida.dart';
+import '../../util/treino_leve.dart';
 import '../../l10n/strings.dart';
 import '../../widgets/botao_tracejado.dart';
 import '../../widgets/sub_abas.dart';
 import '../cards/card_pretreino.dart';
 import '../config/config_screen.dart';
+import '../subida/cartao_bau.dart';
 import '../treino/treino_editor_screen.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -113,7 +115,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     switch (item) {
       case _ItemMenu.moedas:
         // Leva à coleção de Cards (Progressão › Cards), como a pílula 🪙.
-        progressaoVistaInicial.value = 2;
+        progressaoVistaInicial.value = VistaProgressao.cards;
         abaSolicitada.value = 2;
       case _ItemMenu.modo:
         _escolherModo();
@@ -457,6 +459,21 @@ class _SeletorDias extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final idioma = ref.watch(idiomaProvider).value ?? Idioma.pt;
     final s = Strings(idioma);
+    final gamiOn = ref.watch(gamificacaoProvider).value ?? true;
+    final concs = ref.watch(conclusaoProvider).value ?? const <Conclusao>[];
+    final feitos = diasPraticados(concs, ref.watch(diasCheckinProvider));
+    final folgas = ref.watch(correnteProvider).folgas;
+    _MarcaDia marca(int d) {
+      final data = _dataDoDia(d);
+      if (gamiOn) {
+        if (feitos.contains(DateTime.utc(data.year, data.month, data.day))) {
+          return _MarcaDia.feito;
+        }
+        if (folgas.contains(data)) return _MarcaDia.folga;
+      }
+      return diasComTreino.contains(d) ? _MarcaDia.temTreino : _MarcaDia.nada;
+    }
+
     // Todos os 7 dias cabem na largura (cada um em um Expanded), sem scroll.
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 14),
@@ -471,7 +488,7 @@ class _SeletorDias extends ConsumerWidget {
                   numero: _dataDoDia(d).day,
                   selecionado: d == selecionado,
                   hoje: d == diaDeHoje,
-                  temTreino: diasComTreino.contains(d),
+                  marca: marca(d),
                   onTap: () => onSelect(d),
                 ),
               ),
@@ -482,13 +499,16 @@ class _SeletorDias extends ConsumerWidget {
   }
 }
 
+/// O que se vê embaixo do número: praticado (✓), folga (lua) ou treino marcado (•).
+enum _MarcaDia { nada, temTreino, feito, folga }
+
 class _DiaPill extends StatelessWidget {
   const _DiaPill({
     required this.rotulo,
     required this.numero,
     required this.selecionado,
     required this.hoje,
-    required this.temTreino,
+    required this.marca,
     required this.onTap,
   });
 
@@ -496,7 +516,7 @@ class _DiaPill extends StatelessWidget {
   final int numero;
   final bool selecionado;
   final bool hoje;
-  final bool temTreino;
+  final _MarcaDia marca;
   final VoidCallback onTap;
 
   @override
@@ -534,16 +554,36 @@ class _DiaPill extends StatelessWidget {
                 color: selecionado ? context.onAccent : AppColors.text,
               ),
             ),
-            const SizedBox(height: 4),
-            Container(
-              width: 5,
-              height: 5,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: temTreino
-                    ? (selecionado ? context.onAccent : context.accent)
-                    : Colors.transparent,
-              ),
+            const SizedBox(height: 3),
+            SizedBox(
+              height: 13,
+              child: switch (marca) {
+                _MarcaDia.nada => null,
+                _MarcaDia.temTreino => Center(
+                  child: Container(
+                    width: 5,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selecionado ? context.onAccent : AppColors.dim2,
+                    ),
+                  ),
+                ),
+                _MarcaDia.feito => Icon(
+                  Icons.check_circle_rounded,
+                  size: 13,
+                  color: selecionado ? context.onAccent : context.accent,
+                  semanticLabel: 'praticado',
+                ),
+                _MarcaDia.folga => Icon(
+                  Icons.nightlight_round,
+                  size: 12,
+                  color: selecionado
+                      ? context.onAccent
+                      : AppColors.legivel(AppColors.rest),
+                  semanticLabel: 'folga',
+                ),
+              },
             ),
           ],
         ),
@@ -559,9 +599,12 @@ String _resumoTreino(int n, int durSeg) => n == 0
     : '$n ${n == 1 ? 'exercício' : 'exercícios'} · ${fmtMinutos(durSeg)}';
 
 class _TreinoCard extends ConsumerWidget {
-  const _TreinoCard({required this.treino});
+  const _TreinoCard({required this.treino, required this.hoje});
 
   final Treino treino;
+
+  /// No dia de hoje, oferece também a versão leve.
+  final bool hoje;
 
   void _abrirEditor(BuildContext context) => Navigator.of(context).push(
     MaterialPageRoute(builder: (_) => TreinoEditorScreen(treinoId: treino.id)),
@@ -592,6 +635,7 @@ class _TreinoCard extends ConsumerWidget {
     final dur = treino.duracaoTotalSeg;
     final base = _resumoTreino(n, dur);
     return Card(
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
         child: Column(
@@ -671,6 +715,7 @@ class _TreinoCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 10),
+            if (hoje && n > 0) _BotaoLeve(treino: treino),
             // Lista de exercícios: toca em um -> roda só ele.
             for (final e in treino.exercicios) ...[
               Divider(height: 1, thickness: 1, color: AppColors.line),
@@ -840,14 +885,91 @@ class _Vazio extends ConsumerWidget {
 Widget _listaDoDia(List<Treino> treinos, int dia, VoidCallback onNovo) {
   final doDia = treinos.where((t) => t.dias.contains(dia)).toList();
   if (doDia.isEmpty) return _Vazio(dia: dia, onNovo: onNovo);
-  return ListView.separated(
-    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-    itemCount: doDia.length + 1,
-    separatorBuilder: (_, _) => const SizedBox(height: 12),
-    itemBuilder: (_, i) => i < doDia.length
-        ? _TreinoCard(treino: doDia[i])
-        : _BotaoNovoTreino(dia: dia, onTap: onNovo),
+  final hoje = dia == diaDeHoje;
+  final itens = [
+    if (hoje) const _LinhaChama(),
+    for (final t in doDia) _TreinoCard(treino: t, hoje: hoje),
+    if (hoje) const _BauDoInicio(),
+    _BotaoNovoTreino(dia: dia, onTap: onNovo),
+  ];
+  return ListView.builder(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+    itemCount: itens.length,
+    itemBuilder: (_, i) => itens[i],
   );
+}
+
+/// Abaixo dos dias: a chama e as folgas que ainda sobram na semana.
+class _LinhaChama extends ConsumerWidget {
+  const _LinhaChama();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(temaProvider);
+    if (!(ref.watch(gamificacaoProvider).value ?? true)) {
+      return const SizedBox.shrink();
+    }
+    final c = ref.watch(correnteProvider);
+    final livres = folgasLivres(c, hoje: ref.watch(hojeProvider));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.local_fire_department_rounded,
+            size: 20,
+            color: AppColors.exec,
+          ),
+          const SizedBox(width: 5),
+          Text(
+            c.atual == 0 ? 'Acenda a chama hoje' : diasTxt(c.atual),
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              switch (livres) {
+                _ when c.atual == 0 => '',
+                0 => 'Folgas da semana já usadas',
+                1 => 'Você ainda tem 1 folga nesta semana',
+                _ => 'Você tem $livres folgas nesta semana',
+              },
+              textAlign: TextAlign.end,
+              style: TextStyle(fontSize: 13.5, color: AppColors.dim),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quanto falta para o baú; tocar leva à Subida.
+class _BauDoInicio extends ConsumerWidget {
+  const _BauDoInicio();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(temaProvider);
+    final s = ref.watch(subidaProvider);
+    if (s == null || !(ref.watch(gamificacaoProvider).value ?? true)) {
+      return const SizedBox.shrink();
+    }
+    final abertas = ref.watch(premiosSubidaProvider).value?.portas.length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GestureDetector(
+        onTap: () {
+          progressaoVistaInicial.value = VistaProgressao.subida;
+          abaSolicitada.value = 2;
+        },
+        child: CartaoBau(
+          subida: s,
+          portas: abertas == null ? 0 : s.portasAbertas - abertas,
+        ),
+      ),
+    );
+  }
 }
 
 class _BotaoNovoTreino extends ConsumerWidget {
@@ -859,7 +981,62 @@ class _BotaoNovoTreino extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = Strings(ref.watch(idiomaProvider).value ?? Idioma.pt);
-    return BotaoTracejado(rotulo: s.novoTreinoNo(dia), onTap: onTap);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: BotaoTracejado(rotulo: s.novoTreinoNo(dia), onTap: onTap),
+    );
+  }
+}
+
+/// O mesmo treino em 1 série de cada: a saída para o dia de pouca energia.
+class _BotaoLeve extends ConsumerWidget {
+  const _BotaoLeve({required this.treino});
+
+  final Treino treino;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final gamiOn = ref.watch(gamificacaoProvider).value ?? true;
+    final serie = treino.exercicios.any((e) => e.series > 1)
+        ? '1 série de cada.'
+        : 'Metade das repetições.';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.surface2,
+            foregroundColor: AppColors.text,
+            minimumSize: const Size(0, 48),
+          ),
+          onPressed: () => iniciarTreinoComCard(
+            context,
+            ref,
+            titulo: treino.nome,
+            exercicios: treino.exercicios,
+            treino: treino,
+            leve: true,
+          ),
+          icon: Icon(
+            Icons.eco_rounded,
+            size: 20,
+            color: AppColors.legivel(AppColors.prep),
+          ),
+          label: Text(
+            'Hoje vou de leve · '
+            '${fmtMinutos(treinoLeve(treino).duracaoTotalSeg)}',
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          gamiOn ? '$serie Vale o degrau do mesmo jeito.' : serie,
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5, color: AppColors.dim),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
   }
 }
 
@@ -877,9 +1054,6 @@ class _FaixaDesempenho extends ConsumerWidget {
     final checkins = ref.watch(checkinProvider).value ?? const [];
     final prog = ref.watch(progressaoProvider).value ?? const [];
     final insignias = ref.watch(insigniasProvider).value ?? const [];
-    final cobertos = diasCobertosPorEscudo(
-      ref.watch(escudoProvider).value ?? const <Escudo>[],
-    );
 
     final agora = DateTime.now();
     final hoje0 = DateTime(agora.year, agora.month, agora.day);
@@ -912,8 +1086,7 @@ class _FaixaDesempenho extends ConsumerWidget {
         children: [
           _Stat(
             icone: Icons.local_fire_department_rounded,
-            valor:
-                '${sequenciaIninterrupta(concs, treinos, diasValidos: {for (final c in checkins) DateTime(c.data.year, c.data.month, c.data.day)}, diasEscudo: cobertos)}',
+            valor: '${ref.watch(correnteProvider).atual}',
             rotulo: s.sequencia,
             cor: AppColors.exec,
           ),

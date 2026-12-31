@@ -41,6 +41,11 @@ Carimbo "Série X/Y ✓" ao fechar a série: 76 abaixo da barra de status, 1,6 s
 - **Foto de fundo:** escurecida em 55%; por cima dela, texto branco em qualquer tema. Sem foto, vale o texto do tema.
 - **Cores das fases** (`AppColors`): preparação `#5DE0A0`, execução `#FF9538`, descanso `#5B9CFF`.
 
+## Fim do treino (v0.127.0)
+
+`_telaDegrau` usa `TelaSubida` (`features/subida/tela_subida.dart`): "+1", a escada com a pessoa subindo, o cartão do baú e
+"Continuar", que toca a fila de prêmios. No 2º treino do dia, sem "+1". Com a gamificação desligada, `_telaSimples`.
+
 ## Desempenho
 
 - **Anel fluido:** `Timer` de 100 ms com `setState` a cada tick. Atualizar só por segundo deixou o anel aos saltos

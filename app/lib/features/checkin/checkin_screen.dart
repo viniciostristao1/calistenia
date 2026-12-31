@@ -15,6 +15,7 @@ import '../../services/gamificacao_pref.dart';
 import '../../services/idioma_repository.dart';
 import '../../services/insignias_repository.dart';
 import '../../services/progressao_repository.dart';
+import '../../services/subida_repository.dart';
 import '../../services/tema_repository.dart';
 import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
@@ -1047,7 +1048,7 @@ class _ConquistasAtuaisBox extends StatelessWidget {
   }
 }
 
-/// Sequência (a chama ININTERRUPTA) numa LINHA CURTA — vive no topo do Check-in,
+/// Sequência (a chama) numa LINHA CURTA — vive no topo do Check-in,
 /// acima do calendário. Mesmo "esqueleto" visual do `_QuadroInsignias` (cabe numa
 /// linha). Sem o "dias no total" (o usuário não quer esse número aqui).
 class _SequenciaLinha extends ConsumerWidget {
@@ -1055,28 +1056,8 @@ class _SequenciaLinha extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final concs = ref.watch(conclusaoProvider).value ?? const [];
-    final treinos = ref.watch(treinosProvider).value ?? const [];
-    final checkins = ref.watch(checkinProvider).value ?? const [];
-    final diasValidos = checkins
-        .map((c) => DateTime(c.data.year, c.data.month, c.data.day))
-        .toSet();
-    // Dias cobertos por escudo contam como completos na corrente.
-    final cobertos = diasCobertosPorEscudo(
-      ref.watch(escudoProvider).value ?? const <Escudo>[],
-    );
-    final seq = sequenciaIninterrupta(
-      concs,
-      treinos,
-      diasValidos: diasValidos,
-      diasEscudo: cobertos,
-    );
-    final rec = sequenciaRecorde(
-      concs,
-      treinos,
-      diasValidos: diasValidos,
-      diasEscudo: cobertos,
-    );
+    final corrente = ref.watch(correnteProvider);
+    final (seq, rec) = (corrente.atual, corrente.recorde);
     String dias(int n) => n == 1 ? 'dia' : 'dias';
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),

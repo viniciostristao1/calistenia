@@ -9,6 +9,16 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-31 — v0.127.0: a Subida (degraus, baús, portas), treino leve, folgas e volta
+
+- **Pedido:** o app precisa dar prazer ao longo do tempo, com prêmio e sem cobrança. No platô a nota só cai, e quem treina 5× por semana sem recorde novo tira no máximo 600 de 1000. O dono aprovou a proposta "A subida" (5 telas) em duas versões; a 2ª está em `IDEIAS.md`.
+- **Degrau** (`util/subida.dart`): 1 por dia praticado (check-in ou conclusão, completa, leve ou tentativa); 2 na volta de 2+ dias parado. É **derivado** dos dados, nada fica guardado: vale para trás, sincroniza sozinho e preencher um dia no meio nunca diminui (há teste). A volta em dobro só vale desde 31/12/2026; o histórico conta 1 por dia.
+- **Prêmios** (`services/subida_repository.dart`, chave `subida_premios_v1`): só o que já foi **pago** fica guardado, no aparelho, junto das moedas (fora do backup e do sync, como elas). Baú a cada 5 (+$10); porta a cada 25 (card novo; com a coleção completa, $50). No 1º uso, os baús antigos não pagam atrasado, e as portas antigas ficam para abrir na aba.
+- **Folgas** (`calcularCorrente` em `util/gamificacao.dart`, uma passada só no lugar de três funções): 2 faltas por semana (seg a dom) não apagam a chama nem baixam medalha; tentativa passou a ser neutra (antes zerava, ou seja, tentar valia menos que descansar). O escudo só cobre falta além das folgas.
+- **Treino leve** (`util/treino_leve.dart`): cópia com o mesmo `id`, 1 série e o descanso da última série; o que já é 1 série cai pela metade. Não vira recorde. O contrato **não mudou**: a conclusão é normal e o bloco do dia no `treinos.md` sai "plano 1×R", o que foi feito.
+- **Cena viva:** a escada tem 25 degraus e o corredor é imagem à parte (`tools/fundos_telas/`: `subida_*`, `corredor_*`). `CenaSubida` desenha tudo em coordenadas da arte (390×776) dentro de um `FittedBox`; a geometria está nos dois lugares (`SUB` no JS e `_x0…_dy` no Dart).
+- **Gotcha:** `IntrinsicHeight` (tela de fim) não aceita `LayoutBuilder` dentro. E o check-in do último exercício grava sem esperar: `_fecharDia` aguarda `_checkins`, senão o exercício avulso perdia o degrau.
+
 ## 2026-12-24 — v0.126.0: desenhos no fundo das abas; temas Âmbar e Colheita
 
 - **Pedido:** fundo motivacional nas telas do app (não no cronômetro), no traço das capas do Cread. Dos 7 desenhos, o dono escolheu estrada → Treinos, farol → Check-in, escadaria → Progressão. Temas: só Âmbar e Colheita.

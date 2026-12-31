@@ -156,11 +156,11 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
-- **Data:** 2026-12-24.
-- **Versão publicada:** v0.126.0 (+192) — `pubspec` = `versao.dart`. Layout novo (início, cronômetro, editores, Evolução, Rating) e barra de baixo em pílula. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
-- **Testes:** 245 em `app/test/`, todos verdes, mais 2 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-24, ~1min40); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Data:** 2026-12-31.
+- **Versão publicada:** v0.127.0 (+193) — `pubspec` = `versao.dart`. A Subida (degraus, baús, portas), treino leve, folgas e volta; a 2ª parte está em `IDEIAS.md`. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
+- **Testes:** 276 em `app/test/`, todos verdes, mais 2 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-31, ~2min30 com a VPS livre); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Ponte no ar:** serviço `calis-ponte` ativo; `/opt/calis-ponte` igual a `ponte/`.
-- **Não conferido no aparelho:** o layout da v0.125.x (visto só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
+- **Não conferido no aparelho:** a Subida (v0.127.0, vista só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 
@@ -197,7 +197,7 @@ treinar em poucos toques.
   (Config → Dados).
 - **Atualizar por cima:** nada se perde (assinatura fixa). **Desinstalar:** apaga o local;
   volta pelo Firestore (precisa login) e/ou backup do Android (pode trazer estado antigo).
-  Moedas não sincronizam.
+  Moedas, cards e portas abertas não sincronizam (os degraus sim: são contados dos dados).
 
 ### 8.5 Glossário
 | Termo | Significado |
@@ -210,14 +210,16 @@ treinar em poucos toques.
 | **Check-in** | "Fiz este exercício hoje" (presença, por exercício; automático no player) |
 | **Conclusão** | "Terminei o treino" no fim do player: **completo** ou **tentativa** |
 | **Dia treinado** | Dia com check-in OU conclusão |
-| **Sequência** | Dias treinados seguidos (com "orçamento de falhas") |
+| **Sequência / chama** | Treinos completos seguidos; 2 folgas por semana e tentativas não apagam (`calcularCorrente`) |
+| **Degrau / Subida** | 1 por dia praticado (2 na volta de 2+ dias parado); nenhum se perde. Baú a cada 5, porta a cada 25 (`util/subida.dart`) |
+| **Treino leve** | O mesmo treino com 1 série de cada; vale o dia, não vira recorde (`util/treino_leve.dart`) |
 | **Progressão / recorde** | Melhor marca (reps × carga) por exercício |
 | **Arquivado** | Exercício aposentado: sai dos treinos, mantém o histórico |
 | **Conquista** | Medalha/troféu por sequência (prata/ouro) |
 | **Insígnia** | Estrela mensal: até 7 dias sorteados, revelada ao concluir |
-| **Escudo** | Troféu raro: cobre uma falha na sequência |
+| **Escudo** | Troféu raro: cobre uma falta além das folgas |
 | **Rating** | Nota 0–1000 de forma/consistência |
-| **Moedas / cards** | Moedas por marcos de sequência; compram cards motivacionais |
+| **Moedas / cards** | Moedas dos baús e dos marcos de sequência; compram cards. As portas dão card de graça |
 | **Lab** | Laboratório de Animações (ferramenta de dev, só no APK de teste) |
 | **Muse** | A IA do chat do Taskix; lê o Firestore pelo `calis_resumo.py`. O contrato (§6) tem o nome dela, mas vale para os dois leitores |
 | **Coach** | O assistente pessoal do usuário no Claude Code (desde 2026-12-09); lê o `treinos.md` e o Firestore (ver `CONTRATO_MUSE.md`) |

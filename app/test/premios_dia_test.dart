@@ -56,6 +56,21 @@ void main() {
     },
   );
 
+  test('recompensasDoDia: baú e porta da Subida fecham a fila', () {
+    final p = recompensasDoDia(
+      ganhouEstrela: true,
+      moedasBau: 10,
+      portas: const [(2, 'foco')],
+      ratingGanho: 12,
+    );
+    expect(p.map((x) => x.tipo), [
+      PremioTipo.estrela,
+      PremioTipo.bau,
+      PremioTipo.porta,
+    ]);
+    expect((p[1].valor, p[2].valor, p[2].saiu), (10, 2, 'foco'));
+  });
+
   test('ratingDoDia: ganho do dia é positivo ao concluir', () {
     final d = DateTime(2026, 9, 15);
     final treinos = [

@@ -58,3 +58,13 @@ const TELAS=[
  +(()=>{let o='';const n=16,x0=-20,y0=782,dx=20.4,dy=13.5;let p=`M${x0},844 L${x0},${y0}`;const e=[];for(let i=0;i<n;i++){const x=x0+i*dx,y=y0-i*dy;p+=` L${f(x+dx)},${f(y)} L${f(x+dx)},${f(y-dy)}`;e.push([x,y])}p+=` L430,${f(y0-n*dy)} V844Z`;o+=`<path d="${p}" fill="${N.c3}"/>`;e.forEach(([x,y],i)=>{o+=`<rect x="${f(x)}" y="${f(y)}" width="${dx}" height="2.4" fill="${N.claro?N.gelo:N.luz}" opacity="${f(.2+i*.05)}"/>`});return o})()
  +`<path d="M60,844 L430,844 L430,640 Z" fill="${N.c4}" opacity=".7"/>`+G(118,360,.62,cor(CORRE,1.05))],
 ];
+
+// A SUBIDA (v0.127.0): a escadaria com 25 degraus (um por dia praticado, até a porta) e SEM o corredor, que é uma
+// imagem à parte para poder subir. A geometria é a mesma de app/lib/features/subida/cena_subida.dart: mudou aqui, mude lá.
+const SUB={n:25,x0:-8,y0:780,dx:13,dy:8.6};
+const SOBE={cab:[93,470],om:[[78,494],[93,497]],cot:[[58,510],[113,515]],mao:[[66,534],[127,497]],quad:[[76,546],[87,546]],joe:[[67,580],[119,541]],pe:[[42,604],[112,574]]};
+const subida=()=>{const {n,x0,y0,dx,dy}=SUB,yt=y0-n*dy,px=x0+n*dx;
+ let p=`M-20,844 L-20,${y0} L${x0},${y0}`;for(let i=0;i<n;i++)p+=` L${f(x0+i*dx)},${f(y0-(i+1)*dy)} L${f(x0+(i+1)*dx)},${f(y0-(i+1)*dy)}`;
+ return C2('b7')+alto(52,60,92,520)+`<defs><radialGradient id="y7" cx="${px+34}" cy="${yt-24}" r="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${N.claro?'#FFFFFF':N.luz}" stop-opacity="${N.claro?1:.5}"/><stop offset=".4" stop-color="${N.claro?'#FFFFFF':N.luz}" stop-opacity="${N.claro?.4:.12}"/><stop offset="1" stop-color="${N.claro?'#FFFFFF':N.luz}" stop-opacity="0"/></radialGradient></defs><rect width="390" height="844" fill="url(#y7)"/><path d="M${px+16},${yt} V${yt-46} A19,19 0 0 1 ${px+54},${yt-46} V${yt}Z" fill="${N.claro?N.luz:N.luz2}"/>`
+ +`<path d="${p} L430,${f(yt)} V844Z" fill="${N.c3}"/><path d="M60,844 L430,844 L430,640 Z" fill="${N.c4}" opacity=".7"/>`};
+const corredor=()=>G(0,0,1,G(-20,-270,.62,cor(SOBE,1.05))); // recorte (0,0)-(80,120)

@@ -15,6 +15,7 @@ import '../../services/insignias_repository.dart';
 import '../../services/moedas_repository.dart';
 import '../../services/navegacao.dart';
 import '../../services/progressao_repository.dart';
+import '../../services/subida_repository.dart';
 import '../../services/tema_repository.dart';
 import '../../services/treinos_repository.dart';
 import '../../theme/app_colors.dart';
@@ -28,9 +29,13 @@ import '../../widgets/arquivar_dialog.dart';
 import '../../widgets/fundo_tela.dart';
 import '../../widgets/moedas_badge.dart';
 import '../../widgets/sub_abas.dart';
+import '../cards/revelar_card.dart';
+import '../subida/cena_subida.dart';
+import '../subida/subida_view.dart';
 
-/// Aba "Progressão" com duas sub-abas: **Desenvolvimento** (barras de reps por
-/// exercício) e **Rating** (nível de forma + gráfico de tendência).
+/// Aba "Progressão" ([VistaProgressao]): a **Subida** (degraus e portas), a **Evolução**
+/// (barras de reps por exercício), o **Rating**, os **Cards** e o **Coach**. No fundo, a
+/// escadaria com a pessoa no degrau dela. Sem gamificação, só a Evolução.
 class ProgressaoScreen extends ConsumerStatefulWidget {
   const ProgressaoScreen({super.key, this.onIrParaAba});
 
@@ -43,7 +48,7 @@ class ProgressaoScreen extends ConsumerStatefulWidget {
 }
 
 class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
-  int _vista = 0; // 0 = Desenvolvimento, 1 = Rating
+  VistaProgressao _vista = VistaProgressao.subida;
   int _animKey = 0;
   bool _semeado = false; // baselines dos exercícios já existentes semeadas?
 
@@ -64,10 +69,7 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
   void _irParaVista() {
     final v = progressaoVistaInicial.value;
     if (v == null || !mounted) return;
-    setState(() {
-      _vista = v;
-      _animKey++;
-    });
+    _abrir(v);
     progressaoVistaInicial.value = null;
   }
 
@@ -103,49 +105,67 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
     ref.watch(treinosProvider);
     ref.watch(progressaoProvider);
     _talvezSemearBaselines();
-    final vista = gamiOn ? _vista : 0;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 68,
-        titleSpacing: 20,
-        title: Text('Progressão', style: estiloTituloAba),
-        actions: const [MoedasBadge(), SizedBox(width: 8)],
-      ),
-      body: Column(
-        children: [
-          if (gamiOn)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
-              child: SubAbas(
-                abas: const ['Evolução', 'Rating', 'Cards', 'Coach'],
-                selecionado: vista,
-                onSelect: (i) => setState(() {
-                  _vista = i;
-                  _animKey++;
-                }),
+    final vista = gamiOn ? _vista : VistaProgressao.evolucao;
+    final subida = gamiOn ? ref.watch(subidaProvider) : null;
+    final naSubida = vista == VistaProgressao.subida;
+    return FundoTela(
+      cena: CenaTela.progressao,
+      fundo: subida == null
+          ? null
+          : CenaSubida(
+              // Um trecho novo é outra escada (não se desce da porta).
+              key: ValueKey(subida.degraus - subida.noTrecho),
+              degrau: subida.noTrecho,
+              base: naSubida ? SubidaView.painel : 0,
+              rotuloPorta: naSubida && !SubidaView.telaBaixa(context)
+                  ? 'Porta ${subida.proximaPorta} · '
+                        '${subida.diasParaPorta == 1 ? 'falta' : 'faltam'} '
+                        '${subida.diasParaPorta}'
+                  : null,
+            ),
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 68,
+          titleSpacing: 20,
+          title: Text('Progressão', style: estiloTituloAba),
+          actions: const [MoedasBadge(), SizedBox(width: 8)],
+        ),
+        body: Column(
+          children: [
+            if (gamiOn)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 2),
+                child: SubAbas(
+                  abas: [for (final v in VistaProgressao.values) v.rotulo],
+                  selecionado: vista.index,
+                  onSelect: (i) => _abrir(VistaProgressao.values[i]),
+                ),
+              ),
+            Expanded(
+              child: KeyedSubtree(
+                key: ValueKey('$_animKey-$_vista'),
+                child: switch (vista) {
+                  VistaProgressao.subida => const SubidaView(),
+                  VistaProgressao.evolucao => _desenvolvimento(),
+                  VistaProgressao.rating => _rating(),
+                  VistaProgressao.cards => const _Colecao(),
+                  VistaProgressao.coach => _ResumoView(
+                    onVerEvolucao: () => _abrir(VistaProgressao.evolucao),
+                    onIrAba: widget.onIrParaAba,
+                  ),
+                },
               ),
             ),
-          Expanded(
-            child: KeyedSubtree(
-              key: ValueKey('$_animKey-$_vista'),
-              child: switch (vista) {
-                1 => _rating(),
-                2 => const _Colecao(),
-                3 => _ResumoView(
-                  onVerEvolucao: () => setState(() {
-                    _vista = 0;
-                    _animKey++;
-                  }),
-                  onIrAba: widget.onIrParaAba,
-                ),
-                _ => _desenvolvimento(),
-              },
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+
+  void _abrir(VistaProgressao v) => setState(() {
+    _vista = v;
+    _animKey++;
+  });
 
   Widget _desenvolvimento() {
     final async = ref.watch(progressaoProvider);
@@ -1375,8 +1395,8 @@ class _Colecao extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Text(
-              'Complete $kMarcoDias dias seguidos para ganhar \$$kMoedasPorMarco '
-              'e trocar por um card surpresa.',
+              'Moedas vêm dos baús da Subida e a cada $kMarcoDias dias de chama. '
+              'Troque \$$kCustoCard por um card surpresa.',
               style: TextStyle(color: AppColors.dim, fontSize: 12),
             ),
           ),
@@ -1394,7 +1414,7 @@ class _Colecao extends ConsumerWidget {
               final c = todosCards[i];
               return tidos.contains(c.id)
                   ? _SlotFrente(card: c)
-                  : const _CardBack();
+                  : const CardDeCostas();
             },
           ),
         ),
@@ -1411,7 +1431,7 @@ class _Colecao extends ConsumerWidget {
     if (id == null || !context.mounted) return;
     await showDialog<void>(
       context: context,
-      builder: (_) => _RevelarCardDialog(id: id),
+      builder: (_) => RevelarCardDialog(id: id),
     );
   }
 }
@@ -1427,7 +1447,7 @@ class _SlotFrente extends StatelessWidget {
     return GestureDetector(
       onTap: () => showDialog<void>(
         context: context,
-        builder: (_) => _VerCardDialog(card: card),
+        builder: (_) => VerCardDialog(card: card),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -1435,163 +1455,6 @@ class _SlotFrente extends StatelessWidget {
           color: Colors.black,
           child: Image.asset(card.asset, fit: BoxFit.contain),
         ),
-      ),
-    );
-  }
-}
-
-/// Card ainda NÃO possuído: de costas (surpresa).
-class _CardBack extends StatelessWidget {
-  const _CardBack();
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.surface2, AppColors.bg],
-        ),
-        border: Border.all(color: context.accent.withValues(alpha: 0.5)),
-      ),
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.help_outline_rounded,
-              size: 34,
-              color: context.accent.withValues(alpha: 0.9),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'surpresa',
-              style: TextStyle(
-                color: AppColors.dim,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Ampliação de um card possuído (toque fora/fecha).
-class _VerCardDialog extends StatelessWidget {
-  const _VerCardDialog({required this.card});
-
-  final CardMotivacao card;
-
-  @override
-  Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 36, vertical: 40),
-      child: GestureDetector(
-        onTap: () => Navigator.of(context).pop(),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Image.asset(card.asset, fit: BoxFit.contain),
-        ),
-      ),
-    );
-  }
-}
-
-/// Revelação do card comprado: ele vem DE COSTAS e VIRA (flip em Y).
-class _RevelarCardDialog extends StatefulWidget {
-  const _RevelarCardDialog({required this.id});
-
-  final String id;
-
-  @override
-  State<_RevelarCardDialog> createState() => _RevelarCardDialogState();
-}
-
-class _RevelarCardDialogState extends State<_RevelarCardDialog>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 750),
-  )..forward();
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final card = cardPorId(widget.id)!;
-    return Dialog(
-      backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 36, vertical: 36),
-      child: AnimatedBuilder(
-        animation: _ctrl,
-        builder: (context, _) {
-          final t = Curves.easeInOut.transform(_ctrl.value);
-          final angle =
-              (1 - t) * pi; // começa de costas (pi) e vira p/ frente (0)
-          final frente = angle <= pi / 2;
-          final revelado = _ctrl.isCompleted;
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Opacity(
-                opacity: t.clamp(0.0, 1.0),
-                child: const Text(
-                  'Novo card!',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Transform(
-                alignment: Alignment.center,
-                transform: Matrix4.identity()
-                  ..setEntry(3, 2, 0.001)
-                  ..rotateY(angle),
-                child: SizedBox(
-                  width: 230,
-                  height: 400,
-                  child: frente
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(14),
-                          child: ColoredBox(
-                            color: Colors.black,
-                            child: Image.asset(card.asset, fit: BoxFit.contain),
-                          ),
-                        )
-                      : const _CardBack(),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Opacity(
-                opacity: revelado ? 1.0 : 0.0,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: context.accent,
-                    foregroundColor: context.onAccent,
-                    minimumSize: const Size(180, 48),
-                  ),
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text('${card.titulo} · ${card.selo}'),
-                ),
-              ),
-            ],
-          );
-        },
       ),
     );
   }

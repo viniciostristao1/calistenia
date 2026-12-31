@@ -2,6 +2,14 @@
 
 Fila pós-MVP. Melhorar aos poucos, guiado pelo uso real. Cada item com status.
 
+## 🪜 A Subida, 2ª parte — `[APROVADA, A FAZER]` (2026-12-31)
+Segunda metade da proposta aprovada (a 1ª saiu na v0.127.0):
+- **Missões do platô:** quem está firme há semanas num exercício escolhe um jeito de avançar (uma série a mais, descer mais devagar, trocar a variação); missão de 2 semanas; cumpriu, ganha um card; não cumpriu, não perde nada.
+- **Força mantida:** reconhecer as semanas no melhor nível ("6 semanas com 12 reps").
+- **"Fez mais reps?"** no fim do treino: Fiz o plano / +1 / +2.
+- **Rating:** pesos novos e etiqueta discreta ("Forma: firme"), sem o número vermelho em destaque.
+- De olho: se o leve virar o padrão, dar moedas também ao treino completo. E ter cards novos antes de a coleção (16) acabar.
+
 ## 💰 Monetização — Premium (desbloqueio único) — `[FUTURO]` decidido 2026-09-17
 Modelo escolhido pelo usuário: **freemium com desbloqueio ÚNICO vitalício ~R$ 19,90** (não
 assinatura), igual ao Save List. Lança **grátis**; Premium entra em atualização (sem refazer o
@@ -20,8 +28,8 @@ de Ouro. Detalhe em `_arquivo/APRENDIZADOS_2026-07a09.md § v0.51.0`.
 Notificação motivacional **recorrente** nos dias com treino agendado, **horário por dia da semana**
 (Config → Lembretes de treino). Toca sozinha toda semana, offline (`flutter_local_notifications`).
 Detalhe técnico em `_arquivo/APRENDIZADOS_2026-07a09.md § v0.49.0`.
-- **[A DISCUTIR] Lembrete de risco de sequência:** "você está a 1 dia de perder a corrente" —
-  gatilho por ESTADO (não por horário fixo), diferente deste. Ainda aberto.
+- **[A DISCUTIR] Lembrete de risco de sequência:** "você está a 1 dia de perder a corrente". Parado: soa como
+  cobrança, e o dono pediu incentivo (2026-12-31). Só retomar se ele pedir.
 - **[A DISCUTIR] Frase por progresso:** puxar a frase do lembrete pelo Rating/recorde recente
   ("faltam 2 flexões pro seu recorde") em vez de sorteio.
 

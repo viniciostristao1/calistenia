@@ -29,7 +29,7 @@ class MoedasBadge extends ConsumerWidget {
           borderRadius: BorderRadius.circular(99),
           // Tocar leva à coleção de Cards (Progressão › Cards).
           onTap: () {
-            progressaoVistaInicial.value = 2;
+            progressaoVistaInicial.value = VistaProgressao.cards;
             abaSolicitada.value = 2;
           },
           child: Container(
