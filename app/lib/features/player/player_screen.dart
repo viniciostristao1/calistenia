@@ -40,7 +40,9 @@ import '../../util/insignias.dart';
 import '../../util/subida.dart';
 import '../../fx/effects/pop_in.dart';
 import '../../fx/rewards/chest_open2.dart';
+import '../../widgets/moedas_badge.dart';
 import '../movimento/fim.dart';
+import '../movimento/transicoes.dart';
 import '../subida/cartao_bau.dart';
 import '../subida/subida_view.dart';
 import '../subida/tela_subida.dart';
@@ -57,6 +59,7 @@ class PlayerScreen extends ConsumerStatefulWidget {
     required this.exercicios,
     this.treino,
     this.leve = false,
+    this.capa,
   });
 
   final String titulo;
@@ -68,6 +71,10 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
   /// Versão leve do treino (`treinoLeve`): vale o dia inteiro, mas não vira recorde.
   final bool leve;
+
+  /// Modo Movimento: a tela que cobre a primeira preparação. Recebe os segundos que
+  /// faltam e a ação de começar já. Null = a preparação aparece no cronômetro.
+  final Widget Function(int segundos, VoidCallback comecar)? capa;
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
@@ -761,10 +768,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         ? widget.exercicios[ei].fundo
         : null;
     _temFoto = fundo != null;
+    final naCapa =
+        widget.capa != null && _idx == 0 && fase.tipo == FaseTipo.preparacao;
     // Treino em andamento: o botão voltar do Android também confirma antes de
     // sair (mesma proteção do X — não perder o treino sem querer).
-    return PopScope(
-      canPop: false,
+    final tela = PopScope(
+      // Na capa nada começou ainda: voltar sai sem perguntar.
+      canPop: naCapa,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _confirmarSaida();
       },
@@ -823,6 +833,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
           ],
         ),
       ),
+    );
+    final capa = widget.capa;
+    if (capa == null) return tela;
+    return CobreEAbre(
+      cobre: naCapa,
+      capa: capa(segundos, () {
+        _avancar();
+        if (!_running) _iniciar();
+      }),
+      child: tela,
     );
   }
 
@@ -1288,7 +1308,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             item: ChestItem.medalha,
             itemCor: AppColors.estrela,
             label: '+\$${p.valor} em moedas',
-            conteudo: const Text('🪙', style: TextStyle(fontSize: 46)),
+            conteudo: const IconeMoeda(tamanho: 46),
             onFim: () =>
                 Future<void>.delayed(const Duration(milliseconds: 1000), fim),
           ),

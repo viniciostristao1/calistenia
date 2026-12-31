@@ -9,6 +9,20 @@ import '../services/navegacao.dart';
 import '../services/tema_repository.dart';
 import '../theme/app_colors.dart';
 
+/// O desenho da moeda, o mesmo em todas as telas do modo: a moeda do app, que gira, no
+/// Movimento; o emoji no Carrossel. [tamanho] é o da letra ao lado.
+class IconeMoeda extends ConsumerWidget {
+  const IconeMoeda({super.key, required this.tamanho});
+
+  final double tamanho;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(movimentoProvider)
+      ? Moeda(tamanho: tamanho * 1.3)
+      : Text('🪙', style: TextStyle(fontSize: tamanho));
+}
+
 /// Pílula "🪙 \$N" com o saldo de moedas — mostrada no topo (Home, Check-in,
 /// Progressão). Some com a gamificação desligada.
 class MoedasBadge extends ConsumerWidget {
@@ -44,10 +58,7 @@ class MoedasBadge extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (ref.watch(movimentoProvider))
-                  const Moeda(tamanho: 17)
-                else
-                  const Text('🪙', style: TextStyle(fontSize: 13)),
+                const IconeMoeda(tamanho: 13),
                 const SizedBox(width: 5),
                 Text(
                   '\$$moedas',

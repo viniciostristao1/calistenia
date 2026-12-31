@@ -3,6 +3,11 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-31 — v0.128.1 (ajustes do Movimento):**
+  - **Início:** embaixo dos minutos aparece a que horas o treino termina, começando agora.
+  - **Preparação:** a tela de cor é a própria preparação, com o tempo que você pôs no 1º exercício (5 s, 10 s…). Quando zera, abre direto na 1ª repetição; um toque começa antes.
+  - **Moeda:** o mesmo desenho no topo, na aba Cards e no baú.
+  - Re-testar: começar um treino e ver a contagem abrir no exercício.
 - **2026-12-31 — v0.128.0 (modo Movimento):** o app agora tem **dois modos**. Troca no menu **☰ → Modo**. O **Carrossel** continua como estava; o **Movimento** é o novo, com pouco texto e tudo animado:
   - **Início:** o corpo de frente e de costas acende os músculos do treino, um exercício de cada vez. Embaixo, um boneco faz cada exercício.
   - **▶ é de segurar:** a cor toma a tela, conta 3, 2, 1 e abre no cronômetro (um toque pula a contagem). O cronômetro é o mesmo de antes.

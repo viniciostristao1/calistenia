@@ -11,6 +11,7 @@ import '../../services/checkin_repository.dart';
 import '../../services/gamificacao_pref.dart';
 import '../../services/musculos_repository.dart';
 import '../../services/navegacao.dart';
+import '../../services/relogio.dart';
 import '../../services/subida_repository.dart';
 import '../../services/tema_repository.dart';
 import '../../theme/app_colors.dart';
@@ -284,30 +285,63 @@ class _InicioMovimentoState extends ConsumerState<InicioMovimento> {
           ],
         ),
         Expanded(
-          child: Center(
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.timer_outlined, size: 18, color: AppColors.dim),
-                const SizedBox(width: 5),
-                Flexible(
-                  child: Text(
-                    fmtMinutos(t.duracaoTotalSeg),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.dim,
-                    ),
-                  ),
-                ),
-              ],
+          child: Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: _Tempo(duracaoSeg: t.duracaoTotalSeg, hoje: hoje),
             ),
           ),
         ),
       ],
     ),
   );
+}
+
+/// Quanto dura e, no dia de hoje, a que horas termina começando agora.
+class _Tempo extends ConsumerWidget {
+  const _Tempo({required this.duracaoSeg, required this.hoje});
+
+  final int duracaoSeg;
+  final bool hoje;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(temaProvider);
+    final agora = ref.watch(relogioProvider).value ?? DateTime.now();
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.timer_outlined, size: 18, color: AppColors.dim),
+            const SizedBox(width: 5),
+            Text(
+              fmtMinutos(duracaoSeg),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.dim,
+              ),
+            ),
+          ],
+        ),
+        if (hoje) ...[
+          const SizedBox(height: 7),
+          Text('termina', style: TextStyle(fontSize: 13, color: AppColors.dim)),
+          Text(
+            fmtHora(agora.add(Duration(seconds: duracaoSeg))),
+            style: const TextStyle(
+              fontSize: 19,
+              height: 1.2,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
 /// Quanto o exercício [i] de [n] está em cena no instante [t] (0 a 1).

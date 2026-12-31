@@ -35,8 +35,8 @@ String? _sortearCard(List<String> possuidos) {
 /// Inicia um treino, mostrando ANTES um card motivacional (se for treino inteiro,
 /// o toggle estiver ligado e o usuário possuir cards). Depois abre o player e,
 /// ao voltar, reemite o relógio da home. Com [leve], roda [treinoLeve] do [treino].
-/// No modo Movimento, a cor sai de [origem] (o botão) e toma a tela numa contagem 3-2-1,
-/// com o card dentro dela.
+/// No modo Movimento, a cor sai de [origem] (o botão) e toma a tela durante a preparação
+/// do primeiro exercício, com o card dentro dela.
 Future<void> iniciarTreinoComCard(
   BuildContext context,
   WidgetRef ref, {
@@ -60,7 +60,9 @@ Future<void> iniciarTreinoComCard(
       final possuidos = await ref.read(cardsProvider.future);
       if (ligado && possuidos.isNotEmpty) {
         final id = _sortearCard(possuidos);
-        if (movimento) {
+        // Sem preparação não há tela de cor: o card aparece como no Carrossel.
+        if (movimento &&
+            (treino.exercicios.firstOrNull?.preparacaoSeg ?? 0) > 0) {
           card = id;
         } else if (id != null && context.mounted) {
           await showDialog<void>(
@@ -76,6 +78,17 @@ Future<void> iniciarTreinoComCard(
   if (!context.mounted) return;
   final rodar = leve && treino != null ? treinoLeve(treino) : treino;
   final exs = rodar?.exercicios ?? exercicios;
+  final primeiro = movimento ? exs.firstOrNull : null;
+  final cor = leve ? AppColors.prep : context.accent;
+  final letra = leve ? AppColors.onFase : context.onAccent;
+  final trabalho = primeiro == null
+      ? null
+      : trabalhoDe(
+          primeiro.nome,
+          escolhido: ref
+              .read(musculosProvider)
+              .value?[chaveNome(primeiro.nome)],
+        );
   // O cronômetro é lido de longe: letra no tamanho cheio.
   Widget player(BuildContext _) => TamanhoCheio(
     child: PlayerScreen(
@@ -83,25 +96,24 @@ Future<void> iniciarTreinoComCard(
       exercicios: exs,
       treino: rodar,
       leve: leve,
+      capa: primeiro == null
+          ? null
+          : (segundos, comecar) => CapaPreparacao(
+              segundos: segundos,
+              onComecar: comecar,
+              cor: cor,
+              letra: letra,
+              exercicio: primeiro,
+              trabalho: trabalho!,
+              card: card,
+            ),
     ),
   );
-  final primeiro = exs.firstOrNull;
   await Navigator.of(context).push(
-    movimento && primeiro != null
+    movimento
         ? AberturaRota<void>(
-            centro:
-                origem ?? MediaQuery.sizeOf(context).center(Offset.zero),
-            cor: leve ? AppColors.prep : context.accent,
-            letra: leve ? AppColors.onFase : context.onAccent,
-            titulo: primeiro.nome.isEmpty ? titulo : primeiro.nome,
-            trabalho: trabalhoDe(
-              primeiro.nome,
-              escolhido: ref
-                  .read(musculosProvider)
-                  .value?[chaveNome(primeiro.nome)],
-            ),
-            card: card,
-            player: player,
+            centro: origem ?? MediaQuery.sizeOf(context).center(Offset.zero),
+            tela: player,
           )
         : MaterialPageRoute<void>(builder: player),
   );

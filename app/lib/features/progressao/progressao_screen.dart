@@ -890,7 +890,7 @@ class _Colecao extends ConsumerWidget {
             ),
             child: Row(
               children: [
-                const Text('🪙', style: TextStyle(fontSize: 24)),
+                const IconeMoeda(tamanho: 24),
                 const SizedBox(width: 10),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

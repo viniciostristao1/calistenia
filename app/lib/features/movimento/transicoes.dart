@@ -2,10 +2,12 @@ import 'dart:math';
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../models/exercicio.dart';
 import '../../theme/app_colors.dart';
 import '../../util/cards_catalog.dart';
+import '../../util/exercicio_texto.dart';
+import '../../util/format.dart';
 import '../../util/musculos.dart';
 import 'boneco.dart';
 
@@ -88,40 +90,25 @@ class _Crescer extends AnimatedWidget {
   }
 }
 
-/// **A cor toma a tela**: um círculo cresce a partir do botão, conta 3, 2, 1 e se abre
-/// no cronômetro ([player], que só é montado na hora de começar).
+/// **A cor toma a tela**: [tela] (o cronômetro) aparece por um círculo que cresce a
+/// partir do botão. Por cima da primeira preparação fica a [CapaPreparacao], cheia de cor.
 class AberturaRota<T> extends PageRouteBuilder<T> {
-  AberturaRota({
-    required Offset centro,
-    required Color cor,
-    required Color letra,
-    required String titulo,
-    required Trabalho trabalho,
-    String? card,
-    required WidgetBuilder player,
-  }) : super(
-         transitionDuration: const Duration(milliseconds: 460),
-         reverseTransitionDuration: const Duration(milliseconds: 300),
-         pageBuilder: (_, anim, _) => Abertura(
-           cor: cor,
-           letra: letra,
-           titulo: titulo,
-           trabalho: trabalho,
-           card: card,
-           entrada: anim,
-           player: player,
-         ),
-         transitionsBuilder: (_, anim, _, child) => AnimatedBuilder(
-           animation: anim,
-           child: child,
-           builder: (_, filho) => ClipPath(
-             // Tela cheia: não recorta mais (o treino inteiro roda aqui dentro).
-             clipBehavior: anim.isCompleted ? Clip.none : Clip.antiAlias,
-             clipper: _Bola(centro, Curves.easeInCubic.transform(anim.value)),
-             child: filho,
-           ),
-         ),
-       );
+  AberturaRota({required Offset centro, required WidgetBuilder tela})
+    : super(
+        transitionDuration: const Duration(milliseconds: 460),
+        reverseTransitionDuration: const Duration(milliseconds: 300),
+        pageBuilder: (context, _, _) => tela(context),
+        transitionsBuilder: (_, anim, _, child) => AnimatedBuilder(
+          animation: anim,
+          child: child,
+          builder: (_, filho) => ClipPath(
+            // Tela cheia: não recorta mais (o treino inteiro roda aqui dentro).
+            clipBehavior: anim.isCompleted ? Clip.none : Clip.antiAlias,
+            clipper: _Bola(centro, Curves.easeInCubic.transform(anim.value)),
+            child: filho,
+          ),
+        ),
+      );
 }
 
 /// Um círculo que cresce até cobrir a tela; com [furo], ele é o buraco.
@@ -157,181 +144,191 @@ class _Bola extends CustomClipper<Path> {
   bool shouldReclip(_Bola old) => old.k != k || old.centro != centro;
 }
 
-class Abertura extends StatefulWidget {
-  const Abertura({
+/// Cobre o cronômetro com [capa] enquanto [cobre]; depois a cor se abre num furo.
+class CobreEAbre extends StatefulWidget {
+  const CobreEAbre({
     super.key,
-    required this.cor,
-    required this.letra,
-    required this.titulo,
-    required this.trabalho,
-    required this.entrada,
-    required this.player,
-    this.card,
+    required this.cobre,
+    required this.capa,
+    required this.child,
   });
 
-  final Color cor, letra;
-  final String titulo;
-  final Trabalho trabalho;
-
-  /// Card motivacional para mostrar durante a contagem, no lugar do boneco.
-  final String? card;
-  final Animation<double> entrada;
-  final WidgetBuilder player;
-
-  /// Quanto dura cada número. Com card, há o que ler: um segundo inteiro.
-  Duration get passo => Duration(milliseconds: card == null ? 650 : 1000);
+  final bool cobre;
+  final Widget capa, child;
 
   @override
-  State<Abertura> createState() => _AberturaState();
+  State<CobreEAbre> createState() => _CobreEAbreState();
 }
 
-class _AberturaState extends State<Abertura> with TickerProviderStateMixin {
-  late final _conta = AnimationController(
-    vsync: this,
-    duration: widget.passo * 3,
-  );
+class _CobreEAbreState extends State<CobreEAbre>
+    with SingleTickerProviderStateMixin {
   late final _furo = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 420),
+    value: widget.cobre ? 0 : 1,
   );
-  int _n = 3;
-  Widget? _player;
+
+  /// A última capa: segue na tela, parada, enquanto o furo abre.
+  late Widget _capa = widget.capa;
 
   @override
-  void initState() {
-    super.initState();
-    _conta.addListener(() {
-      final n = 3 - (_conta.value * 3).floor().clamp(0, 2);
-      if (n != _n) {
-        HapticFeedback.selectionClick();
-        setState(() => _n = n);
+  void didUpdateWidget(CobreEAbre old) {
+    super.didUpdateWidget(old);
+    if (widget.cobre) {
+      _capa = widget.capa;
+      _furo.value = 0;
+    } else if (old.cobre) {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _furo.value = 1;
+      } else {
+        _furo.forward();
       }
-    });
-    _conta.addStatusListener((s) {
-      if (s == AnimationStatus.completed) _abrir();
-    });
-    _furo.addStatusListener((s) {
-      if (s == AnimationStatus.completed && mounted) setState(() {});
-    });
-    if (widget.entrada.isCompleted) {
-      _conta.forward();
-    } else {
-      widget.entrada.addStatusListener(_entrou);
     }
-  }
-
-  void _entrou(AnimationStatus s) {
-    if (s != AnimationStatus.completed || !mounted || _conta.value > 0) return;
-    widget.entrada.removeStatusListener(_entrou);
-    _conta.forward();
-  }
-
-  void _abrir() {
-    if (_player != null || !mounted) return;
-    HapticFeedback.mediumImpact();
-    setState(() => _player = widget.player(context));
-    _furo.forward();
   }
 
   @override
   void dispose() {
-    widget.entrada.removeStatusListener(_entrou);
-    _conta.dispose();
     _furo.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
     children: [
-      if (_player != null) Positioned.fill(child: _player!),
-      if (!_furo.isCompleted)
-        Positioned.fill(
-          child: AnimatedBuilder(
-            animation: _furo,
-            builder: (_, filho) => ClipPath(
-              clipper: _Bola(
-                null,
-                Curves.easeInCubic.transform(_furo.value),
-                furo: true,
+      widget.child,
+      AnimatedBuilder(
+        animation: _furo,
+        builder: (_, _) => _furo.isCompleted
+            ? const SizedBox.shrink()
+            : IgnorePointer(
+                ignoring: !widget.cobre,
+                child: ClipPath(
+                  clipper: _Bola(
+                    null,
+                    Curves.easeInCubic.transform(_furo.value),
+                    furo: true,
+                  ),
+                  child: _capa,
+                ),
               ),
-              child: filho,
-            ),
-            child: _contagem(),
-          ),
-        ),
+      ),
     ],
   );
+}
 
-  Widget _contagem() {
-    final card = widget.card == null ? null : cardPorId(widget.card!);
-    return GestureDetector(
-      // Um toque pula a contagem.
-      onTap: _abrir,
-      child: Material(
-        color: widget.cor,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
-            child: Column(
-              children: [
-                Text(
-                  widget.titulo,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: AppColors.fonteTitulo,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: widget.letra,
+/// **A preparação no modo Movimento**: a tela toda na cor do botão, com o tempo que falta
+/// para o primeiro exercício e o card do dia (ou o boneco). O tempo é o do próprio
+/// cronômetro; um toque começa já.
+class CapaPreparacao extends StatelessWidget {
+  const CapaPreparacao({
+    super.key,
+    required this.segundos,
+    required this.onComecar,
+    required this.cor,
+    required this.letra,
+    required this.exercicio,
+    required this.trabalho,
+    this.card,
+  });
+
+  final int segundos;
+  final VoidCallback onComecar;
+  final Color cor, letra;
+  final Exercicio exercicio;
+  final Trabalho trabalho;
+
+  /// Card motivacional, no lugar do boneco.
+  final String? card;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = card == null ? null : cardPorId(card!);
+    final e = exercicio;
+    return Semantics(
+      button: true,
+      label: 'Preparação, $segundos. ${e.nome}. Toque para começar já',
+      excludeSemantics: true,
+      onTap: onComecar,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onComecar,
+        child: Material(
+          color: cor,
+          child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+              child: Column(
+                children: [
+                  Text(
+                    e.nome.isEmpty ? 'Prepare-se' : e.nome,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: AppColors.fonteTitulo,
+                      fontSize: 27,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: letra,
+                    ),
                   ),
-                ),
-                Expanded(
-                  flex: 5,
-                  child: AnimatedBuilder(
-                    animation: _conta,
-                    builder: (_, _) {
-                      final q = (_conta.value * 3) % 1;
-                      final fim = _conta.isCompleted;
-                      return Transform.scale(
-                        scale:
-                            1.16 - .3 * (fim ? 1 : Curves.easeOut.transform(q)),
-                        child: FittedBox(
-                          child: Text(
-                            '$_n',
-                            style: TextStyle(
-                              fontSize: 220,
-                              height: 1.05,
-                              fontWeight: FontWeight.w900,
-                              color: widget.letra,
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      placarExercicio(e),
+                      if (e.pesoKg > 0) fmtPeso(e.pesoKg),
+                    ].join(' · '),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: letra.withValues(alpha: .72),
+                    ),
+                  ),
+                  Expanded(
+                    flex: 5,
+                    // A chave refaz o salto a cada segundo.
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey(segundos),
+                      tween: Tween(begin: 1.14, end: .9),
+                      duration: const Duration(milliseconds: 700),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, k, numero) =>
+                          Transform.scale(scale: k, child: numero),
+                      child: FittedBox(
+                        child: Text(
+                          '$segundos',
+                          style: TextStyle(
+                            fontSize: 220,
+                            height: 1.05,
+                            fontWeight: FontWeight.w900,
+                            color: letra,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    flex: c == null ? 4 : 6,
+                    child: c == null
+                        ? Boneco(
+                            trabalho: trabalho,
+                            cor: Color.lerp(cor, Colors.white, .55)!,
+                            figura: letra,
+                            periodo: const Duration(milliseconds: 1500),
+                          )
+                        : ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Image.asset(
+                              c.asset,
+                              fit: BoxFit.contain,
+                              filterQuality: FilterQuality.medium,
                             ),
                           ),
-                        ),
-                      );
-                    },
                   ),
-                ),
-                const SizedBox(height: 16),
-                Expanded(
-                  flex: card == null ? 4 : 6,
-                  child: card == null
-                      ? Boneco(
-                          trabalho: widget.trabalho,
-                          cor: Color.lerp(widget.cor, Colors.white, .55)!,
-                          figura: widget.letra,
-                          periodo: const Duration(milliseconds: 1500),
-                        )
-                      : ClipRRect(
-                          borderRadius: BorderRadius.circular(16),
-                          child: Image.asset(
-                            card.asset,
-                            fit: BoxFit.contain,
-                            filterQuality: FilterQuality.medium,
-                          ),
-                        ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

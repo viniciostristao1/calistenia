@@ -5,9 +5,17 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
-> Leia as ~5 do topo. Entradas antigas, com o texto intacto, em `_arquivo/`: `APRENDIZADOS_2026-07a09.md` (v0.1 → v0.86), `APRENDIZADOS_2026-10a11.md` (v0.87 → v0.117) e `APRENDIZADOS_2026-11a12.md` (v0.118 → v0.121.1). Passando de ~10 entradas, as mais velhas vão para lá; as armadilhas que ainda valem ficam no `AGENTS.md` §2.
+> Leia as ~5 do topo. Entradas antigas, com o texto intacto, em `_arquivo/`: `APRENDIZADOS_2026-07a09.md` (v0.1 → v0.86), `APRENDIZADOS_2026-10a11.md` (v0.87 → v0.117) e `APRENDIZADOS_2026-11a12.md` (v0.118 → v0.121.3). Passando de ~10 entradas, as mais velhas vão para lá; as armadilhas que ainda valem ficam no `AGENTS.md` §2.
 
 ---
+
+## 2026-12-31 — v0.128.1: a preparação é a tela de cor
+
+- **Pedido (prints do aparelho):** faltava a hora em que o treino termina; as moedas tinham dois desenhos na mesma tela; a contagem 3-2-1 vinha antes da preparação, ou seja, duas esperas seguidas.
+- **Preparação:** a contagem própria saiu. O `PlayerScreen` recebe `capa`, que cobre a 1ª fase quando ela é preparação (`CapaPreparacao`), e o `CobreEAbre` abre o furo ao virar execução. Quem conta é o cronômetro: som, notificação e hora do fim continuam certos. No Carrossel `capa` é null.
+- **Preparação em 0:** não há tela de cor; o card do dia aparece na janela de sempre.
+- **Moeda:** `IconeMoeda` (em `moedas_badge.dart`) decide o desenho pelo modo. Não escrever o emoji direto na tela.
+- **Gotcha:** o cronômetro usa `Stopwatch` (relógio de verdade). No teste, `pump` sozinho não faz o tempo passar: usar `runAsync` com espera curta.
 
 ## 2026-12-31 — v0.128.0: modo Movimento (o corpo que acende)
 
@@ -151,32 +159,3 @@ O check-in manual só oferece exercícios de treinos (`_exerciciosDisponiveis`),
 
 **Validação:** `analyze --no-fatal-infos` = 4 infos antigos, 0 novos; `arquivados_test.dart` 34 + `arquivar_dialog_test.dart`
 4; suíte inteira `flutter test -j 1` = **214 verdes** (~1 min).
-
-## 2026-12-09 — v0.121.3: arquivados sincronizam com a conta; treino vazio explica a desabilitação
-
-**Pedido:** aplicar as melhorias pendentes da auditoria (P6 e D7). D6 (pausa) ficou de fora: é redesenho e pede preview antes.
-**Feito:**
-- `prog_arquivados_v1` entra no sync: campo `arquivados` (string JSON, como os outros stores) no `users/{uid}`; push, merge da 1ª vez, aplicação da nuvem, impressão de estado (`_estadoDe` ganhou o 10º campo) e `ref.listen(arquivadosProvider)`. `_invalidar` também relê o provider.
-- **Gotcha:** `_mergeChave` une por `id` e DESCARTA entradas sem `id` — o arquivado não tem `id`. Por isso há `mesclarArquivados` (util, pura) que une por **nome**, nuvem vence em conflito.
-- Limite conhecido: a união é aditiva. Se um aparelho desarquiva e o outro ainda tem o item arquivado, o merge o ressuscita como arquivado. É o mesmo comportamento da união dos outros stores.
-- D7: `home_screen` troca o subtítulo "0 exercícios · 0s" por "Sem exercícios ativos · abra o treino para adicionar" quando o treino ficou vazio.
-- Contrato da Muse: `calis_resumo.py` lê só campos nomeados e ignora o resto, então o campo novo é aditivo. Documentado em `CONTRATO_MUSE.md` §2. Dono deu o OK ao pedir as melhorias.
-**Validação:** `analyze --no-fatal-infos` = 4 infos antigos, 0 novos; `arquivados_test.dart` = 20 verdes (6 novos de `mesclarArquivados`); suíte inteira `flutter test -j 1` = 196 verdes.
-
-## 2026-12-09 — v0.121.2: arquivar/desarquivar guarda o treino de origem e devolve a definição
-
-**Pedido:** auditar o arquivamento (o arquivado vai para o cronômetro? o jeito de arquivar serve para "não posso/não quero fazer"?) e melhorar o app.
-
-**Achados (conferidos no código):**
-- Arquivado sai de **todos** os treinos (`TreinosNotifier.removerExercicioPorNome`, por nome) → fora do player, do check-in e do plano da Muse (`blocoPlanoSemanal` só vê treinos). O histórico (`progressao_v1`) é por nome e fica intacto.
-- **Bug:** desarquivar pela Progressão descartava a definição guardada (`prog_arquivados_v1`); só o editor do treino restaurava. Agora `ArquivadoRec` guarda `def` + `treinoId`, e a decisão fica em `util/arquivamento.dart` (`decidirRestauro`: semDefinicao / jaNosTreinos / origem / escolher / semTreino).
-- **Bug:** arquivar pela Progressão um exercício fora de treinos guardava só o nome (`Exercicio(nome:)`); ao voltar, virava exercício com valores padrão sem aviso. Agora guarda `def: null`.
-- Formato de `prog_arquivados_v1` passou a `{nome, def, treinoId}`; lê o formato antigo (String ou Exercicio solto). O backup `.json` continua válido.
-- **Não sincroniza** com a conta (`sync_service` não tem a chave). Reinstalar com login: o exercício some dos treinos e volta na Progressão como ativo. Não mexi: exige aviso (Firestore = contrato §6). Registrado em PENDENCIAS P6.
-- Sem teste nenhum do arquivamento antes desta versão → `app/test/arquivados_test.dart` (14 testes).
-
-**Não mudou:** `treinos.md`, Firestore e o formato do plano da Muse (contrato §6 intacto).
-
-**Gotcha:** `removerExercicioPorNome` agora devolve record `({Exercicio def, String treinoId})?` (antes `Exercicio?`).
-
-**Validação:** `analyze --no-fatal-infos` = 4 infos antigos, 0 novos; `flutter test -j 1` = 190 verdes (176 + 14).

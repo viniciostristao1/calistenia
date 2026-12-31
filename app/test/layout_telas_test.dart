@@ -710,6 +710,9 @@ void main() {
       );
       expect(find.byType(InicioMovimento), findsOneWidget);
       expect(find.text('3×12  10kg', findRichText: true), findsOneWidget);
+      // A que horas acaba, começando agora.
+      expect(find.text('termina'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'^\d\d:\d\d$')), findsOneWidget);
       expect(t.takeException(), isNull, reason: 'início');
       await _foto(t, '${f}_1inicio');
 
@@ -719,7 +722,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 400));
       expect(find.text('Segure'), findsOneWidget);
-      expect(find.byType(Abertura), findsNothing);
+      expect(find.byType(PlayerScreen), findsNothing);
       await _foto(t, '${f}_1segure');
       await t.pump(const Duration(seconds: 2));
 
@@ -784,6 +787,7 @@ void main() {
         await t.tap(find.text(aba));
         await _assentar(t);
         expect(t.takeException(), isNull, reason: aba);
+        await _foto(t, '${f}_4${aba.toLowerCase()}');
       }
       await _fechar(t);
     });
@@ -814,18 +818,21 @@ void main() {
       await _foto(t, '${f}_5cor');
       await t.pump(const Duration(milliseconds: 500));
       await t.pump(const Duration(milliseconds: 300));
-      expect(find.byType(Abertura), findsOneWidget);
-      expect(find.byType(PlayerScreen), findsNothing);
-      expect(t.takeException(), isNull, reason: 'contagem');
+      // A preparação é a própria tela de cor, com o tempo do exercício.
+      expect(find.byType(CapaPreparacao), findsOneWidget);
+      expect(find.text('10').hitTestable(), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'preparação');
       await _foto(t, '${f}_5contagem');
-      // Um toque pula o 3, 2, 1.
-      await t.tap(find.byType(Abertura));
+      // Um toque começa já, direto na 1ª repetição.
+      await t.tap(find.byType(CapaPreparacao));
       await t.pump();
       await t.pump(const Duration(milliseconds: 280));
       await _foto(t, '${f}_5furo');
       await t.pump(const Duration(milliseconds: 500));
       await t.pump(const Duration(milliseconds: 500));
+      expect(find.byType(CapaPreparacao), findsNothing);
       expect(find.byType(PlayerScreen), findsOneWidget);
+      expect(find.textContaining('Preparação'), findsNothing);
       expect(t.takeException(), isNull, reason: 'cronômetro');
       await _foto(t, '${f}_5cronometro');
       await terminar(t);
@@ -894,13 +901,19 @@ void main() {
     });
   }
 
-  testWidgets('Movimento: o card e o treino leve na contagem', (t) async {
+  testWidgets('Movimento: o card e o treino leve na preparação', (t) async {
     _semPlugins(t);
     await _montar(
       t,
       const RootScreen(),
       tamanho: const Size(385, 857),
-      extra: {...movimento(exsMovimento), 'cards_pretreino_v1': true},
+      extra: {
+        ...movimento([
+          Exercicio(id: 'r', nome: 'Rosca direta', preparacaoSeg: 2),
+          ...exsMovimento.skip(1),
+        ]),
+        'cards_pretreino_v1': true,
+      },
     );
     // A folha não precisa segurar: um toque já começa.
     await t.tap(find.byIcon(Icons.eco_rounded));
@@ -908,14 +921,22 @@ void main() {
     for (var i = 0; i < 4; i++) {
       await t.pump(const Duration(milliseconds: 300));
     }
-    expect(find.byType(Abertura), findsOneWidget);
+    final capa = find.byType(CapaPreparacao);
+    expect(capa, findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
-    expect(t.widget<Abertura>(find.byType(Abertura)).card, isNotNull);
+    expect(t.widget<CapaPreparacao>(capa).card, isNotNull);
     await _foto(t, 'm_card');
-    // Sem tocar, a contagem abre o cronômetro sozinha.
-    for (var i = 0; i < 9; i++) {
-      await t.pump(const Duration(milliseconds: 500));
+    // Sem tocar, a preparação acaba e o exercício começa sozinho (o cronômetro conta
+    // pelo relógio de verdade).
+    for (var i = 0; i < 6; i++) {
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 450)),
+      );
+      await t.pump(const Duration(milliseconds: 100));
     }
+    await t.pump(const Duration(milliseconds: 500));
+    await t.pump();
+    expect(capa, findsNothing);
     expect(t.widget<PlayerScreen>(find.byType(PlayerScreen)).leve, isTrue);
     expect(t.takeException(), isNull);
     await _fechar(t);
