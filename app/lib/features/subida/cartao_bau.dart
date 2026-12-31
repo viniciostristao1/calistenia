@@ -7,12 +7,9 @@ String diasTxt(int n) => n == 1 ? '1 dia' : '$n dias';
 
 /// Quanto falta para o próximo baú: cinco degrauzinhos que vão acendendo.
 class CartaoBau extends StatelessWidget {
-  const CartaoBau({super.key, required this.subida, this.portas = 0});
+  const CartaoBau({super.key, required this.subida});
 
   final Subida subida;
-
-  /// Portas já alcançadas que esperam para abrir (aviso na última linha).
-  final int portas;
 
   @override
   Widget build(BuildContext context) {
@@ -66,19 +63,6 @@ class CartaoBau extends StatelessWidget {
                     ],
                   ],
                 ),
-                if (portas > 0) ...[
-                  const SizedBox(height: 10),
-                  Text(
-                    portas == 1
-                        ? 'Você tem 1 porta para abrir ›'
-                        : 'Você tem $portas portas para abrir ›',
-                    style: TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: context.accent,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),

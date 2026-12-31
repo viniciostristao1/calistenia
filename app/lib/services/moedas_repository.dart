@@ -46,7 +46,7 @@ class MoedasNotifier extends AsyncNotifier<int> {
     return ganho;
   }
 
-  /// Soma [valor] à carteira (baús e portas da Subida).
+  /// Soma [valor] à carteira (baús da Subida e o passo do Coach).
   Future<void> ganhar(int valor) async {
     final novo = await future + valor;
     final prefs = await SharedPreferences.getInstance();

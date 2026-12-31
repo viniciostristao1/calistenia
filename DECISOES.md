@@ -5,16 +5,17 @@ Ao tomar decisão nova: adicionar aqui no mesmo commit.
 
 | Data | Decisão | Fonte |
 |---|---|---|
+| 2026-12-31 | **Sem a sub-aba Subida e sem portas** ("não gostei"); card novo só com moedas. Degrau, baú, leve, folgas e volta continuam | pedido do usuário; `APRENDIZADOS.md` v0.129.1 |
 | 2026-12-31 | **Cards = a parede que acende (8C) e Coach = um degrau por vez (9C), só no Movimento.** **Moeda = a de banco, nos dois modos** ("não quero ícone de seta") | pedido do usuário; `APRENDIZADOS.md` v0.129.0 |
 | 2026-12-31 | **Dois modos:** Carrossel (o app de sempre, intacto) e Movimento (1A, 3A, 5A, 6A, 7A, 7B, 7C da galeria). O **cronômetro é o mesmo nos dois** "por enquanto". **Portas que abrem lugares: não** | pedido do usuário; `APRENDIZADOS.md` v0.128.0 |
-| 2026-12-31 | **A Subida:** 1 degrau por dia praticado (completo ou leve), no máximo 1 por dia, e nenhum se perde; volta de 2+ dias parado vale 2; baú a cada 5, porta a cada 25, sem último prêmio; **2 folgas por semana** não apagam a chama; leve = 1 série de cada. Incentivo, nunca cobrança. Medalhas, estrelas, escudo, moedas e cards continuam | proposta em 5 telas aprovada pelo usuário; `APRENDIZADOS.md` v0.127.0 |
+| 2026-12-31 | **A Subida:** 1 degrau por dia praticado (completo ou leve), no máximo 1 por dia, e nenhum se perde; volta de 2+ dias parado vale 2; baú a cada 5 (as portas, a cada 25, saíram na v0.129.1); **2 folgas por semana** não apagam a chama; leve = 1 série de cada. Incentivo, nunca cobrança. Medalhas, estrelas, escudo, moedas e cards continuam | proposta em 5 telas aprovada pelo usuário; `APRENDIZADOS.md` v0.127.0 |
 | 2026-12-24 | **Desenho no fundo das abas:** a estrada em Treinos, o farol no Check-in, a escadaria na Progressão. **Nunca no cronômetro**, que já tem as fotos dele | pedido do usuário; `APRENDIZADOS.md` v0.126.0 |
 | 2026-12-24 | **Só dois temas: Âmbar e Colheita** ("são os meus preferidos"); Azul, Expresso e Madeira saíram | pedido do usuário; `APRENDIZADOS.md` v0.126.0 |
 | 2026-12-23 | **Letra do app 5% menor**, menos no cronômetro | pedido do usuário; `APRENDIZADOS.md` v0.125.2 |
 | 2026-12-22 | **Layout "Arrumado" (1 da galeria de 7) com a barra de baixo da "Capa" (2)**: só a aba aberta mostra o nome, em pílula cheia. Da Capa veio o estilo, não a cor | pedido do usuário; `APRENDIZADOS.md` v0.125.0 |
 | 2026-12-21 | **Ponte com o chat só para peso e medidas**, e só quando o dono toca no ⟳ (nada automático). Endereço e chave fora do repo, que é público | pedido do usuário; `ponte/LEIA-ME.md` |
-| 2026-12-20 | **Lembrete de treino desligável por dia**; o horário fica guardado para quando religar | pedido do usuário; `APRENDIZADOS.md` v0.123.0 |
-| 2026-12-09 | **"Não posso fazer agora" = arquivar reversível**, sem conceito novo de pausa: guarda todos os treinos de origem (posição + configuração), motivo opcional e data; desarquivar devolve tudo como estava. O motivo **fica no app** (não vai para a Muse) | pedido do usuário (aplicar o D6); desenho técnico do Claude — `APRENDIZADOS.md` v0.122.0 |
+| 2026-12-20 | **Lembrete de treino desligável por dia**; o horário fica guardado para quando religar | pedido do usuário; `_arquivo/APRENDIZADOS_2026-11a12.md` v0.123.0 |
+| 2026-12-09 | **"Não posso fazer agora" = arquivar reversível**, sem conceito novo de pausa: guarda todos os treinos de origem (posição + configuração), motivo opcional e data; desarquivar devolve tudo como estava. O motivo **fica no app** (não vai para a Muse) | pedido do usuário (aplicar o D6); desenho técnico do Claude — `_arquivo/APRENDIZADOS_2026-11a12.md` v0.122.0 |
 | 2026-12-02 | **Manter "fechar o ciclo sem perguntar"** no Calis (commit + push + CI + link); diferente do Orçamento web, que exige "pode executar" | pedido do usuário; `AGENTS.md` §1 |
 | 2026-12-02 | Docs padronizados (AGENTS §0–§8, CLAUDE, PROTOCOLO_VPS, skills no repo); `INICIO.md` fundido no AGENTS | pedido do usuário; `APRENDIZADOS.md` |
 | 2026-11-30 | **Play Store PARADA** por enquanto. Canal único = APK do GitHub (link latest) | pedido do usuário; `AGENTS.md` §1 |

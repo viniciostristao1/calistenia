@@ -3,6 +3,7 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-31 — v0.129.1 (sem a sub-aba Subida):** a **Progressão** do Carrossel abre direto na **Evolução**. Com a sub-aba saíram as **portas**: card novo agora só com moedas. Os cards que você já tem continuam seus. O degrau do dia e o baú seguem como antes. Re-testar: abrir a Progressão e tocar no baú do início (leva aos Cards).
 - **2026-12-31 — v0.129.0 (Cards e Coach do Movimento, e a moeda de banco):**
   - **Cards (só no Movimento):** os 16 numa tela só. Os que faltam ficam em sombra, com "?". Em **Novo card**, uma luz corre por eles, para em um, e ele vira. Tocar num card seu traz ele para perto.
   - **Coach (só no Movimento):** um exercício e a escada do que você já fez. Escolha o próximo degrau (**+1 rep**, **mais lento** ou **+1 kg**) e toque em **Tentar hoje**: ele já entra no treino. No fim, conseguiu, o treino passa a ser esse e você ganha **$5**. Não deu, fica tudo como estava.

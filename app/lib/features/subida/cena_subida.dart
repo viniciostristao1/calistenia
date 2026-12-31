@@ -5,30 +5,18 @@ import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../util/subida.dart';
 
-/// A escadaria com a pessoa no degrau em que ela está: 25 degraus até a porta.
+/// A escadaria com a pessoa no degrau em que ela está: 25 degraus até o alto.
 /// A arte (céu, porta e escada) e o corredor são imagens; a luz dos degraus já subidos
 /// é desenhada aqui. A geometria é a de `tools/fundos_telas/telas.js` (`SUB`): mudou lá,
 /// mude aqui.
 class CenaSubida extends StatelessWidget {
-  const CenaSubida({
-    super.key,
-    required this.degrau,
-    this.de,
-    this.rotuloPorta,
-    this.base = 0,
-  });
+  const CenaSubida({super.key, required this.degrau, this.de});
 
   /// Degrau do trecho, de 0 a 25 ([Subida.noTrecho]).
   final int degrau;
 
   /// Se dado, a pessoa sobe de [de] até [degrau] quando a cena aparece.
   final int? de;
-
-  /// Etiqueta em cima da porta ("Porta 6 · faltam 7").
-  final String? rotuloPorta;
-
-  /// Quanto levantar a cena, para um painel embaixo não cobrir a escada.
-  final double base;
 
   static const _tam = Size(390, 776);
   static const _x0 = -8.0, _y0 = 780.0, _dx = 13.0, _dy = 8.6;
@@ -66,8 +54,6 @@ class CenaSubida extends StatelessWidget {
                 Positioned.fill(
                   child: CustomPaint(painter: _Luzes(d, luz, claro)),
                 ),
-                if (rotuloPorta != null)
-                  Positioned(right: 14, top: 462, child: _Rotulo(rotuloPorta!)),
                 Positioned(
                   left: max(-4, _x0 + (d - .5) * _dx - 6),
                   top: _y0 - d * _dy - 107 - pulo,
@@ -85,43 +71,7 @@ class CenaSubida extends StatelessWidget {
         ),
       ),
     );
-    return ExcludeSemantics(
-      child: base == 0
-          ? cena
-          : Stack(
-              children: [
-                // Embaixo da cena segue a cor da própria escada, sem emenda.
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: claro
-                        ? const Color(0xFFE09563)
-                        : const Color(0xFF0F1E35),
-                  ),
-                ),
-                Positioned.fill(bottom: base, child: cena),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  height: base + 46,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: const [0, .45, 1],
-                        colors: [
-                          AppColors.bg.withValues(alpha: 0),
-                          AppColors.bg.withValues(alpha: .85),
-                          AppColors.bg,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-    );
+    return ExcludeSemantics(child: cena);
   }
 }
 
@@ -135,7 +85,7 @@ class _Luzes extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (var i = 1; i <= kDegrausPorPorta; i++) {
+    for (var i = 1; i <= kDegrausDaEscada; i++) {
       final aceso = (d - i + 1).clamp(0.0, 1.0);
       final apagado = claro
           ? Colors.white.withValues(alpha: .55)
@@ -155,29 +105,4 @@ class _Luzes extends CustomPainter {
   @override
   bool shouldRepaint(_Luzes old) =>
       old.d != d || old.luz != luz || old.claro != claro;
-}
-
-class _Rotulo extends StatelessWidget {
-  const _Rotulo(this.texto);
-
-  final String texto;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: AppColors.surface.withValues(alpha: .92),
-      borderRadius: BorderRadius.circular(12),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Text(
-        texto,
-        style: TextStyle(
-          color: AppColors.text,
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    ),
-  );
 }

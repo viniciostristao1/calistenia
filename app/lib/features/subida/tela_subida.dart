@@ -58,7 +58,7 @@ class TelaSubida extends StatelessWidget {
                           ),
                         ),
                         Padding(
-                          // Embaixo sobra o lugar da escada e da porta.
+                          // Embaixo sobra o lugar da escada.
                           padding: EdgeInsets.fromLTRB(
                             24,
                             MediaQuery.paddingOf(context).top + 28,

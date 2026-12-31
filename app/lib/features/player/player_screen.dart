@@ -47,7 +47,6 @@ import '../movimento/coach_passo.dart';
 import '../movimento/fim.dart';
 import '../movimento/transicoes.dart';
 import '../subida/cartao_bau.dart';
-import '../subida/subida_view.dart';
 import '../subida/tela_subida.dart';
 import 'anel.dart';
 
@@ -590,16 +589,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final moedasGanhas = await ref
         .read(moedasProvider.notifier)
         .creditarPorStreak(streakHoje);
-    final subida = await _fecharDia();
-    // Fila da cerimônia: conquista/marco → escudo → estrela → baú e porta da Subida;
+    final moedasBau = await _fecharDia();
+    // Fila da cerimônia: conquista/marco → escudo → estrela → baú da Subida;
     // sem prêmio nenhum, o ganho de Rating do dia (setas do "subiu de nível").
     final premios = recompensasDoDia(
       novasConquistas: novas,
       streak: streakHoje,
       ganhouEscudo: ganhouEscudo,
       ganhouEstrela: ganhouInsignia,
-      moedasBau: subida.moedas,
-      portas: subida.portas,
+      moedasBau: moedasBau,
       ratingGanho: ratingDoDia(concs, treinos, prog, hoje: hoje),
     );
     if (!mounted) return;
@@ -678,8 +676,8 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     ...novos,
   ];
 
-  /// Conta o degrau de hoje e recebe os prêmios da subida (baú, porta).
-  Future<GanhoSubida> _fecharDia() async {
+  /// Conta o degrau de hoje e devolve as moedas do baú que ele abriu (0 = nenhum).
+  Future<int> _fecharDia() async {
     await _checkins; // o do último exercício ainda pode estar gravando
     final concs = await ref.read(conclusaoProvider.future);
     final checkins = await ref.read(checkinProvider.future);
@@ -693,10 +691,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
       hoje: hoje,
     );
     final agora = calcularSubida(concs, dias, hoje: hoje);
-    if (!agora.praticouHoje) return const GanhoSubida();
-    final ganho = await ref
-        .read(premiosSubidaProvider.notifier)
-        .receber(antes, agora, comPorta: !ref.read(movimentoProvider));
+    if (!agora.praticouHoje) return 0;
+    final moedas = await ref
+        .read(bausProvider.notifier)
+        .receber(agora);
     final primeira = await primeiraVezNoDia(chaveDegrauVisto);
     if (mounted) {
       setState(() {
@@ -704,18 +702,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
         _degrauVisto = !primeira;
       });
     }
-    return ganho;
+    return moedas;
   }
 
   /// Exercício avulso, sem a pergunta de fim de treino: o dia também conta.
   Future<void> _fecharAvulso() async {
-    final g = await _fecharDia();
+    final moedas = await _fecharDia();
     if (!mounted) return;
-    setState(
-      () => _enfileirar(
-        recompensasDoDia(moedasBau: g.moedas, portas: g.portas),
-      ),
-    );
+    setState(() => _enfileirar(recompensasDoDia(moedasBau: moedas)));
   }
 
   /// "Não consegui hoje": registra uma TENTATIVA (não completou, mas praticou: vale o
@@ -740,11 +734,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
             treinos: treinos,
           ));
     }
-    final g = await _fecharDia();
+    final moedas = await _fecharDia();
     if (!mounted) return;
     setState(() {
       _respostaCompleto = false;
-      _enfileirar(recompensasDoDia(moedasBau: g.moedas, portas: g.portas));
+      _enfileirar(recompensasDoDia(moedasBau: moedas));
       _fraseIncompleto = fraseIncompletoAleatoria();
     });
   }
@@ -1332,8 +1326,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
                 Future<void>.delayed(const Duration(milliseconds: 1000), fim),
           ),
         );
-      case PremioTipo.porta:
-        await mostrarPorta(context, (p.valor, p.saiu!));
       case PremioTipo.rating:
         // Dias comuns: só as setas do "subiu de nível" com o ganho do dia.
         await _mostrarReveal(
@@ -1512,7 +1504,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     final ganho = agora.degraus - antes.degraus;
     final tentou = _respostaCompleto == false;
     final frase = tentou ? _fraseIncompleto : _fraseCompleto;
-    // Passou da porta: o trecho novo começa do pé da escada.
+    // Chegou ao alto: o trecho novo começa do pé da escada.
     final de = _degrauVisto || antes.noTrecho > agora.noTrecho
         ? (_degrauVisto ? agora.noTrecho : 0)
         : antes.noTrecho;

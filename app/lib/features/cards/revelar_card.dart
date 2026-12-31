@@ -69,16 +69,11 @@ class VerCardDialog extends StatelessWidget {
   }
 }
 
-/// Revelação do card novo (comprado, ou de uma porta da Subida): ele vem DE COSTAS e VIRA (flip em Y).
+/// Revelação do card novo: ele vem DE COSTAS e VIRA (flip em Y).
 class RevelarCardDialog extends StatefulWidget {
-  const RevelarCardDialog({
-    super.key,
-    required this.id,
-    this.titulo = 'Novo card!',
-  });
+  const RevelarCardDialog({super.key, required this.id});
 
   final String id;
-  final String titulo;
 
   @override
   State<RevelarCardDialog> createState() => _RevelarState();
@@ -116,10 +111,10 @@ class _RevelarState extends State<RevelarCardDialog>
             children: [
               Opacity(
                 opacity: t.clamp(0.0, 1.0),
-                child: Text(
-                  widget.titulo,
+                child: const Text(
+                  'Novo card!',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.w900,

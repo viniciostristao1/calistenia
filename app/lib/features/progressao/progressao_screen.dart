@@ -32,12 +32,11 @@ import '../movimento/corpo_view.dart';
 import '../movimento/efeitos.dart';
 import '../movimento/parede_cards.dart';
 import '../subida/cena_subida.dart';
-import '../subida/subida_view.dart';
 import 'exercicio_progresso_card.dart';
 
-/// Aba "Progressão" ([VistaProgressao]): a **Subida** (degraus e portas), a **Evolução**
-/// (barras de reps por exercício), o **Rating**, os **Cards** e o **Coach**. No fundo, a
-/// escadaria com a pessoa no degrau dela. Sem gamificação, só a Evolução.
+/// Aba "Progressão" ([VistaProgressao]): a **Evolução** (barras de reps por exercício), o
+/// **Rating**, os **Cards** e o **Coach**. No fundo, a escadaria com a pessoa no degrau
+/// dela. Sem gamificação, só a Evolução.
 class ProgressaoScreen extends ConsumerStatefulWidget {
   const ProgressaoScreen({super.key, this.onIrParaAba});
 
@@ -57,7 +56,7 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
     VistaProgressao.rating,
   ];
 
-  VistaProgressao _vista = VistaProgressao.subida;
+  VistaProgressao _vista = VistaProgressao.evolucao;
   int _animKey = 0;
   bool _semeado = false; // baselines dos exercícios já existentes semeadas?
 
@@ -115,13 +114,12 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
     ref.watch(progressaoProvider);
     _talvezSemearBaselines();
     final movimento = ref.watch(movimentoProvider);
-    // No modo Movimento o corpo toma o lugar da Evolução e não há Subida.
+    // No modo Movimento o corpo toma o lugar da Evolução.
     final abas = movimento ? _abasMovimento : VistaProgressao.values;
     final vista = gamiOn && abas.contains(_vista)
         ? _vista
         : VistaProgressao.evolucao;
     final subida = gamiOn && !movimento ? ref.watch(subidaProvider) : null;
-    final naSubida = vista == VistaProgressao.subida;
     return FundoTela(
       cena: CenaTela.progressao,
       fundo: movimento
@@ -129,15 +127,9 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
           : subida == null
           ? null
           : CenaSubida(
-              // Um trecho novo é outra escada (não se desce da porta).
+              // Um trecho novo é outra escada (não se desce do alto da anterior).
               key: ValueKey(subida.degraus - subida.noTrecho),
               degrau: subida.noTrecho,
-              base: naSubida ? SubidaView.painel : 0,
-              rotuloPorta: naSubida && !SubidaView.telaBaixa(context)
-                  ? 'Porta ${subida.proximaPorta} · '
-                        '${subida.diasParaPorta == 1 ? 'falta' : 'faltam'} '
-                        '${subida.diasParaPorta}'
-                  : null,
             ),
       child: Scaffold(
         appBar: AppBar(
@@ -166,7 +158,6 @@ class _ProgressaoScreenState extends ConsumerState<ProgressaoScreen> {
               child: KeyedSubtree(
                 key: ValueKey('$_animKey-$_vista'),
                 child: switch (vista) {
-                  VistaProgressao.subida => const SubidaView(),
                   VistaProgressao.evolucao =>
                     movimento ? const CorpoView() : _desenvolvimento(),
                   VistaProgressao.rating => _rating(),
@@ -941,7 +932,7 @@ class _Colecao extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
             child: Text(
-              'Moedas vêm dos baús da Subida e a cada $kMarcoDias dias de chama. '
+              'Moedas vêm dos baús e a cada $kMarcoDias dias de chama. '
               'Troque \$$kCustoCard por um card surpresa.',
               style: TextStyle(color: AppColors.dim, fontSize: 12),
             ),

@@ -944,7 +944,7 @@ class _LinhaChama extends ConsumerWidget {
   }
 }
 
-/// Quanto falta para o baú; tocar leva à Subida.
+/// Quanto falta para o baú; tocar leva aos Cards, onde as moedas dele valem.
 class _BauDoInicio extends ConsumerWidget {
   const _BauDoInicio();
 
@@ -955,18 +955,14 @@ class _BauDoInicio extends ConsumerWidget {
     if (s == null || !(ref.watch(gamificacaoProvider).value ?? true)) {
       return const SizedBox.shrink();
     }
-    final abertas = ref.watch(premiosSubidaProvider).value?.portas.length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GestureDetector(
         onTap: () {
-          progressaoVistaInicial.value = VistaProgressao.subida;
+          progressaoVistaInicial.value = VistaProgressao.cards;
           abaSolicitada.value = 2;
         },
-        child: CartaoBau(
-          subida: s,
-          portas: abertas == null ? 0 : s.portasAbertas - abertas,
-        ),
+        child: CartaoBau(subida: s),
       ),
     );
   }

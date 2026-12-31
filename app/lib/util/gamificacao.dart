@@ -594,7 +594,7 @@ int ratingDoDia(
 }
 
 /// **Tipo de prêmio do dia** (o que a cerimônia de fim de treino apresenta).
-enum PremioTipo { conquista, sequencia, escudo, estrela, bau, porta, rating }
+enum PremioTipo { conquista, sequencia, escudo, estrela, bau, rating }
 
 /// **Um prêmio do dia.** Conquista e marco de sequência saem do **baú rápido**
 /// (intro); a estrela sai do **baú 2** (completo); o rating é o "subiu de nível"
@@ -602,10 +602,9 @@ enum PremioTipo { conquista, sequencia, escudo, estrela, bau, porta, rating }
 class PremioDia {
   final PremioTipo tipo;
   final TipoConquista? conquista;
-  final int valor; // dias (sequência), pontos, moedas (baú) ou nº da porta
-  final String? saiu; // o que saiu da porta (ver `PremiosSubida.portas`)
+  final int valor; // dias (sequência), pontos ou moedas (baú)
 
-  const PremioDia._(this.tipo, {this.conquista, this.valor = 0, this.saiu});
+  const PremioDia._(this.tipo, {this.conquista, this.valor = 0});
   const PremioDia.conquista(TipoConquista t)
     : this._(PremioTipo.conquista, conquista: t);
   const PremioDia.sequencia(int dias)
@@ -613,13 +612,11 @@ class PremioDia {
   const PremioDia.escudo() : this._(PremioTipo.escudo);
   const PremioDia.estrela() : this._(PremioTipo.estrela);
   const PremioDia.bau(int moedas) : this._(PremioTipo.bau, valor: moedas);
-  const PremioDia.porta(int numero, String saiu)
-    : this._(PremioTipo.porta, valor: numero, saiu: saiu);
   const PremioDia.rating(int pontos) : this._(PremioTipo.rating, valor: pontos);
 }
 
 /// **Fila de prêmios do dia**, já na ordem da cerimônia: conquista/marco
-/// primeiro, depois a **estrela** e, fechando, o baú e a porta da Subida. Sem prêmio
+/// primeiro, depois a **estrela** e, fechando, o baú da Subida. Sem prêmio
 /// nenhum, sobra o ganho de Rating (as setas do "subiu de nível") — e nada se o ganho
 /// for 0.
 List<PremioDia> recompensasDoDia({
@@ -628,7 +625,6 @@ List<PremioDia> recompensasDoDia({
   bool ganhouEscudo = false,
   bool ganhouEstrela = false,
   int moedasBau = 0,
-  List<(int, String)> portas = const [],
   int ratingGanho = 0,
 }) {
   final premios = <PremioDia>[];
@@ -642,9 +638,6 @@ List<PremioDia> recompensasDoDia({
   if (ganhouEscudo) premios.add(const PremioDia.escudo());
   if (ganhouEstrela) premios.add(const PremioDia.estrela());
   if (moedasBau > 0) premios.add(PremioDia.bau(moedasBau));
-  for (final (n, saiu) in portas) {
-    premios.add(PremioDia.porta(n, saiu));
-  }
   if (premios.isEmpty && ratingGanho > 0) {
     premios.add(PremioDia.rating(ratingGanho));
   }

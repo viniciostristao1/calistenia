@@ -4,15 +4,14 @@ import '../models/conclusao.dart';
 /// Lógica pura, derivada dos check-ins e das conclusões: nada é guardado aqui, então o
 /// número é o mesmo em qualquer aparelho e os treinos antigos já entram na conta.
 
-/// Baú a cada 5 degraus; porta (com um card novo) a cada 25.
+/// Baú a cada 5 degraus.
 const int kDegrausPorBau = 5;
-const int kDegrausPorPorta = 25;
+
+/// Degraus da escadaria desenhada; no alto, começa outra.
+const int kDegrausDaEscada = 25;
 
 /// Quantas moedas saem de um baú.
 const int kMoedasPorBau = 10;
-
-/// O que a porta dá quando já não há card novo.
-const int kMoedasPorPorta = 50;
 
 /// Quem ficou este número de dias (ou mais) sem praticar volta valendo 2 degraus.
 /// Com 2, parar de propósito rende menos do que praticar: 2 degraus em 3 dias.
@@ -47,26 +46,20 @@ class Subida {
   int get valeHoje => praticouHoje ? 0 : (volta ? 2 : 1);
 
   int get bausAbertos => degraus ~/ kDegrausPorBau;
-  int get portasAbertas => degraus ~/ kDegrausPorPorta;
 
-  /// Degrau dentro do trecho atual, de 0 a 25. Em 25 ele está na porta que acabou
-  /// de abrir; o trecho seguinte começa no próximo degrau.
-  int get noTrecho => _noCiclo(kDegrausPorPorta);
+  /// Degrau dentro do trecho atual, de 0 a 25. Em 25 está no alto; o trecho seguinte
+  /// começa no próximo degrau.
+  int get noTrecho => _noCiclo(kDegrausDaEscada);
 
   /// Quantos dos 5 degraus do baú atual já subiu (5 = abriu agora).
   int get noBau => _noCiclo(kDegrausPorBau);
 
   int _noCiclo(int n) => degraus == 0 ? 0 : (degraus - 1) % n + 1;
 
-  int get proximaPorta => portasAbertas + 1;
-  int get faltamPorta => kDegrausPorPorta - degraus % kDegrausPorPorta;
   int get faltamBau => kDegrausPorBau - degraus % kDegrausPorBau;
 
-  /// Dias de prática até o próximo baú e até a próxima porta (a volta adianta um).
-  int get diasParaBau => _dias(faltamBau);
-  int get diasParaPorta => _dias(faltamPorta);
-
-  int _dias(int degraus) => volta && degraus > 1 ? degraus - 1 : degraus;
+  /// Dias de prática até o próximo baú (a volta adianta um).
+  int get diasParaBau => volta && faltamBau > 1 ? faltamBau - 1 : faltamBau;
 }
 
 /// Dias praticados: com check-in ou com conclusão (completa, leve ou tentativa).

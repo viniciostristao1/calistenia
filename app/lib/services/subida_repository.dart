@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../util/gamificacao.dart';
 import '../util/subida.dart';
-import 'cards_repository.dart';
 import 'checkin_repository.dart';
 import 'conclusao_repository.dart';
 import 'escudo_repository.dart';
@@ -70,113 +69,42 @@ final correnteProvider = Provider<Corrente>(
   ),
 );
 
-/// O que a subida já entregou. Fica só no aparelho, junto das moedas e dos cards.
-class PremiosSubida {
-  const PremiosSubida({required this.baus, this.portas = const []});
+/// Quantos baús da subida já foram pagos. Fica só no aparelho, junto das moedas.
+final bausProvider = AsyncNotifierProvider<BausNotifier, int>(BausNotifier.new);
 
-  /// Baús já pagos.
-  final int baus;
-
-  /// O que saiu de cada porta aberta, em ordem: o id do card, ou [portaMoedas] quando
-  /// a coleção já estava completa.
-  final List<String> portas;
-
-  static const portaMoedas = 'moedas';
-}
-
-/// O que se ganhou ao fechar um treino.
-class GanhoSubida {
-  const GanhoSubida({this.moedas = 0, this.portas = const []});
-
-  final int moedas;
-
-  /// (número da porta, o que saiu dela).
-  final List<(int, String)> portas;
-}
-
-final premiosSubidaProvider =
-    AsyncNotifierProvider<PremiosSubidaNotifier, PremiosSubida>(
-      PremiosSubidaNotifier.new,
-    );
-
-class PremiosSubidaNotifier extends AsyncNotifier<PremiosSubida> {
+class BausNotifier extends AsyncNotifier<int> {
   @override
-  Future<PremiosSubida> build() async {
+  Future<int> build() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(chaveSubidaPremios);
-    if (raw != null) {
-      final j = jsonDecode(raw) as Map<String, dynamic>;
-      return PremiosSubida(
-        baus: j['baus'] as int,
-        portas: (j['portas'] as List).cast<String>(),
-      );
-    }
-    // 1ª vez: os degraus antigos já contam. As portas que eles passaram ficam para
-    // abrir (um card cada); os baús antigos não pagam moedas atrasadas.
+    if (raw != null) return (jsonDecode(raw) as Map)['baus'] as int;
+    // 1ª vez: os degraus antigos contam, mas os baús deles não pagam moedas atrasadas.
     final concs = await ref.read(conclusaoProvider.future);
     final checkins = await ref.read(checkinProvider.future);
     final s = calcularSubida(concs, checkins.map((c) => c.data));
-    final inicio = PremiosSubida(
-      baus: (s.degraus - (s.praticouHoje ? 1 : 0)) ~/ kDegrausPorBau,
+    final baus = (s.degraus - (s.praticouHoje ? 1 : 0)) ~/ kDegrausPorBau;
+    await _gravar(baus);
+    return baus;
+  }
+
+  /// Muda só os baús: a lista das portas (até a v0.129.0) continua guardada.
+  Future<void> _gravar(int baus) async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(chaveSubidaPremios);
+    await prefs.setString(
+      chaveSubidaPremios,
+      jsonEncode({if (raw != null) ...jsonDecode(raw) as Map, 'baus': baus}),
     );
-    await _gravar(prefs, inicio);
-    return inicio;
   }
 
-  Future<void> _gravar(SharedPreferences prefs, PremiosSubida p) =>
-      prefs.setString(
-        chaveSubidaPremios,
-        jsonEncode({'baus': p.baus, 'portas': p.portas}),
-      );
-
-  Future<void> _salvar(PremiosSubida p) async {
-    await _gravar(await SharedPreferences.getInstance(), p);
-    state = AsyncData(p);
-  }
-
-  /// Paga os baús que faltam e, se HOJE se chegou a uma porta, abre-a. As portas de
-  /// antes ficam para a pessoa abrir na aba Subida, uma a uma; no modo Movimento, que
-  /// não tem portas ([comPorta] falso), a de hoje também fica guardada.
-  Future<GanhoSubida> receber(
-    Subida antes,
-    Subida agora, {
-    bool comPorta = true,
-  }) async {
-    final p = await future;
-    var moedas = 0;
-    if (agora.bausAbertos > p.baus) {
-      moedas = (agora.bausAbertos - p.baus) * kMoedasPorBau;
-      await ref.read(moedasProvider.notifier).ganhar(moedas);
-      await _salvar(PremiosSubida(baus: agora.bausAbertos, portas: p.portas));
-    }
-    final portas = <(int, String)>[];
-    if (comPorta &&
-        agora.portasAbertas > antes.portasAbertas &&
-        p.portas.length == agora.portasAbertas - 1) {
-      final saiu = await abrirPorta(agora);
-      if (saiu != null) portas.add(saiu);
-    }
-    return GanhoSubida(moedas: moedas, portas: portas);
-  }
-
-  bool _abrindo = false;
-
-  /// Abre a próxima porta já alcançada: sai um card novo ou, com a coleção completa,
-  /// moedas (o prêmio nunca acaba). Null se não há porta para abrir.
-  Future<(int, String)?> abrirPorta(Subida s) async {
-    final p = await future;
-    if (_abrindo || p.portas.length >= s.portasAbertas) return null;
-    _abrindo = true;
-    try {
-      var saiu = await ref.read(cardsProvider.notifier).comprar();
-      if (saiu == null) {
-        saiu = PremiosSubida.portaMoedas;
-        await ref.read(moedasProvider.notifier).ganhar(kMoedasPorPorta);
-      }
-      await _salvar(PremiosSubida(baus: p.baus, portas: [...p.portas, saiu]));
-      return (p.portas.length + 1, saiu);
-    } finally {
-      _abrindo = false;
-    }
+  /// Paga os baús que [agora] já alcançou. Devolve as moedas (0 se nada faltava).
+  Future<int> receber(Subida agora) async {
+    final pagos = await future;
+    if (agora.bausAbertos <= pagos) return 0;
+    final moedas = (agora.bausAbertos - pagos) * kMoedasPorBau;
+    await ref.read(moedasProvider.notifier).ganhar(moedas);
+    await _gravar(agora.bausAbertos);
+    state = AsyncData(agora.bausAbertos);
+    return moedas;
   }
 }

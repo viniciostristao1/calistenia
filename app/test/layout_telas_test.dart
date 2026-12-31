@@ -18,6 +18,7 @@ import 'package:calistenia/features/movimento/quadro_mes.dart';
 import 'package:calistenia/features/movimento/transicoes.dart';
 import 'package:calistenia/features/player/player_screen.dart';
 import 'package:calistenia/features/root/root_screen.dart';
+import 'package:calistenia/features/subida/cartao_bau.dart';
 import 'package:calistenia/features/treino/treino_editor_screen.dart';
 import 'package:calistenia/models/conclusao.dart';
 import 'package:calistenia/models/exercicio.dart';
@@ -307,9 +308,8 @@ void main() {
     expect(find.text('Treinos'), findsNothing);
     // Título da tela + pílula.
     expect(find.text('Progressão'), findsNWidgets(2));
-    await _foto(t, '5_subida');
-    await t.tap(find.text('Evolução'));
-    await _assentar(t);
+    // Abre na Evolução; a sub-aba Subida saiu.
+    expect(find.text('Subida'), findsNothing);
     expect(find.text('Flexão arqueiro'), findsWidgets);
     await _foto(t, '5_evolucao');
 
@@ -502,7 +502,7 @@ void main() {
   ]) {
     final f = 's_${tam.width.toInt()}_${tema.name}';
 
-    testWidgets('Subida: degraus, portas e abertura ($nome)', (t) async {
+    testWidgets('início: o baú leva aos Cards ($nome)', (t) async {
       await _montar(
         t,
         const RootScreen(),
@@ -513,39 +513,22 @@ void main() {
       );
       expect(find.textContaining('Hoje vou de leve'), findsOneWidget);
       expect(find.textContaining('série de cada'), findsNothing);
-      if (letra == 1) {
-        await t.drag(find.text('Paralelas'), const Offset(0, -300));
-        await t.pump(const Duration(seconds: 1));
-        expect(find.textContaining('2 portas para abrir'), findsOneWidget);
-        await t.drag(find.text('Paralelas'), const Offset(0, 400));
-        await t.pump(const Duration(seconds: 1));
-      }
       expect(t.takeException(), isNull);
       await _foto(t, '${f}_inicio');
-      await t.tap(find.byIcon(Icons.trending_up_outlined));
+      await t.dragUntilVisible(
+        find.byType(CartaoBau),
+        find.byType(ListView).last,
+        const Offset(0, -120),
+      );
       await _assentar(t);
-      expect(find.text('68'), findsOneWidget);
-      expect(
-        find.textContaining(RegExp(r'^desde [^ ]+ de 20\d\d$')),
-        findsOneWidget,
-      );
-      // Em tela baixa a etiqueta sai da frente das abas.
-      expect(
-        find.text('Porta 3 · faltam 7'),
-        tam.height < 720 ? findsNothing : findsOneWidget,
-      );
-      expect(find.text('2 para abrir'), findsOneWidget);
+      expect(find.textContaining('porta'), findsNothing);
+      await _foto(t, '${f}_bau');
+      await t.tap(find.byType(CartaoBau));
+      await _assentar(t);
+      expect(find.textContaining('Comprar'), findsWidgets);
+      expect(find.text('Subida'), findsNothing);
       expect(t.takeException(), isNull);
-      await _foto(t, '${f}_subida');
-      await t.ensureVisible(find.text('Abrir').first);
-      await t.tap(find.text('Abrir').first);
-      await _assentar(t);
-      expect(find.text('Porta 1 aberta!'), findsOneWidget);
-      await _foto(t, '${f}_porta');
-      await t.tapAt(const Offset(5, 5));
-      await _assentar(t);
-      expect(find.text('1 para abrir'), findsOneWidget);
-      await _foto(t, '${f}_subida2');
+      await _foto(t, '${f}_cards');
       await _fechar(t);
     });
 
@@ -850,16 +833,13 @@ void main() {
       expect(find.text('+1'), findsOneWidget);
       expect(t.takeException(), isNull, reason: 'fim');
       await _foto(t, '${f}_6fim');
-      // O 25º degrau abriria uma porta: aqui ela fica guardada para o Carrossel.
       final prefs = await SharedPreferences.getInstance();
       final premios = jsonDecode(prefs.getString(chaveSubidaPremios)!) as Map;
-      expect(premios['portas'], isEmpty);
       expect(premios['baus'], 5);
       await t.ensureVisible(find.byIcon(Icons.check_rounded));
       await t.tap(find.byIcon(Icons.check_rounded));
       await _assentar(t);
       expect(t.takeException(), isNull);
-      expect(find.textContaining('Porta'), findsNothing);
       await _fechar(t);
     });
 

@@ -11,9 +11,9 @@ Foram 21 desenhos (1A a 7C). Escolhidos: 1A, 3A, 5A, 6A, 7A, 7B e 7C, num segund
 O dono escolheu 8C (a parede acende) e 9C (um degrau por vez), só no Movimento. Ficaram de fora 8A (o baralho gira), 8B (o
 pacote), 9A (histórias) e 9B (o treinador em cena). Desenhos em `/root/backups/mockups_calis_2026-12-31/cards_coach/`.
 
-## 🚪 Portas abrem lugares — `[REJEITADA PELO DONO]` (2026-12-31)
-"Portas de lugares não." No modo Movimento não há portas. No Carrossel elas seguem dando um card, embora ele ache que
-"facilitam demais": falta ele dizer se a porta do Carrossel passa a dar só moedas.
+## 🚪 Portas — `[REJEITADAS PELO DONO]` (2026-12-31)
+Nem abrindo lugares ("Portas de lugares não"), nem dando um card ("facilitam demais"). Saíram na v0.129.1 com a sub-aba Subida
+("não gostei"). Não re-propor.
 
 ## 🪜 A Subida, 2ª parte — `[APROVADA, A FAZER]` (2026-12-31)
 Segunda metade da proposta aprovada (a 1ª saiu na v0.127.0):

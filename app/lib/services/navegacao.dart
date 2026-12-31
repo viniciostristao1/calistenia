@@ -9,7 +9,6 @@ final abaSolicitada = ValueNotifier<int?>(null);
 
 /// Sub-abas da Progressão, na ordem da tela.
 enum VistaProgressao {
-  subida('Subida'),
   evolucao('Evolução'),
   rating('Rating'),
   cards('Cards'),
