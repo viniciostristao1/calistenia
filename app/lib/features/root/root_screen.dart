@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../services/gamificacao_pref.dart';
+import '../../services/home_layout_pref.dart';
 import '../../services/idioma_repository.dart';
 import '../../services/navegacao.dart';
 import '../../services/subida_repository.dart';
@@ -17,6 +18,8 @@ import '../../widgets/fundo_tela.dart';
 import '../cards/card_pretreino.dart';
 import '../checkin/checkin_screen.dart';
 import '../home/home_screen.dart';
+import '../movimento/botoes.dart';
+import '../movimento/efeitos.dart';
 import '../progressao/progressao_screen.dart';
 import '../subida/volta_screen.dart';
 
@@ -91,51 +94,76 @@ class _RootScreenState extends ConsumerState<RootScreen> {
     ref.watch(temaProvider);
     final idioma = ref.watch(idiomaProvider).value ?? Idioma.pt;
     final s = Strings(idioma);
+    final movimento = ref.watch(movimentoProvider);
+    // No modo Movimento os desenhos vivem em laço: só anda a aba que está à vista.
+    Widget aba(int i, Widget tela) =>
+        TickerMode(enabled: !movimento || _aba == i, child: tela);
+    void trocar(int i) {
+      final prev = _aba;
+      setState(() => _aba = i);
+      if (i == 2 && prev != 2) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          try {
+            (_progressaoKey.currentState as dynamic)?.restartRatingAnimation();
+          } catch (_) {}
+        });
+      }
+    }
+
+    final destinos = [
+      DestinoNavegacao(
+        rotulo: s.treinos,
+        icone: Icons.fitness_center_outlined,
+        iconeSelecionado: Icons.fitness_center,
+      ),
+      DestinoNavegacao(
+        rotulo: s.checkIn,
+        icone: Icons.calendar_month_outlined,
+        iconeSelecionado: Icons.calendar_month,
+      ),
+      DestinoNavegacao(
+        rotulo: s.progressao,
+        icone: Icons.trending_up_outlined,
+        iconeSelecionado: Icons.trending_up,
+      ),
+    ];
     return Scaffold(
       // IndexedStack preserva o estado de cada aba ao alternar.
       body: IndexedStack(
         index: _aba,
         children: [
-          const FundoTela(cena: CenaTela.treinos, child: HomeScreen()),
-          const FundoTela(cena: CenaTela.checkin, child: CheckinScreen()),
-          ProgressaoScreen(
-            key: _progressaoKey,
-            onIrParaAba: (i) => setState(() => _aba = i),
+          aba(
+            0,
+            FundoTela(
+              cena: CenaTela.treinos,
+              fundo: movimento ? const FundoLiso() : null,
+              child: const HomeScreen(),
+            ),
+          ),
+          aba(
+            1,
+            FundoTela(
+              cena: CenaTela.checkin,
+              fundo: movimento ? const FundoLiso() : null,
+              child: const CheckinScreen(),
+            ),
+          ),
+          aba(
+            2,
+            ProgressaoScreen(
+              key: _progressaoKey,
+              onIrParaAba: (i) => setState(() => _aba = i),
+            ),
           ),
         ],
       ),
-      bottomNavigationBar: BarraNavegacao(
-          selecionado: _aba,
-          onSelect: (i) {
-            final prev = _aba;
-            setState(() => _aba = i);
-            if (i == 2 && prev != 2) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                try {
-                  (_progressaoKey.currentState as dynamic)
-                      ?.restartRatingAnimation();
-                } catch (_) {}
-              });
-            }
-          },
-          destinos: [
-            DestinoNavegacao(
-              rotulo: s.treinos,
-              icone: Icons.fitness_center_outlined,
-              iconeSelecionado: Icons.fitness_center,
+      bottomNavigationBar: movimento
+          ? BarraViva(selecionado: _aba, onSelect: trocar, destinos: destinos)
+          : BarraNavegacao(
+              selecionado: _aba,
+              onSelect: trocar,
+              destinos: destinos,
             ),
-            DestinoNavegacao(
-              rotulo: s.checkIn,
-              icone: Icons.calendar_month_outlined,
-              iconeSelecionado: Icons.calendar_month,
-            ),
-            DestinoNavegacao(
-              rotulo: s.progressao,
-              icone: Icons.trending_up_outlined,
-              iconeSelecionado: Icons.trending_up,
-            ),
-          ],
-      ),
     );
   }
 }

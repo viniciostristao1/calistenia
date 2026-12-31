@@ -20,6 +20,7 @@ import '../../services/conquistas_repository.dart';
 import '../../services/drive_resumo_service.dart';
 import '../../services/escudo_repository.dart';
 import '../../services/gamificacao_pref.dart';
+import '../../services/home_layout_pref.dart';
 import '../../services/insignias_repository.dart';
 import '../../services/lembretes_service.dart';
 import '../../services/moedas_repository.dart';
@@ -39,6 +40,7 @@ import '../../util/insignias.dart';
 import '../../util/subida.dart';
 import '../../fx/effects/pop_in.dart';
 import '../../fx/rewards/chest_open2.dart';
+import '../movimento/fim.dart';
 import '../subida/cartao_bau.dart';
 import '../subida/subida_view.dart';
 import '../subida/tela_subida.dart';
@@ -670,7 +672,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     if (!agora.praticouHoje) return const GanhoSubida();
     final ganho = await ref
         .read(premiosSubidaProvider.notifier)
-        .receber(antes, agora);
+        .receber(antes, agora, comPorta: !ref.read(movimentoProvider));
     final primeira = await primeiraVezNoDia(chaveDegrauVisto);
     if (mounted) {
       setState(() {
@@ -1174,8 +1176,31 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen>
     // Treino inteiro + gamificação ligada e ainda sem resposta -> pergunta.
     if (_gamificaTreino && _respostaCompleto == null) return _telaPergunta();
     final s = _subida;
+    if (ref.watch(movimentoProvider)) return _telaCorpo(s);
     return s == null ? _telaSimples() : _telaDegrau(s.$1, s.$2);
   }
+
+  /// Modo Movimento: o corpo carrega de luz com o que foi feito.
+  Widget _telaCorpo((Subida, Subida)? subida) => Stack(
+    children: [
+      FimCorpo(
+        exercicios: _marcados.isEmpty
+            ? widget.exercicios
+            : [
+                for (final (i, e) in widget.exercicios.indexed)
+                  if (_marcados.contains(i)) e,
+              ],
+        subida: subida,
+        degrauVisto: _degrauVisto,
+        moedas: _moedasGanhas,
+        recordes: _novosRecordes,
+        conquistas: _novasConquistas,
+        onContinuar: _sairComCerimonia,
+        onRepetir: _reiniciar,
+      ),
+      if (_novosRecordes.isNotEmpty) const _ConfettiLayer(),
+    ],
+  );
 
   /// Moldura comum das telas de fim (fundo + centralização vertical, rolando
   /// só quando o conteúdo não couber na tela).

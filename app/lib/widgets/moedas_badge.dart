@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/movimento/efeitos.dart';
 import '../services/gamificacao_pref.dart';
+import '../services/home_layout_pref.dart';
 import '../services/moedas_repository.dart';
 import '../services/navegacao.dart';
 import '../services/tema_repository.dart';
@@ -42,7 +44,10 @@ class MoedasBadge extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('🪙', style: TextStyle(fontSize: 13)),
+                if (ref.watch(movimentoProvider))
+                  const Moeda(tamanho: 17)
+                else
+                  const Text('🪙', style: TextStyle(fontSize: 13)),
                 const SizedBox(width: 5),
                 Text(
                   '\$$moedas',

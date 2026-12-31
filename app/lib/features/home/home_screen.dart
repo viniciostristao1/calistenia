@@ -34,6 +34,8 @@ import '../../widgets/botao_tracejado.dart';
 import '../../widgets/sub_abas.dart';
 import '../cards/card_pretreino.dart';
 import '../config/config_screen.dart';
+import '../movimento/escolher_modo.dart';
+import '../movimento/inicio.dart';
 import '../subida/cartao_bau.dart';
 import '../treino/treino_editor_screen.dart';
 
@@ -78,36 +80,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     context,
   ).push(MaterialPageRoute(builder: (_) => const ConfigScreen()));
 
-  /// Escolhe o layout da página Treinos (o atual vem marcado).
+  /// Escolhe o modo do app: Carrossel ou Movimento. Quem ainda está num layout antigo
+  /// também vê o dele.
   Future<void> _escolherModo() async {
     final s = Strings(ref.read(idiomaProvider).value ?? Idioma.pt);
     final atual = ref.read(homeLayoutProvider).value ?? HomeLayout.atual;
-    final novo = await showDialog<HomeLayout>(
-      context: context,
-      builder: (ctx) => SimpleDialog(
-        backgroundColor: AppColors.surface,
-        title: Text(s.modoLayout),
-        children: [
-          for (final m in HomeLayout.values)
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(ctx, m),
-              child: Row(
-                children: [
-                  Icon(
-                    m == atual
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                    size: 20,
-                    color: m == atual ? ctx.accent : AppColors.dim,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(m.label)),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
+    final novo = await escolherModo(context, titulo: s.modoLayout, atual: atual);
     if (novo != null) await ref.read(homeLayoutProvider.notifier).definir(novo);
   }
 
@@ -230,6 +208,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final s = Strings(idioma);
     final layout = ref.watch(homeLayoutProvider).value ?? HomeLayout.atual;
 
+    final menu = _MenuInicio(
+      s: s,
+      layout: layout,
+      onEscolher: _escolherNoMenu,
+    );
+    if (layout == HomeLayout.movimento) {
+      final treinos = async.value;
+      if (treinos != null) {
+        return InicioMovimento(
+          treinos: treinos,
+          dia: _dia,
+          onDia: (d) => setState(() => _dia = d),
+          seletor: _SeletorDias(
+            selecionado: _dia,
+            diasComTreino: treinos.expand((t) => t.dias).toSet(),
+            onSelect: (d) => setState(() => _dia = d),
+          ),
+          menu: menu,
+          onNovo: _novoTreino,
+          rotuloNovo: s.novoTreinoNo(_dia),
+        );
+      }
+    }
+
     // No modo Hoje/Semana não há seletor de dias: o topo mostra sempre hoje.
     final diaTopo = layout == HomeLayout.abas ? diaDeHoje : _dia;
 
@@ -247,11 +249,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 20),
-            child: _MenuInicio(
-              s: s,
-              layout: layout,
-              onEscolher: _escolherNoMenu,
-            ),
+            child: menu,
           ),
         ],
       ),
@@ -292,6 +290,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               onDia: (d) => setState(() => _dia = d),
               onNovo: _novoTreino,
             ),
+            // Já saiu acima, com a tela própria.
+            HomeLayout.movimento => const SizedBox.shrink(),
           };
         },
       ),

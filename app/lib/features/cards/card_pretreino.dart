@@ -6,11 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/exercicio.dart';
 import '../../models/treino.dart';
 import '../../services/cards_repository.dart';
+import '../../services/home_layout_pref.dart';
+import '../../services/musculos_repository.dart';
 import '../../services/relogio.dart';
 import '../../theme/app_colors.dart';
 import '../../util/cards_catalog.dart';
+import '../../util/musculos.dart';
 import '../../util/treino_leve.dart';
 import '../../widgets/escala_texto.dart';
+import '../movimento/transicoes.dart';
 import '../player/player_screen.dart';
 
 String? _ultimoCard; // evita repetir o mesmo card 2× seguidas na sessão
@@ -31,6 +35,8 @@ String? _sortearCard(List<String> possuidos) {
 /// Inicia um treino, mostrando ANTES um card motivacional (se for treino inteiro,
 /// o toggle estiver ligado e o usuário possuir cards). Depois abre o player e,
 /// ao voltar, reemite o relógio da home. Com [leve], roda [treinoLeve] do [treino].
+/// No modo Movimento, a cor sai de [origem] (o botão) e toma a tela numa contagem 3-2-1,
+/// com o card dentro dela.
 Future<void> iniciarTreinoComCard(
   BuildContext context,
   WidgetRef ref, {
@@ -38,7 +44,10 @@ Future<void> iniciarTreinoComCard(
   required List<Exercicio> exercicios,
   Treino? treino,
   bool leve = false,
+  Offset? origem,
 }) async {
+  final movimento = ref.read(movimentoProvider);
+  String? card;
   if (treino != null) {
     // IMPORTANTE: await no `.future` (não `.value`). O `cardsProvider` é um
     // AsyncNotifier que carrega do SharedPreferences e NÃO é observado na home,
@@ -51,7 +60,9 @@ Future<void> iniciarTreinoComCard(
       final possuidos = await ref.read(cardsProvider.future);
       if (ligado && possuidos.isNotEmpty) {
         final id = _sortearCard(possuidos);
-        if (id != null && context.mounted) {
+        if (movimento) {
+          card = id;
+        } else if (id != null && context.mounted) {
           await showDialog<void>(
             context: context,
             builder: (_) => _CardPreTreinoDialog(id: id),
@@ -64,18 +75,35 @@ Future<void> iniciarTreinoComCard(
   }
   if (!context.mounted) return;
   final rodar = leve && treino != null ? treinoLeve(treino) : treino;
-  await Navigator.of(context).push(
-    MaterialPageRoute(
-      // O cronômetro é lido de longe: letra no tamanho cheio.
-      builder: (_) => TamanhoCheio(
-        child: PlayerScreen(
-          titulo: leve ? '$titulo · leve' : titulo,
-          exercicios: rodar?.exercicios ?? exercicios,
-          treino: rodar,
-          leve: leve,
-        ),
-      ),
+  final exs = rodar?.exercicios ?? exercicios;
+  // O cronômetro é lido de longe: letra no tamanho cheio.
+  Widget player(BuildContext _) => TamanhoCheio(
+    child: PlayerScreen(
+      titulo: leve ? '$titulo · leve' : titulo,
+      exercicios: exs,
+      treino: rodar,
+      leve: leve,
     ),
+  );
+  final primeiro = exs.firstOrNull;
+  await Navigator.of(context).push(
+    movimento && primeiro != null
+        ? AberturaRota<void>(
+            centro:
+                origem ?? MediaQuery.sizeOf(context).center(Offset.zero),
+            cor: leve ? AppColors.prep : context.accent,
+            letra: leve ? AppColors.onFase : context.onAccent,
+            titulo: primeiro.nome.isEmpty ? titulo : primeiro.nome,
+            trabalho: trabalhoDe(
+              primeiro.nome,
+              escolhido: ref
+                  .read(musculosProvider)
+                  .value?[chaveNome(primeiro.nome)],
+            ),
+            card: card,
+            player: player,
+          )
+        : MaterialPageRoute<void>(builder: player),
   );
   if (context.mounted) ref.invalidate(relogioProvider);
 }

@@ -3,6 +3,14 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2026-12-31 — v0.128.0 (modo Movimento):** o app agora tem **dois modos**. Troca no menu **☰ → Modo**. O **Carrossel** continua como estava; o **Movimento** é o novo, com pouco texto e tudo animado:
+  - **Início:** o corpo de frente e de costas acende os músculos do treino, um exercício de cada vez. Embaixo, um boneco faz cada exercício.
+  - **▶ é de segurar:** a cor toma a tela, conta 3, 2, 1 e abre no cronômetro (um toque pula a contagem). O cronômetro é o mesmo de antes.
+  - **Fim:** o corpo carrega de luz com o que você fez, e a barra de cada exercício sobe mais um dia.
+  - **Check-in:** cada dia praticado abre um pedaço da imagem do mês. O botão ao lado do mês troca a imagem: 6 paisagens, as fotos do app ou uma foto sua.
+  - **Progressão → Corpo:** cada músculo na força que já ganhou, quanto cada grupo cresceu e a lista com o que você faz hoje e quanto subiu.
+  - **Tocar num exercício** faz o cartão crescer e mostra séries, reps, carga, histórico e o músculo (dá para trocar).
+  - Re-testar: segurar o ▶ e fazer um treino até o fim; escolher uma foto sua no Check-in; ver se o músculo de cada exercício está certo.
 - **2026-12-31 — v0.127.1 (menos texto):** na **Subida**, embaixo do número fica só "desde agosto de 2026". Saíram a frase debaixo do botão **"Hoje vou de leve"** e a que vinha embaixo de "Resumo da semana", no **Coach**. Re-testar: as três telas.
 - **2026-12-31 — v0.127.0 (a Subida):**
   - **Cada dia praticado é um degrau, e nenhum se perde.** Os treinos antigos já contam. Está em **Progressão → Subida**, com você na escada.

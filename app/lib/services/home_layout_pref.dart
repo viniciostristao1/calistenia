@@ -3,15 +3,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _chave = 'home_layout_v1';
 
-/// **Modos de layout da página Treinos.** O padrão é [atual] (o layout de
-/// sempre); os outros vieram do laboratório de ideias (7, 8 e 9) e são
-/// escolhidos no menu do topo. É preferência local (não
-/// sincroniza, como som/tema).
+/// **Modo do app.** Desde a v0.128.0 são dois, escolhidos no menu do início: o
+/// [carrossel] (o app de sempre) e o [movimento] (o corpo que acende; muda também o fim
+/// do treino, o Check-in e a Progressão). Os três primeiros são layouts antigos da
+/// página Treinos: saíram da escolha, mas seguem valendo para quem já estava num deles.
+/// É preferência local (não sincroniza, como som/tema).
 enum HomeLayout {
   atual('Atual'),
   desempenho('Desempenho'),
   abas('Hoje/Semana'),
-  carrossel('Carrossel');
+  carrossel('Carrossel'),
+  movimento('Movimento');
 
   final String label;
   const HomeLayout(this.label);
@@ -21,6 +23,11 @@ final homeLayoutProvider =
     AsyncNotifierProvider<HomeLayoutNotifier, HomeLayout>(
       HomeLayoutNotifier.new,
     );
+
+/// O modo Movimento está ligado?
+final movimentoProvider = Provider<bool>(
+  (ref) => ref.watch(homeLayoutProvider).value == HomeLayout.movimento,
+);
 
 class HomeLayoutNotifier extends AsyncNotifier<HomeLayout> {
   @override

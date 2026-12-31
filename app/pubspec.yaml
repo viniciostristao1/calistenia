@@ -3,7 +3,7 @@ description: "Cronômetros de treino de calistenia — preparação, execução,
 publish_to: 'none'
 
 # versionName+versionCode. Ex.: 0.1.0+1 → versionName "0.1.0", versionCode 1.
-version: 0.127.1+194
+version: 0.128.0+195
 
 environment:
   sdk: ^3.12.2
@@ -46,6 +46,8 @@ flutter:
     - assets/fundos/
     - assets/cards/
     - assets/telas/
+    - assets/quadros/
+    - assets/licencas/
   # Títulos do tema Colheita. Só há um peso; o 800 aponta para ele para o Android
   # não engrossar a letra por conta própria. Licença OFL (assets/fonts/OFL.txt).
   fonts:

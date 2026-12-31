@@ -83,6 +83,8 @@ skill deve ser corrigida na hora; a fonte fica no repo e `/root/.claude/skills/`
     esconde o avanço (v0.103.0; `peso_progressao_test.dart`).
   - Widget `const` que lê cor estática de `AppColors` não repinta ao trocar o tema: ele observa o `temaProvider` ou lê a cor
     por `Theme.of(context)` (v0.102.0; `tema_troca_repinta_test.dart`).
+  - Modo Movimento: os desenhos rodam em laço, então teste usa `pump` com tempo, nunca `pumpAndSettle`, e animação nova
+    entra por `Laco`, que para na aba escondida (v0.128.0).
   - Preparação nunca vem depois de um descanso, nem na troca de exercício; no unilateral, vem no começo e na troca de lado
     (v0.99.2 e v0.98.0; `widget_test.dart`; linha do tempo em `app/lib/models/fase.dart`).
   - Renomear exercício migra o histórico (progressão e check-ins) para o nome novo (v0.104.0; `renomear_exercicio_test.dart`).
@@ -157,10 +159,10 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
 - **Data:** 2026-12-31.
-- **Versão publicada:** v0.127.1 (+194) — `pubspec` = `versao.dart`. A Subida (degraus, baús, portas), treino leve, folgas e volta; a 2ª parte está em `IDEIAS.md`. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
-- **Testes:** 276 em `app/test/`, todos verdes, mais 2 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-31, ~2min30 com a VPS livre); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Versão publicada:** v0.128.0 (+195) — `pubspec` = `versao.dart`. Dois modos (Carrossel e Movimento); a 2ª parte da Subida está em `IDEIAS.md`. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
+- **Testes:** 292 em `app/test/`, todos verdes, mais 2 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2026-12-31, ~2min30 com a VPS livre); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Ponte no ar:** serviço `calis-ponte` ativo; `/opt/calis-ponte` igual a `ponte/`.
-- **Não conferido no aparelho:** o fim de um treino leve e a tela de volta (v0.127.0, vistos só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
+- **Não conferido no aparelho:** o modo Movimento inteiro, com a foto da galeria no quadro (v0.128.0, visto só em imagem de teste); o fim de um treino leve e a tela de volta (v0.127.0, vistos só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 
@@ -212,6 +214,7 @@ treinar em poucos toques.
 | **Dia treinado** | Dia com check-in OU conclusão |
 | **Sequência / chama** | Treinos completos seguidos; 2 folgas por semana e tentativas não apagam (`calcularCorrente`) |
 | **Degrau / Subida** | 1 por dia praticado (2 na volta de 2+ dias parado); nenhum se perde. Baú a cada 5, porta a cada 25 (`util/subida.dart`) |
+| **Modo** | Carrossel (o de sempre) ou Movimento (o corpo que acende; `features/movimento/`). É o `HomeLayout`; o cronômetro é o mesmo nos dois |
 | **Treino leve** | O mesmo treino com 1 série de cada; vale o dia, não vira recorde (`util/treino_leve.dart`) |
 | **Progressão / recorde** | Melhor marca (reps × carga) por exercício |
 | **Arquivado** | Exercício aposentado: sai dos treinos, mantém o histórico |
@@ -219,7 +222,7 @@ treinar em poucos toques.
 | **Insígnia** | Estrela mensal: até 7 dias sorteados, revelada ao concluir |
 | **Escudo** | Troféu raro: cobre uma falta além das folgas |
 | **Rating** | Nota 0–1000 de forma/consistência |
-| **Moedas / cards** | Moedas dos baús e dos marcos de sequência; compram cards. As portas dão card de graça |
+| **Moedas / cards** | Moedas dos baús e dos marcos de sequência; compram cards. As portas (só no Carrossel) dão card de graça |
 | **Lab** | Laboratório de Animações (ferramenta de dev, só no APK de teste) |
 | **Muse** | A IA do chat do Taskix; lê o Firestore pelo `calis_resumo.py`. O contrato (§6) tem o nome dela, mas vale para os dois leitores |
 | **Coach** | O assistente pessoal do usuário no Claude Code (desde 2026-12-09); lê o `treinos.md` e o Firestore (ver `CONTRATO_MUSE.md`) |

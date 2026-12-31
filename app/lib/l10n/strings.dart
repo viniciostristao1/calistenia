@@ -267,8 +267,7 @@ class Strings {
     '¿Quitar esta medición? Puedes deshacer justo después.',
   );
 
-  String get modoLayout =>
-      _t('Modo de layout', 'Layout mode', 'Modo de diseño');
+  String get modoLayout => _t('Modo', 'Mode', 'Modo');
   String get hoje => _t('Hoje', 'Today', 'Hoy');
   String get sequencia => _t('Sequência', 'Streak', 'Racha');
   String get semana => _t('Semana', 'Week', 'Semana');

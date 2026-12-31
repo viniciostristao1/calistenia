@@ -12,6 +12,7 @@ import '../../services/conclusao_repository.dart';
 import '../../services/conquistas_repository.dart';
 import '../../services/escudo_repository.dart';
 import '../../services/gamificacao_pref.dart';
+import '../../services/home_layout_pref.dart';
 import '../../services/idioma_repository.dart';
 import '../../services/insignias_repository.dart';
 import '../../services/progressao_repository.dart';
@@ -28,6 +29,7 @@ import '../../widgets/moedas_badge.dart';
 import '../../widgets/notas_bloco.dart';
 import '../../widgets/sub_abas.dart';
 import '../../l10n/strings.dart';
+import '../movimento/quadro_mes.dart';
 
 const _meses = [
   'Janeiro',
@@ -216,6 +218,29 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
         // O calendário rola como um todo: o grid ENCOLHE p/ a altura das semanas
         // (shrinkWrap, sem scroll próprio) → as insígnias do mês vêm LOGO após a
         // última semana, não empurradas p/ o rodapé (era o Expanded de antes).
+        if (ref.watch(movimentoProvider)) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Column(
+              children: [
+                QuadroMes(
+                  mes: _mes,
+                  nome: _meses[_mes.month - 1],
+                  onMes: _mudarMes,
+                  onDia: _editarDia,
+                  estrelas: estrelaPorDia,
+                  escudos: escudoPorDia,
+                ),
+                if (gamiOn) const _EscudoDisponivel(),
+                if (gamiOn)
+                  _QuadroInsignias(
+                    mes: _mes,
+                    onTap: () => setState(() => _vista = 2),
+                  ),
+              ],
+            ),
+          );
+        }
         return SingleChildScrollView(
           padding: const EdgeInsets.only(bottom: 16),
           child: Column(

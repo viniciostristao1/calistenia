@@ -135,8 +135,13 @@ class PremiosSubidaNotifier extends AsyncNotifier<PremiosSubida> {
   }
 
   /// Paga os baús que faltam e, se HOJE se chegou a uma porta, abre-a. As portas de
-  /// antes ficam para a pessoa abrir na aba Subida, uma a uma.
-  Future<GanhoSubida> receber(Subida antes, Subida agora) async {
+  /// antes ficam para a pessoa abrir na aba Subida, uma a uma; no modo Movimento, que
+  /// não tem portas ([comPorta] falso), a de hoje também fica guardada.
+  Future<GanhoSubida> receber(
+    Subida antes,
+    Subida agora, {
+    bool comPorta = true,
+  }) async {
     final p = await future;
     var moedas = 0;
     if (agora.bausAbertos > p.baus) {
@@ -145,7 +150,8 @@ class PremiosSubidaNotifier extends AsyncNotifier<PremiosSubida> {
       await _salvar(PremiosSubida(baus: agora.bausAbertos, portas: p.portas));
     }
     final portas = <(int, String)>[];
-    if (agora.portasAbertas > antes.portasAbertas &&
+    if (comPorta &&
+        agora.portasAbertas > antes.portasAbertas &&
         p.portas.length == agora.portasAbertas - 1) {
       final saiu = await abrirPorta(agora);
       if (saiu != null) portas.add(saiu);

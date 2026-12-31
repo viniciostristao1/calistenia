@@ -9,6 +9,18 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2026-12-31 — v0.128.0: modo Movimento (o corpo que acende)
+
+- **Pedido:** telas com pouca informação, mais ícone e imagem, animadas, que mostrem o que o treino move e o que evolui. Das 21 ideias, o dono escolheu 1A (início), 3A (fim), 5A (progressão, "desde que apareça a quantidade que faço e evolui"), 6A (quadro do mês, com imagem escolhível) e 7A, 7B e 7C (transições). "Não remova tudo atual": virou um **segundo modo**; o cronômetro não muda.
+- **O modo é o `HomeLayout`** (chave local `home_layout_v1`), que ganhou `movimento`; `movimentoProvider` liga o resto do app. Os três layouts antigos saíram da escolha, mas valem para quem está neles.
+- **Tudo em `features/movimento/`:** `corpo` (músculos), `boneco` (15 movimentos por juntas), `efeitos`, `botoes`, `transicoes`, `inicio`, `fim`, `corpo_view`, `quadro_mes`, `exercicio_tela`. O músculo sai do **nome** do exercício (`util/musculos.dart`, regras em ordem: a primeira que casa vale); o que o nome não diz, a pessoa escolhe e fica em `musculos_exercicio_v1`.
+- **Traços do corpo:** `react-native-body-highlighter` (MIT; licença em `assets/licencas/`). `tools/corpo/gerar.js` converte para `corpo_dados.dart`: não editar o gerado.
+- **Níveis do corpo só somam** (dias × quanto o músculo trabalha). A lista só comenta o que subiu; o que ficou igual aparece sem comentário.
+- **Sem portas neste modo:** `receber(comPorta: false)` deixa a porta guardada; ela aparece para abrir se a pessoa voltar ao Carrossel.
+- **Foto da pessoa no quadro:** cópia de 800 px em PNG, no máximo 8 guardadas, porque a pasta entra no backup do Android (25 MB por app).
+- **Gotcha:** o `IndexedStack` mantém as animações das abas escondidas rodando. Neste modo cada aba fica num `TickerMode`, e a virada do dia no quadro usa o mesmo sinal para esperar a aba aparecer.
+- **Gotcha:** desenho em laço nunca "assenta": teste deste modo usa `pump` com tempo, nunca `pumpAndSettle`.
+
 ## 2026-12-31 — v0.127.1: menos texto na Subida, no treino leve e no Coach
 
 - **Pedido (prints do aparelho):** "111 desde agosto de 2026" no lugar das duas linhas; tirar a frase embaixo do "Hoje vou de leve" e o "Calculado no seu aparelho…" do Coach. **Regra:** botão e número que já se explicam não levam legenda.
