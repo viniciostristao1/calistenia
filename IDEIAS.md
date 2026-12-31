@@ -7,6 +7,12 @@ Foram 21 desenhos (1A a 7C). Escolhidos: 1A, 3A, 5A, 6A, 7A, 7B e 7C, num segund
 1B, 1C, 2A a 2C (o cronômetro fica como está "por enquanto"), 3B, 3C, 5B, 5C, 6B e 6C. Os desenhos estão em
 `/root/backups/mockups_calis_2026-12-31/`.
 
+## 🃏 Cards e Coach animados (modo Movimento) — `[À ESPERA DA ESCOLHA]` (2026-12-31)
+Seis desenhos enviados ao dono. Cards: 8A (o baralho gira), 8B (o pacote, que eu indiquei) e 8C (a parede acende). Coach: 9A
+(histórias), 9B (o treinador em cena) e 9C (um degrau por vez, que eu indiquei: já traz as missões do platô, mas pagando
+moedas em vez de card). Os cards aparecem recortados na moldura, sem o canto preto. Material em
+`/root/backups/mockups_calis_2026-12-31/cards_coach/`.
+
 ## 🚪 Portas abrem lugares — `[REJEITADA PELO DONO]` (2026-12-31)
 "Portas de lugares não." No modo Movimento não há portas. No Carrossel elas seguem dando um card, embora ele ache que
 "facilitam demais": falta ele dizer se a porta do Carrossel passa a dar só moedas.
