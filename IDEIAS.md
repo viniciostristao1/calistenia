@@ -7,6 +7,12 @@ Foram 21 desenhos (1A a 7C). Escolhidos: 1A, 3A, 5A, 6A, 7A, 7B e 7C, num segund
 1B, 1C, 2A a 2C (o cronômetro fica como está "por enquanto"), 3B, 3C, 5B, 5C, 6B e 6C. Os desenhos estão em
 `/root/backups/mockups_calis_2026-12-31/`.
 
+## 🏅 Galeria do Check-in animada (modo Movimento) — `[À ESPERA DA ESCOLHA]` (2027-01-01)
+Pedido: "modernizar: animações, menos informação e mais ícones". Três desenhos enviados: 10A (a estante acesa, que eu
+indiquei), 10B (um prêmio por vez) e 10C (a roda de luz). As regras dos prêmios não mudam (4, 8, 15 e 21 dias de nível; o
+ouro pede progressão). Nada de escada ou trilha: ele não gostou na Subida. Material em
+`/root/backups/mockups_calis_2026-12-31/galeria/`.
+
 ## 🃏 Cards e Coach animados (modo Movimento) — `[FEITO v0.129.0]` (2026-12-31)
 O dono escolheu 8C (a parede acende) e 9C (um degrau por vez), só no Movimento. Ficaram de fora 8A (o baralho gira), 8B (o
 pacote), 9A (histórias) e 9B (o treinador em cena). Desenhos em `/root/backups/mockups_calis_2026-12-31/cards_coach/`.
