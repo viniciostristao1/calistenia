@@ -3,6 +3,11 @@
 Uma linha por melhoria visível / release. Topo = mais recente. É o "o que mudou / o que
 re-testar".
 
+- **2027-01-01 — v0.131.0 (Calendário do Movimento: a foto inteira):**
+  - **Foto:** volta a ser uma só. Ela começa de noite, e a luz se abre a cada dia praticado. Descansar não atrapalha: treinando os dias do seu plano, com até 2 folgas por semana, ela acende inteira.
+  - **Dias:** ficam embaixo, limpos. Disco cheio = treino completo; disco claro = praticou sem completar; lua = folga; estrela = insígnia.
+  - **Menos cartões:** toque em **"17 dias"** para ver chama, recorde e folgas, e no **baú** para ver quanto falta.
+  - No Carrossel o calendário é o de sempre. Re-testar: abrir o Check-in, voltar um mês, trocar a foto e tocar no baú.
 - **2027-01-01 — v0.130.0 (Galeria do Movimento: a roda de luz):** em **Check-in → Galeria**, uma luz corre até o seu nível de hoje e acende os prêmios por onde passa. As taças que faltam vão enchendo de metal, e embaixo fica quanto falta para a próxima. Tocar num prêmio traz ele para perto, com o dia em que você ganhou ou o que falta. As regras não mudam, e no Carrossel a Galeria é a de sempre. Re-testar: abrir a Galeria, tocar numa medalha e numa taça.
 - **2026-12-31 — v0.129.1 (sem a sub-aba Subida):** a **Progressão** do Carrossel abre direto na **Evolução**. Com a sub-aba saíram as **portas**: card novo agora só com moedas. Os cards que você já tem continuam seus. O degrau do dia e o baú seguem como antes. Re-testar: abrir a Progressão e tocar no baú do início (leva aos Cards).
 - **2026-12-31 — v0.129.0 (Cards e Coach do Movimento, e a moeda de banco):**

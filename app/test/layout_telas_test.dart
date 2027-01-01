@@ -24,14 +24,17 @@ import 'package:calistenia/features/treino/treino_editor_screen.dart';
 import 'package:calistenia/models/conclusao.dart';
 import 'package:calistenia/models/conquista.dart';
 import 'package:calistenia/models/exercicio.dart';
+import 'package:calistenia/models/insignia.dart';
 import 'package:calistenia/models/medida.dart';
 import 'package:calistenia/models/registro_progressao.dart';
 import 'package:calistenia/models/treino.dart';
 import 'package:calistenia/services/conclusao_repository.dart';
 import 'package:calistenia/services/conquistas_repository.dart';
+import 'package:calistenia/services/insignias_repository.dart';
 import 'package:calistenia/services/medidas_repository.dart';
 import 'package:calistenia/services/passo_repository.dart';
 import 'package:calistenia/services/progressao_repository.dart';
+import 'package:calistenia/services/quadro_repository.dart';
 import 'package:calistenia/services/tema_repository.dart';
 import 'package:calistenia/services/treinos_repository.dart';
 import 'package:calistenia/theme/app_colors.dart';
@@ -1302,28 +1305,128 @@ void main() {
     await _fechar(t);
   });
 
-  testWidgets('Movimento: o pedaço de hoje vira uma vez', (t) async {
+  testWidgets('Calendário do Movimento: o treino de hoje acende o dia', (
+    t,
+  ) async {
     await _montar(
       t,
       const RootScreen(),
       tamanho: const Size(385, 857),
-      extra: movimento(exsMovimento, atras: const [0, 1, 2]),
+      extra: movimento(exsMovimento, atras: const [0]),
     );
-    // Fora do Check-in, espera: a virada só acontece com o quadro à vista.
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('quadro_visto_v1'), isNull);
     await t.tap(find.byIcon(Icons.calendar_month_outlined));
     await t.pump();
-    await t.pump(const Duration(milliseconds: 100));
-    await t.pump(const Duration(milliseconds: 500));
-    await _foto(t, 'm_virando1');
-    await t.pump(const Duration(milliseconds: 260));
-    await _foto(t, 'm_virando2');
+    // A luz só corre com a tela à vista: começa do zero.
+    expect(find.text('dias'), findsOneWidget);
+    for (final (i, ms) in [300, 300, 250].indexed) {
+      await t.pump(Duration(milliseconds: ms));
+      await _foto(t, 'c_hoje$i');
+    }
     await _assentar(t);
-    expect(prefs.getString('quadro_visto_v1'), isNotNull);
+    expect(find.text('dia'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('^1 dia no mês')), findsOneWidget);
+    await _foto(t, 'c_hoje');
     expect(t.takeException(), isNull);
     await _fechar(t);
   });
+
+  for (final (nome, tam, letra, tema) in [
+    ('385×857', const Size(385, 857), 1.0, TemaApp.ambar),
+    ('385×857 claro', const Size(385, 857), 1.0, TemaApp.colheita),
+    ('360×640 letra 1,3', const Size(360, 640), 1.3, TemaApp.ambar),
+  ]) {
+    final f = 'c_${tam.width.toInt()}_${tema.name}';
+    testWidgets('Calendário do Movimento: a foto inteira ($nome)', (t) async {
+      final hoje = DateTime.now();
+      DateTime dia(int d) => DateTime(hoje.year, hoje.month - 1, d, 9);
+      const feitos = [1, 2, 4, 7, 8, 9, 10, 11, 12, 15, 16, 18, 21, 23, 26, 27];
+      final dados = movimento(exsMovimento, atras: const [])
+        ..[chaveTreinos] = jsonEncode([
+          Treino(
+            id: 't1',
+            nome: 'Braço e perna',
+            dias: const [0, 1, 2, 3, 4, 5, 6],
+            exercicios: exsMovimento,
+          ).toJson(),
+        ])
+        ..[chaveConclusao] = jsonEncode([
+          // O de hoje evita a tela da volta.
+          for (final q in [...feitos.map(dia), hoje])
+            Conclusao(
+              treinoId: 't1',
+              treino: 'Braço e perna',
+              data: q,
+              completo: q.day != 26 || q == hoje,
+            ).toJson(),
+        ])
+        ..[chaveCheckin] = jsonEncode([
+          for (final q in [...feitos.map(dia), hoje])
+            CheckIn(
+              data: q,
+              exercicio: 'Rosca direta',
+              corIndex: 0,
+            ).toJson(),
+        ])
+        ..[chaveInsignias] = jsonEncode([
+          for (final d in [9, 23])
+            Insignia(data: dia(d)).toJson(),
+        ])
+        ..[chaveQuadro] = jsonEncode({
+          chaveDoMes(dia(1)): 'assets/fundos/fundo10.jpg',
+        });
+      await _montar(
+        t,
+        const RootScreen(),
+        tamanho: tam,
+        letra: letra,
+        tema: tema,
+        extra: dados,
+      );
+      await t.tap(find.byIcon(Icons.calendar_month_outlined));
+      await _assentar(t);
+      await t.tap(find.byTooltip('Mês anterior'));
+      await t.pump();
+      expect(find.text('${feitos.length}'), findsOneWidget, reason: 'só o dia');
+      for (final (i, ms) in [400, 500, 400].indexed) {
+        await t.pump(Duration(milliseconds: ms));
+        expect(t.takeException(), isNull, reason: 'luz $i');
+        await _foto(t, '${f}_luz$i');
+      }
+      await _assentar(t);
+      expect(find.text('${feitos.length}'), findsNWidgets(2));
+      expect(find.byIcon(Icons.nightlight_round), findsWidgets);
+      expect(
+        find.bySemanticsLabel('Dia 26, praticado sem completar'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Dia 9, praticado, com insígnia'),
+        findsOneWidget,
+      );
+      // Menos cartões: as insígnias estão nos dias.
+      expect(find.text('Insígnias do mês'), findsNothing);
+      await _foto(t, '${f}_mes');
+
+      await t.tap(find.bySemanticsLabel(RegExp('para o baú')));
+      await _assentar(t);
+      expect(find.textContaining('para o baú'), findsOneWidget);
+      await _foto(t, '${f}_bau');
+      await t.tap(find.text('dias'));
+      await _assentar(t);
+      expect(find.textContaining('recorde'), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'dica');
+      await _foto(t, '${f}_chama');
+      await t.pump(const Duration(seconds: 3));
+
+      // Tocar num dia abre o dia.
+      await t.ensureVisible(find.bySemanticsLabel('Dia 2, praticado'));
+      await t.tap(find.bySemanticsLabel('Dia 2, praticado'));
+      await _assentar(t);
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _fechar(t);
+    });
+  }
 
   for (final (nome, tam, letra) in [
     ('360×640', const Size(360, 640), 1.0),

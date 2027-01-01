@@ -233,11 +233,10 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
                   estrelas: estrelaPorDia,
                   escudos: escudoPorDia,
                 ),
-                if (gamiOn) const _EscudoDisponivel(),
                 if (gamiOn)
-                  _QuadroInsignias(
-                    mes: _mes,
-                    onTap: () => setState(() => _vista = 2),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 4),
+                    child: _EscudoDisponivel(),
                   ),
               ],
             ),

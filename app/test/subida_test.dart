@@ -152,6 +152,35 @@ void main() {
     });
   });
 
+  group('a luz da foto do mês', () {
+    test('o mês inteiro acende com 2 folgas por semana', () {
+      final todos = {0, 1, 2, 3, 4, 5, 6};
+      expect(metaDoMes(DateTime(2026, 12), todos), 22);
+      expect(metaDoMes(DateTime(2027, 2), todos), 20);
+      // Sem plano, vale a mesma conta.
+      expect(metaDoMes(DateTime(2026, 12), const {}), 22);
+    });
+
+    test('quem treina 3 vezes por semana também acende tudo', () {
+      // Dezembro de 2026: 4 segundas, 5 quartas e 4 sextas.
+      expect(metaDoMes(DateTime(2026, 12), {0, 2, 4}), 13);
+    });
+
+    test('dia completo é o que soma na chama', () {
+      Conclusao c(int d, bool completo) => Conclusao(
+        treinoId: 't',
+        treino: 'T',
+        data: DateTime(2026, 12, d, 9),
+        completo: completo,
+      );
+      final dias = {for (var d = 1; d <= 3; d++) DateTime(2026, 12, d)};
+      expect(
+        diasCompletos([c(1, true), c(2, false), c(4, true)], dias),
+        {DateTime(2026, 12, 1)},
+      );
+    });
+  });
+
   group('treino leve', () {
     Treino leve(Exercicio e) =>
         treinoLeve(Treino(id: 'x', nome: 'T', dias: [0], exercicios: [e]));

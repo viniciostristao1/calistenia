@@ -54,6 +54,10 @@ class Subida {
   /// Quantos dos 5 degraus do baú atual já subiu (5 = abriu agora).
   int get noBau => _noCiclo(kDegrausPorBau);
 
+  /// No dia em que o baú abre, as 5 luzes ficam acesas até o próximo degrau.
+  bool get bauAbriuHoje => noBau == kDegrausPorBau && praticouHoje;
+  int get acesosDoBau => bauAbriuHoje ? kDegrausPorBau : noBau % kDegrausPorBau;
+
   int _noCiclo(int n) => degraus == 0 ? 0 : (degraus - 1) % n + 1;
 
   int get faltamBau => kDegrausPorBau - degraus % kDegrausPorBau;

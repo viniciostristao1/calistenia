@@ -5,6 +5,13 @@ import '../../util/subida.dart';
 
 String diasTxt(int n) => n == 1 ? '1 dia' : '$n dias';
 
+String faltaBauTxt(Subida s) {
+  final dias = s.diasParaBau;
+  return s.bauAbriuHoje
+      ? 'Baú aberto! Mais um em ${diasTxt(dias)}'
+      : '${dias == 1 ? 'Falta' : 'Faltam'} ${diasTxt(dias)} para o baú';
+}
+
 /// Quanto falta para o próximo baú: cinco degrauzinhos que vão acendendo.
 class CartaoBau extends StatelessWidget {
   const CartaoBau({super.key, required this.subida});
@@ -13,11 +20,6 @@ class CartaoBau extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final s = subida;
-    final dias = s.diasParaBau;
-    // No dia em que o baú abre, a barra fica cheia até o próximo degrau.
-    final abriu = s.noBau == kDegrausPorBau && s.praticouHoje;
-    final cheios = abriu ? kDegrausPorBau : s.noBau % kDegrausPorBau;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -27,17 +29,14 @@ class CartaoBau extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const CustomPaint(size: Size(46, 40), painter: _Bau()),
+          const DesenhoBau(),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  abriu
-                      ? 'Baú aberto! Mais um em ${diasTxt(dias)}'
-                      : '${dias == 1 ? 'Falta' : 'Faltam'} ${diasTxt(dias)} '
-                            'para o baú',
+                  faltaBauTxt(subida),
                   style: const TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
@@ -53,7 +52,7 @@ class CartaoBau extends StatelessWidget {
                         child: Container(
                           height: 9 + i * 3.5,
                           decoration: BoxDecoration(
-                            color: i < cheios
+                            color: i < subida.acesosDoBau
                                 ? context.accent
                                 : AppColors.surface2,
                             borderRadius: BorderRadius.circular(5),
@@ -70,6 +69,18 @@ class CartaoBau extends StatelessWidget {
       ),
     );
   }
+}
+
+class DesenhoBau extends StatelessWidget {
+  const DesenhoBau({super.key, this.largura = 46});
+
+  final double largura;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size(largura, largura * 40 / 46),
+    painter: const _Bau(),
+  );
 }
 
 class _Bau extends CustomPainter {

@@ -1,4 +1,4 @@
-import 'dart:math' show max;
+import 'dart:math' show max, min;
 
 import '../models/conclusao.dart';
 import '../models/conquista.dart';
@@ -41,6 +41,27 @@ Map<DateTime, bool> _completoPorDia(
     mapa[_dia(e)] = true;
   }
   return mapa;
+}
+
+/// Dias que somam na chama: treino completo com check-in ([calcularCorrente]).
+Set<DateTime> diasCompletos(List<Conclusao> concs, Set<DateTime> diasValidos) =>
+    {
+      for (final e in _completoPorDia(concs, diasValidos).entries)
+        if (e.value) e.key,
+    };
+
+/// Quantos dias praticados acendem a foto do mês inteira: os dias agendados, e nunca
+/// mais que o mês menos as folgas de cada semana.
+int metaDoMes(DateTime mes, Set<int> agendados) {
+  final total = DateTime(mes.year, mes.month + 1, 0).day;
+  final comFolgas = total - (total * kFolgasPorSemana / 7).round();
+  var noPlano = 0;
+  for (var d = 1; d <= total; d++) {
+    if (agendados.contains(DateTime(mes.year, mes.month, d).weekday - 1)) {
+      noPlano++;
+    }
+  }
+  return noPlano == 0 ? comFolgas : min(noPlano, comFolgas);
 }
 
 /// Folgas por semana (segunda a domingo) que NÃO apagam a chama (v0.127.0): quem

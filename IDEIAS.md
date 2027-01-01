@@ -7,11 +7,9 @@ Foram 21 desenhos (1A a 7C). Escolhidos: 1A, 3A, 5A, 6A, 7A, 7B e 7C, num segund
 1B, 1C, 2A a 2C (o cronômetro fica como está "por enquanto"), 3B, 3C, 5B, 5C, 6B e 6C. Os desenhos estão em
 `/root/backups/mockups_calis_2026-12-31/`.
 
-## 📅 Calendário do Check-in (modo Movimento) — `[À ESPERA DA ESCOLHA]` (2027-01-01)
-O dono não gostou do quadro do mês (6A) e pediu 4 sugestões; não disse o motivo (minha leitura: foto cortada em pedaços e
-cartões demais embaixo). Quatro desenhos enviados: 11A (a foto inteira), 11B (a corrente de luz, que eu indiquei), 11C (o céu do mês) e 11D (a árvore do mês). Ao aplicar: mostrar
-diferente o dia praticado **sem completar** (hoje ele abre o quadro mas não soma na chama, e parece erro) e alinhar a linha
-"Insígnias do mês", que está mais larga que os outros cartões. Material em `/root/backups/mockups_calis_2026-12-31/calendario/`.
+## 📅 Calendário do Check-in (modo Movimento) — `[FEITO v0.131.0]` (2027-01-01)
+O dono não gostou do quadro do mês (6A) e escolheu 11A (a foto inteira). Ficaram de fora 11B (a corrente de luz), 11C (o céu do
+mês) e 11D (a árvore do mês). Desenhos em `/root/backups/mockups_calis_2026-12-31/calendario/`.
 
 ## 🏅 Galeria do Check-in animada (modo Movimento) — `[FEITO v0.130.0]` (2027-01-01)
 O dono escolheu 10C (a roda de luz). Ficaram de fora 10A (a estante acesa) e 10B (um prêmio por vez). Desenhos em

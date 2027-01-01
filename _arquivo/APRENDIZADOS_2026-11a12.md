@@ -1,8 +1,27 @@
-# Aprendizados do Calis Timer — 21/11 a 20/12/2026 (arquivo)
+# Aprendizados do Calis Timer — 21/11 a 21/12/2026 (arquivo)
 
-Texto intacto, movido de `APRENDIZADOS.md` em 2026-12-21 e 2026-12-31. O que ainda vale está no `AGENTS.md` §2.
+Texto intacto, movido de `APRENDIZADOS.md` em 2026-12-21, 2026-12-31 e 2027-01-01. O que ainda vale está no `AGENTS.md` §2.
 
 ---
+
+## 2026-12-21 — v0.124.2: ponte atualiza o treinos.md e respeita a versão; revisão de documentos
+
+- **Bug da v0.124.0:** medida vinda da ponte ia para o app e a conta, mas `sincronizarPonte` não marcava `drive_resumo_medidas_pendente_v1` nem chamava `enviarAposMedida`: o `treinos.md` só mudava no treino ou na medição seguinte. Agora marca o pendente ao aplicar e a folha envia na hora; se a folha fechar, a home reenvia ao abrir. Formato do arquivo igual (o contrato não mudou). Teste de ponta a ponta com servidor falso: `ponte_folha_test.dart`.
+- **Versão:** o app manda `X-App-Versao`; cada comando leva `min` (`MIN` em `calis.py`) e o servidor segura o que o app instalado não conhece e os seguintes (modelo do Nestwallet v0.15.1).
+- **Permissão:** `/var/lib/calis-ponte` estava 755 (as outras pontes, 750): qualquer usuário da VPS lia a foto das medidas. Agora 750.
+- **Documentos:** o AGENTS falava em 2 skills (são 3) e a ponte não estava no `README`, no `OPERACAO` nem nas decisões; o manual dizia que o código de conexão fica fora de todo backup (o backup do Android pode levá-lo). Saíram do §8 as listas de pastas, que envelhecem. Guarda novo: `tools/guarda_docs.py`.
+
+## 2026-12-21 — ponte: hora da foto no fuso de Brasília (só servidor)
+
+- `ponte/consulta.py` mostrava a hora da última puxada em UTC (3 h adiantada). Fixado `America/Sao_Paulo` no script e copiado para `/opt`. Sem versão nova do app.
+
+## 2026-12-21 — v0.124.1: ponte, gatilho confiável
+
+- `RefreshIndicator` dentro de `DraggableScrollableSheet` (folha de Medidas) não dispara: o arrasto para baixo no topo move a folha e a lista não faz overscroll. Gatilho principal agora = `IconButton` ⟳ no cabeçalho; o puxar fica como extra. Sem código de conexão, `sincronizarPonte` devolve null e a folha mostra aviso (antes ficava muda). Lição: gesto de puxar não serve em folha arrastável.
+
+## 2026-12-21 — v0.124.0: ponte chat → Calis Timer (peso e medidas)
+
+- Mesmo molde do CarLog/Nestwallet: caixa na VPS (`ponte/`, serviço `calis-ponte`, 127.0.0.1:8095, Caddy `/calis/*`), app busca só ao puxar a folha de Medidas. `app/lib/services/ponte.dart` aplica `med_add|med_edit|med_del` numa cópia da lista e grava o diff por `medidasProvider.notifier.salvar/remover` (sync e backup acompanham; **nenhuma mudança em modelo, sync ou treinos.md**, logo fora do aviso do contrato da Muse). Ids `ponte-<id>` tornam repetir comando inócuo. Edição monta uma `Medida` nova (o `copyWith` não consegue limpar campo). Código de conexão em `ponte_codigo_v1` (fora do backup). Manual: `ponte/LEIA-ME.md`; skill `ponte-calis`.
 
 ## 2026-12-20 — v0.123.0: lembrete desligável por dia
 

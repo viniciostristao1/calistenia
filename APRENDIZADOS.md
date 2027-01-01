@@ -5,9 +5,19 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
-> Leia as ~5 do topo. Entradas antigas, com o texto intacto, em `_arquivo/`: `APRENDIZADOS_2026-07a09.md` (v0.1 → v0.86), `APRENDIZADOS_2026-10a11.md` (v0.87 → v0.117) e `APRENDIZADOS_2026-11a12.md` (v0.118 → v0.123.0). Passando de ~10 entradas, as mais velhas vão para lá; as armadilhas que ainda valem ficam no `AGENTS.md` §2.
+> Leia as ~5 do topo. Entradas antigas, com o texto intacto, em `_arquivo/`: `APRENDIZADOS_2026-07a09.md` (v0.1 → v0.86), `APRENDIZADOS_2026-10a11.md` (v0.87 → v0.117) e `APRENDIZADOS_2026-11a12.md` (v0.118 → v0.124.2). Passando de ~10 entradas, as mais velhas vão para lá; as armadilhas que ainda valem ficam no `AGENTS.md` §2.
 
 ---
+
+## 2027-01-01 — v0.131.0: o Calendário do Movimento vira a foto inteira
+
+- **Pedido:** o dono não gostou do quadro do mês (6A, a foto aberta em pedaços). Das quatro ideias, escolheu a **11A**.
+- **Foto** (`quadro_mes.dart`): inteira, com a noite por cima e a luz se abrindo do meio. A noite é um degradê em `BlendMode.modulate` sobre a foto, sem `ShaderMask` nem `ColorFiltered`, que custariam uma camada por quadro. Poucos dias = borda bem suave; com borda dura, parecia uma bola recortada.
+- **Quanto acende** (`metaDoMes`): dias praticados sobre os dias do plano no mês, nunca mais que o mês menos 2 folgas por semana (22 em dezembro). Assim quem descansa também chega à foto inteira. Não grava nada e não muda prêmio.
+- **Dia sem completar:** aparece claro, com contorno, e com "praticado sem completar" para o leitor de tela. Antes ele abria o quadro igual aos outros, mas não somava na chama, e parecia erro de conta. Quem decide é `diasCompletos`, a mesma conta da chama; antes da 1ª conclusão da pessoa só existia check-in, e esses dias valem cheios.
+- **Menos cartões:** saíram do Movimento a barra, os três números, o cartão do baú e a linha "Insígnias do mês". Tocar em "17 dias" mostra chama, recorde e folgas; tocar no baú diz quanto falta. O escudo guardado continua aparecendo quando existe, porque só ali dá para usá-lo.
+- **Animação:** só os dias novos acendem (`_novos`). Com a aba escondida o relógio fica parado, então o treino de hoje acende quando a pessoa chega. A chave `quadro_visto_v1` ficou sem uso.
+- **Gotcha:** no teste, mês com mais de 4 dias parado abre a tela da volta por cima. Pôr um treino de hoje nos dados.
 
 ## 2027-01-01 — v0.130.0: a Galeria vira uma roda de luz (só no Movimento)
 
@@ -101,22 +111,3 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 - **Barra de baixo opaca:** saiu o `extendBody` e, com ele, os 112dp de folga no fim das listas.
 - **Contrato da Muse intacto:** os textos novos ficam em `util/exercicio_texto.dart`; `Exercicio.resumoCurto` NÃO foi tocado porque entra no `treinos.md`.
 - **Teste:** `layout_telas_test.dart` abre as telas em 360×640 (letra 1,0 e 1,3) e 411×914 com a fonte Roboto de verdade e grava PNG com `PREVIA=/pasta`. Lições: sem carregar a fonte, o teste mede com quadrados; animação precisa de vários `pump`; o player no teste exige simular os canais de áudio, avisos, tela ligada e caminho temporário (`_semPlugins`).
-
-## 2026-12-21 — v0.124.2: ponte atualiza o treinos.md e respeita a versão; revisão de documentos
-
-- **Bug da v0.124.0:** medida vinda da ponte ia para o app e a conta, mas `sincronizarPonte` não marcava `drive_resumo_medidas_pendente_v1` nem chamava `enviarAposMedida`: o `treinos.md` só mudava no treino ou na medição seguinte. Agora marca o pendente ao aplicar e a folha envia na hora; se a folha fechar, a home reenvia ao abrir. Formato do arquivo igual (o contrato não mudou). Teste de ponta a ponta com servidor falso: `ponte_folha_test.dart`.
-- **Versão:** o app manda `X-App-Versao`; cada comando leva `min` (`MIN` em `calis.py`) e o servidor segura o que o app instalado não conhece e os seguintes (modelo do Nestwallet v0.15.1).
-- **Permissão:** `/var/lib/calis-ponte` estava 755 (as outras pontes, 750): qualquer usuário da VPS lia a foto das medidas. Agora 750.
-- **Documentos:** o AGENTS falava em 2 skills (são 3) e a ponte não estava no `README`, no `OPERACAO` nem nas decisões; o manual dizia que o código de conexão fica fora de todo backup (o backup do Android pode levá-lo). Saíram do §8 as listas de pastas, que envelhecem. Guarda novo: `tools/guarda_docs.py`.
-
-## 2026-12-21 — ponte: hora da foto no fuso de Brasília (só servidor)
-
-- `ponte/consulta.py` mostrava a hora da última puxada em UTC (3 h adiantada). Fixado `America/Sao_Paulo` no script e copiado para `/opt`. Sem versão nova do app.
-
-## 2026-12-21 — v0.124.1: ponte, gatilho confiável
-
-- `RefreshIndicator` dentro de `DraggableScrollableSheet` (folha de Medidas) não dispara: o arrasto para baixo no topo move a folha e a lista não faz overscroll. Gatilho principal agora = `IconButton` ⟳ no cabeçalho; o puxar fica como extra. Sem código de conexão, `sincronizarPonte` devolve null e a folha mostra aviso (antes ficava muda). Lição: gesto de puxar não serve em folha arrastável.
-
-## 2026-12-21 — v0.124.0: ponte chat → Calis Timer (peso e medidas)
-
-- Mesmo molde do CarLog/Nestwallet: caixa na VPS (`ponte/`, serviço `calis-ponte`, 127.0.0.1:8095, Caddy `/calis/*`), app busca só ao puxar a folha de Medidas. `app/lib/services/ponte.dart` aplica `med_add|med_edit|med_del` numa cópia da lista e grava o diff por `medidasProvider.notifier.salvar/remover` (sync e backup acompanham; **nenhuma mudança em modelo, sync ou treinos.md**, logo fora do aviso do contrato da Muse). Ids `ponte-<id>` tornam repetir comando inócuo. Edição monta uma `Medida` nova (o `copyWith` não consegue limpar campo). Código de conexão em `ponte_codigo_v1` (fora do backup). Manual: `ponte/LEIA-ME.md`; skill `ponte-calis`.

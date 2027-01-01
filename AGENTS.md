@@ -159,10 +159,10 @@ Primeiras Palavras): a "memória" entre sessões é o `git log` + `APRENDIZADOS.
 ## 7. Estado atual (atualizar a cada versão — item do §5)
 _Só fatos conferidos._
 - **Data:** 2027-01-01.
-- **Versão publicada:** v0.130.0 (+199) — `pubspec` = `versao.dart`. Dois modos (Carrossel e Movimento); a 2ª parte da Subida está em `IDEIAS.md`. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
-- **Testes:** 312 em `app/test/`, todos verdes, mais 2 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2027-01-01, ~2min30 com a VPS livre); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
+- **Versão publicada:** v0.131.0 (+200) — `pubspec` = `versao.dart`. Dois modos (Carrossel e Movimento); a 2ª parte da Subida está em `IDEIAS.md`. O que mudou em cada versão: `ATUALIZACOES.md`. Canal único = APK do GitHub Releases (link fixo "latest").
+- **Testes:** 318 em `app/test/`, todos verdes, mais 2 prévias de tema que só rodam com `PREVIA` (`flutter test -j 1`, 2027-01-01, ~2min30 com a VPS livre); `analyze --no-fatal-infos`: 4 infos antigos, 0 avisos novos. O CI também roda analyze + test.
 - **Ponte no ar:** serviço `calis-ponte` ativo; `/opt/calis-ponte` igual a `ponte/`.
-- **Não conferido no aparelho:** o modo Movimento inteiro, com a foto da galeria no quadro (v0.128.0) as telas Cards e Coach (v0.129.0) e a Galeria (v0.130.0), vistos só em imagem de teste; o fim de um treino leve e a tela de volta (v0.127.0, vistos só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
+- **Não conferido no aparelho:** o modo Movimento inteiro, com uma foto da pessoa no Calendário (v0.128.0), as telas Cards e Coach (v0.129.0), a Galeria (v0.130.0) e o Calendário (v0.131.0), vistos só em imagem de teste; o fim de um treino leve e a tela de volta (v0.127.0, vistos só em imagem de teste) e o envio ao Drive depois de uma medida do chat (v0.124.2; testado só com servidor falso).
 - **Fase:** uso real pelo usuário → iterar pelo feedback. **Play Store: PARADA.**
 - **Pendências e decisões:** só em [`PENDENCIAS.md`](PENDENCIAS.md) e [`DECISOES.md`](DECISOES.md) (não repetir aqui).
 

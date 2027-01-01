@@ -5,6 +5,7 @@ Ao tomar decisão nova: adicionar aqui no mesmo commit.
 
 | Data | Decisão | Fonte |
 |---|---|---|
+| 2027-01-01 | **Calendário do Check-in = 11A, a foto inteira**, só no Movimento; substitui o quadro em pedaços (6A) | escolha do usuário; `APRENDIZADOS.md` v0.131.0 |
 | 2027-01-01 | **Galeria do Check-in = 10C, a roda de luz**, só no Movimento. Regras dos prêmios iguais (4, 8, 15 e 21) | escolha do usuário; `APRENDIZADOS.md` v0.130.0 |
 | 2026-12-31 | **Sem a sub-aba Subida e sem portas** ("não gostei"); card novo só com moedas. Degrau, baú, leve, folgas e volta continuam | pedido do usuário; `APRENDIZADOS.md` v0.129.1 |
 | 2026-12-31 | **Cards = a parede que acende (8C) e Coach = um degrau por vez (9C), só no Movimento.** **Moeda = a de banco, nos dois modos** ("não quero ícone de seta") | pedido do usuário; `APRENDIZADOS.md` v0.129.0 |
