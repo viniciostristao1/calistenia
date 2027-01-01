@@ -30,6 +30,7 @@ import '../../widgets/notas_bloco.dart';
 import '../../widgets/sub_abas.dart';
 import '../../l10n/strings.dart';
 import '../movimento/quadro_mes.dart';
+import '../movimento/roda_premios.dart';
 
 const _meses = [
   'Janeiro',
@@ -155,6 +156,7 @@ class _CheckinScreenState extends ConsumerState<CheckinScreen> {
             ),
           Expanded(
             child: switch (vista) {
+              1 when ref.watch(movimentoProvider) => const RodaPremios(),
               1 => const _GaleriaConquistas(),
               2 => const _HistoricoConquistas(),
               _ => _calendario(gamiOn),

@@ -15,17 +15,20 @@ import 'package:calistenia/features/movimento/fim.dart';
 import 'package:calistenia/features/movimento/inicio.dart';
 import 'package:calistenia/features/movimento/parede_cards.dart';
 import 'package:calistenia/features/movimento/quadro_mes.dart';
+import 'package:calistenia/features/movimento/roda_premios.dart';
 import 'package:calistenia/features/movimento/transicoes.dart';
 import 'package:calistenia/features/player/player_screen.dart';
 import 'package:calistenia/features/root/root_screen.dart';
 import 'package:calistenia/features/subida/cartao_bau.dart';
 import 'package:calistenia/features/treino/treino_editor_screen.dart';
 import 'package:calistenia/models/conclusao.dart';
+import 'package:calistenia/models/conquista.dart';
 import 'package:calistenia/models/exercicio.dart';
 import 'package:calistenia/models/medida.dart';
 import 'package:calistenia/models/registro_progressao.dart';
 import 'package:calistenia/models/treino.dart';
 import 'package:calistenia/services/conclusao_repository.dart';
+import 'package:calistenia/services/conquistas_repository.dart';
 import 'package:calistenia/services/medidas_repository.dart';
 import 'package:calistenia/services/passo_repository.dart';
 import 'package:calistenia/services/progressao_repository.dart';
@@ -1153,6 +1156,149 @@ void main() {
     // Continua combinado: dá para tentar de novo.
     expect(prefs.getString(chavePasso), contains('"nome":"Rosca direta"'));
     expect(t.takeException(), isNull);
+    await _fechar(t);
+  });
+
+  for (final (nome, tam, letra, tema) in [
+    ('385×857', const Size(385, 857), 1.0, TemaApp.ambar),
+    ('385×857 claro', const Size(385, 857), 1.0, TemaApp.colheita),
+    ('360×640 letra 1,3', const Size(360, 640), 1.3, TemaApp.ambar),
+  ]) {
+    final f = 'g_${tam.width.toInt()}_${tema.name}';
+    testWidgets('Galeria do Movimento: a roda de luz ($nome)', (t) async {
+      final dados = movimento(exsMovimento);
+      // O recorde de metade dos exercícios é antigo: o Ouro pede também os recordes.
+      dados[chaveProgressao] = '[]';
+      dados[chaveConquistas] = jsonEncode([
+        Conquista(
+          tipo: TipoConquista.medalhaOuro.chave,
+          data: DateTime(2026, 12, 9),
+        ).toJson(),
+      ]);
+      await _montar(
+        t,
+        const RootScreen(),
+        tamanho: tam,
+        letra: letra,
+        tema: tema,
+        extra: dados,
+      );
+      await t.tap(find.byIcon(Icons.calendar_month_outlined));
+      await _assentar(t);
+      await t.tap(find.text('Galeria'));
+      await t.pump();
+      // A luz corre: sai do zero e acende os prêmios por onde passa.
+      for (final (i, ms) in [350, 500, 250, 300].indexed) {
+        await t.pump(Duration(milliseconds: ms));
+        if (i == 0) expect(find.text('10'), findsNothing);
+        expect(t.takeException(), isNull, reason: 'luz $i');
+        await _foto(t, '${f}_luz$i');
+      }
+      await _assentar(t);
+      expect(find.byType(RodaPremios), findsOneWidget);
+      expect(find.text('10'), findsOneWidget);
+      expect(find.text('Faltam 5'), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'roda');
+      await _foto(t, '${f}_roda');
+
+      // O que é meu: o dia em que ganhei.
+      await t.tap(find.bySemanticsLabel(RegExp('Medalha de Ouro')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 120));
+      await _foto(t, '${f}_vindo');
+      await _assentar(t);
+      expect(find.text('9 de dezembro de 2026'), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'de perto');
+      await _foto(t, '${f}_ouro');
+      await t.tap(find.text('9 de dezembro de 2026'));
+      await _assentar(t);
+      expect(find.text('9 de dezembro de 2026'), findsNothing);
+
+      // O que falta: os dias e, no Ouro, os recordes. Voltar fecha sem sair da tela.
+      await t.tap(find.bySemanticsLabel(RegExp('Troféu de Ouro')));
+      await _assentar(t);
+      expect(find.text('Faltam 11 treinos'), findsOneWidget);
+      expect(find.textContaining('Recorde em'), findsOneWidget);
+      expect(t.takeException(), isNull, reason: 'taça');
+      await _foto(t, '${f}_taca');
+      await t.binding.handlePopRoute();
+      await _assentar(t);
+      expect(find.text('Faltam 11 treinos'), findsNothing);
+      expect(find.byType(RodaPremios), findsOneWidget);
+
+      // Tocar na chama explica o número.
+      await t.tap(find.text('10'));
+      await _assentar(t);
+      expect(find.text('Cada treino completo soma 1'), findsOneWidget);
+      await _foto(t, '${f}_dica');
+      await t.pump(const Duration(seconds: 3));
+      await _assentar(t);
+      expect(t.takeException(), isNull);
+      await _fechar(t);
+    });
+  }
+
+  for (final (nome, dias, texto) in [
+    ('começo', 0, 'Faltam 4'),
+    ('falta um', 14, 'Falta 1'),
+    ('os quatro', 24, 'Os 4 são seus'),
+  ]) {
+    testWidgets('Galeria do Movimento: $nome', (t) async {
+      await _montar(
+        t,
+        const RootScreen(),
+        tamanho: const Size(385, 857),
+        extra: movimento(
+          exsMovimento,
+          atras: [for (var k = 1; k <= dias; k++) k],
+        ),
+      );
+      await t.tap(find.byIcon(Icons.calendar_month_outlined));
+      await _assentar(t);
+      await t.tap(find.text('Galeria'));
+      for (var i = 0; i < 4; i++) {
+        await _assentar(t);
+      }
+      expect(find.text('$dias'), findsOneWidget);
+      expect(find.text(texto), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await _foto(t, 'g_dias$dias');
+      await _fechar(t);
+    });
+  }
+
+  testWidgets('Galeria do Movimento: com menos animações, já abre pronta', (
+    t,
+  ) async {
+    t.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(t.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await _montar(t, const RootScreen(), extra: movimento(exsMovimento));
+    await t.tap(find.byIcon(Icons.calendar_month_outlined));
+    await _assentar(t);
+    await t.tap(find.text('Galeria'));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 20));
+    expect(find.text('10'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel(RegExp('Troféu de Prata')));
+    await t.pump();
+    expect(find.text('Faltam 5 treinos'), findsOneWidget);
+    await t.tap(find.text('Faltam 5 treinos'));
+    await t.pump();
+    await t.pump();
+    expect(find.text('Faltam 5 treinos'), findsNothing);
+    expect(t.takeException(), isNull);
+    await _fechar(t);
+  });
+
+  testWidgets('A Galeria do Carrossel continua a mesma', (t) async {
+    await _montar(t, const RootScreen());
+    await t.tap(find.byIcon(Icons.calendar_month_outlined));
+    await _assentar(t);
+    await t.tap(find.text('Galeria'));
+    await _assentar(t);
+    expect(find.byType(RodaPremios), findsNothing);
+    expect(find.text('Medalhas'), findsOneWidget);
     await _fechar(t);
   });
 

@@ -190,3 +190,44 @@ void faiscas(
     );
   }
 }
+
+/// Luz e raios que giram devagar atrás do que veio para perto.
+class Raios extends CustomPainter {
+  Raios(this.t, this.cor, this.centro) : super(repaint: t);
+
+  final Animation<double> t;
+  final Color cor;
+  final Offset centro;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final alcance = size.longestSide;
+    canvas
+      ..clipRect(Offset.zero & size)
+      ..drawCircle(
+        centro,
+        size.width * .8,
+        Paint()
+          ..shader =
+              RadialGradient(
+                colors: [cor.withValues(alpha: .6), cor.withValues(alpha: 0)],
+              ).createShader(
+                Rect.fromCircle(center: centro, radius: size.width * .8),
+              ),
+      );
+    final tinta = Paint()..color = cor.withValues(alpha: .26);
+    final raios = Path();
+    for (var i = 0; i < 12; i++) {
+      final a = (i / 12 + t.value) * 2 * pi;
+      raios.addPolygon([
+        centro,
+        centro + Offset(cos(a - .1), sin(a - .1)) * alcance,
+        centro + Offset(cos(a + .1), sin(a + .1)) * alcance,
+      ], true);
+    }
+    canvas.drawPath(raios, tinta);
+  }
+
+  @override
+  bool shouldRepaint(Raios old) => old.cor != cor || old.centro != centro;
+}

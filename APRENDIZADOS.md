@@ -9,6 +9,15 @@ e **gotchas** (para não repetir). Ler antes de mexer em build/assinatura/plugin
 
 ---
 
+## 2027-01-01 — v0.130.0: a Galeria vira uma roda de luz (só no Movimento)
+
+- **Pedido:** "A galeria temos que modernizar. Animações, menos informação e mais ícones". Das três ideias, o dono escolheu a **10C**.
+- **Roda** (`roda_premios.dart`): 21 pedaços = o nível de `nivelInfo`, com os prêmios em 4, 8, 15 e 21 (`limiarSequencia`). Quem está aceso vem de `conquistasAtuais`, igual à Galeria do Carrossel: nenhuma regra mudou, nada novo é gravado.
+- **Prêmio** (`premio.dart`): medalha e taça desenhadas, com giro e metal que sobe (`cheio`). Só chega a 1 quem foi ganho; o Ouro com os 21 dias e sem os recordes para em 93% e a pílula diz "Recorde em N exercícios".
+- **Data do prêmio:** é a da 1ª vez (`quandoConquistou`). Conquista sem data guardada aparece só com o nome.
+- `Raios` saiu da parede de cards e foi para `efeitos.dart`, porque agora as duas telas usam.
+- **Gotcha:** `dart format` no `checkin_screen.dart` mexe em linhas antigas sem relação com a mudança. Nesse arquivo, editar à mão.
+
 ## 2026-12-31 — v0.129.1: a sub-aba Subida saiu, e as portas com ela
 
 - **Pedido:** "Pode remover essa sub aba subida. Não gostei", em resposta à pergunta sobre as portas do Carrossel, que só existiam nela.
